@@ -1,0 +1,631 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Check,
+  Clock,
+  Users,
+  Wallet,
+  Wifi,
+} from 'lucide-react';
+import { useIspStore } from '../../context/IspStoreContext';
+import { INTERNET_PACKAGES, TODAY_ISO } from '../../data/seedData';
+import type { ConnectionStatus } from '../../types/isp';
+import {
+  calculateCustomerOverviewMetrics,
+  formatBdt,
+  hasPreAssignedMaterials,
+} from '../../utils/calculations';
+import { formatDisplayDate } from '../../utils/dateFormat';
+import { GlassDateInput } from '../common/GlassDateInput';
+
+export const CustomerOverview: React.FC = () => {
+  const {
+    customers,
+    updateCustomerStatusAndDate,
+    setUserSection,
+  } = useIspStore();
+
+  // Local draft edits for Pending rows before clicking Update
+  const [drafts, setDrafts] = useState<
+    Record<string, { status: ConnectionStatus; date: string }>
+  >({});
+  const [dateViewMode, setDateViewMode] = useState<'chart' | 'table'>('chart');
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const metrics = useMemo(
+    () => calculateCustomerOverviewMetrics(customers, TODAY_ISO),
+    [customers],
+  );
+
+  const pendingCustomers = useMemo(
+    () => customers.filter((c) => c.status === 'Pending'),
+    [customers],
+  );
+
+  const pendingAndCancelled = useMemo(
+    () =>
+      customers.filter(
+        (c) => c.status === 'Pending' || c.status === 'Cancelled',
+      ),
+    [customers],
+  );
+
+  // Date-wise completed connection count for Nov 2026
+  const dateWiseData = useMemo(() => {
+    const map = new Map<string, number>();
+    const days = ['20', '21', '22', '23', '24', '25', '26', '27', '28'];
+    days.forEach((d) => map.set(`2026-11-${d}`, 0));
+    for (const c of customers) {
+      if (c.status === 'Completed') {
+        const dt = c.completedAt || c.connectionDate;
+        if (dt && map.has(dt)) {
+          map.set(dt, (map.get(dt) ?? 0) + 1);
+        } else if (dt) {
+          map.set(dt, (map.get(dt) ?? 0) + 1);
+        }
+      }
+    }
+    return Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, count]) => ({
+        date,
+        day: date.slice(8, 10),
+        count,
+      }));
+  }, [customers]);
+
+  const maxDayCount = Math.max(1, ...dateWiseData.map((d) => d.count));
+
+  // Package performance breakdown
+  const packageStats = useMemo(() => {
+    return INTERNET_PACKAGES.map((pkg) => {
+      const registered = customers.filter((c) => c.packageId === pkg.id).length;
+      const completed = customers.filter(
+        (c) => c.packageId === pkg.id && c.status === 'Completed',
+      );
+      const activeMonthlyBill = completed.reduce(
+        (sum, c) => sum + c.monthlyBill,
+        0,
+      );
+      const rate =
+        registered > 0 ? Math.round((completed.length / registered) * 100) : 0;
+      return {
+        id: pkg.id,
+        name: pkg.name,
+        registered,
+        completedCount: completed.length,
+        activeMonthlyBill,
+        rate,
+      };
+    });
+  }, [customers]);
+
+  const handleUpdateRow = (customerId: string, customerName: string) => {
+    const current = customers.find((c) => c.id === customerId);
+    if (!current) return;
+    const draft = drafts[customerId] ?? {
+      status: current.status,
+      date: current.connectionDate,
+    };
+
+    updateCustomerStatusAndDate(customerId, draft.status, draft.date);
+
+    if (draft.status === 'Processing') {
+      setNotice(
+        `${customerName} moved to Connection Schedule (${formatDisplayDate(draft.date, 'Date not set')}).`,
+      );
+    } else {
+      setNotice(`${customerName} updated to ${draft.status}.`);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold text-blue-700 tracking-wide">
+            SpeedNet Rupsha · Operations
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+            Customer Overview
+          </h1>
+        </div>
+        {notice && (
+          <div
+            role="status"
+            className="flex items-center gap-3 px-4 py-2 rounded-lg bg-blue-50 border border-blue-200 text-xs font-medium text-blue-900"
+          >
+            <span>{notice}</span>
+            <button
+              type="button"
+              onClick={() => setUserSection('schedule')}
+              className="font-semibold text-blue-700 underline underline-offset-2 cursor-pointer whitespace-nowrap"
+            >
+              Open Schedule
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 4 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="glass-panel rounded-2xl p-5 flex items-start justify-between">
+          <div>
+            <p className="text-xs font-semibold text-slate-600">
+              Total Customers
+            </p>
+            <p
+              data-testid="kpi-total-customers"
+              className="text-2xl font-bold font-mono text-slate-900 mt-1.5 tabular-nums"
+            >
+              {metrics.totalCustomers}
+            </p>
+            <p className="text-xs text-slate-500 mt-1">All registered users</p>
+          </div>
+          <span className="w-10 h-10 rounded-xl bg-blue-500/12 border border-blue-200/60 text-blue-600 flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5" aria-hidden="true" />
+          </span>
+        </div>
+
+        <div className="glass-panel rounded-2xl p-5 flex items-start justify-between">
+          <div>
+            <p className="text-xs font-semibold text-amber-700">
+              Pending Action
+            </p>
+            <p
+              data-testid="kpi-pending-count"
+              className="text-2xl font-bold font-mono text-slate-900 mt-1.5 tabular-nums"
+            >
+              {metrics.pendingCount}
+            </p>
+            <p className="text-xs text-slate-500 mt-1">Needs status review</p>
+          </div>
+          <span className="w-10 h-10 rounded-xl bg-amber-500/12 border border-amber-200/60 text-amber-600 flex items-center justify-center shrink-0">
+            <Clock className="w-5 h-5" aria-hidden="true" />
+          </span>
+        </div>
+
+        <div className="glass-panel rounded-2xl p-5 flex items-start justify-between">
+          <div>
+            <p className="text-xs font-semibold text-violet-700">
+              Total Monthly Bill
+            </p>
+            <p className="text-2xl font-bold font-mono text-slate-900 mt-1.5 tabular-nums">
+              {formatBdt(metrics.totalMonthlyBill)}
+            </p>
+            <p className="text-xs text-slate-500 mt-1">
+              Gross recurring revenue
+            </p>
+          </div>
+          <span className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-200/60 text-violet-600 flex items-center justify-center shrink-0">
+            <Wallet className="w-5 h-5" aria-hidden="true" />
+          </span>
+        </div>
+
+        <div className="glass-panel rounded-2xl p-5 flex items-start justify-between">
+          <div>
+            <p className="text-xs font-semibold text-emerald-700">
+              Today&apos;s Completed
+            </p>
+            <p className="text-2xl font-bold font-mono text-slate-900 mt-1.5 tabular-nums">
+              {metrics.todaysCompleted} Lines
+            </p>
+            <p className="text-xs text-slate-500 mt-1">Ready &amp; Online</p>
+          </div>
+          <span className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shrink-0">
+            <Wifi className="w-5 h-5" aria-hidden="true" />
+          </span>
+        </div>
+      </div>
+
+      {/* Middle Grid: Status & Connection Update + Connection Status Summary */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <section className="xl:col-span-2 glass-panel rounded-2xl p-5">
+          <div className="mb-4">
+            <h2 className="text-base font-bold text-slate-900">
+              Status &amp; Connection Update
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Pending customers only. Updating status to{' '}
+              <strong className="text-slate-700">Processing</strong> with a
+              connection date automatically moves the customer to Connection
+              Schedule.
+            </p>
+          </div>
+
+          {pendingCustomers.length === 0 ? (
+            <div className="py-10 text-center border border-dashed border-slate-200 rounded-lg">
+              <p className="text-sm font-medium text-slate-700">
+                All pending registrations have been processed.
+              </p>
+              <p className="text-xs text-slate-500 mt-1">
+                New registrations submitted from the form will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                    <th className="py-2.5 pr-3">#</th>
+                    <th className="py-2.5 pr-3">Customer</th>
+                    <th className="py-2.5 pr-3">Package</th>
+                    <th className="py-2.5 pr-3">Status</th>
+                    <th className="py-2.5 pr-3">Connection Date</th>
+                    <th className="py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {pendingCustomers.map((c, idx) => {
+                    const draft = drafts[c.id] ?? {
+                      status: c.status,
+                      date: c.connectionDate,
+                    };
+                    return (
+                      <tr key={c.id} className="hover:bg-slate-50/70">
+                        <td className="py-3 pr-3 font-mono text-xs text-slate-400">
+                          {idx + 1}
+                        </td>
+                        <td className="py-3 pr-3">
+                          <p className="font-semibold text-slate-900">
+                            {c.fullName}
+                          </p>
+                          <p className="text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
+                            {c.whatsappNumber}
+                          </p>
+                          {hasPreAssignedMaterials(c.preAssignedMaterials) && (
+                            <p className="text-[11px] font-medium text-blue-700 whitespace-nowrap">
+                              Materials pre-set
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-3 pr-3 text-xs font-medium text-slate-700 whitespace-nowrap">
+                          {c.packageName}
+                        </td>
+                        <td className="py-3 pr-3">
+                          <select
+                            aria-label={`Status for ${c.fullName}`}
+                            value={draft.status}
+                            onChange={(e) =>
+                              setDrafts((prev) => ({
+                                ...prev,
+                                [c.id]: {
+                                  ...draft,
+                                  status: e.target.value as ConnectionStatus,
+                                },
+                              }))
+                            }
+                            className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 text-amber-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                          >
+                            <option value="Pending">Pending</option>
+                            <option value="Processing">Processing</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                          </select>
+                        </td>
+                        <td className="py-3 pr-3">
+                          <GlassDateInput
+                            size="sm"
+                            ariaLabel={`Connection date for ${c.fullName}`}
+                            value={draft.date}
+                            onChange={(nextDate) =>
+                              setDrafts((prev) => ({
+                                ...prev,
+                                [c.id]: { ...draft, date: nextDate },
+                              }))
+                            }
+                          />
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateRow(c.id, c.fullName)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white glass-btn-primary rounded-lg whitespace-nowrap cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                            Update
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Connection Status Summary */}
+        <section className="glass-panel rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              Connection Status Summary
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Live count of customer connections by status.
+            </p>
+
+            <div className="mt-5 space-y-2.5">
+              <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-emerald-50/70 border border-emerald-100">
+                <span className="text-sm font-semibold text-emerald-800">
+                  Complete
+                </span>
+                <span className="font-mono text-base font-bold text-emerald-900 tabular-nums">
+                  {metrics.completedCount}
+                </span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-amber-50/70 border border-amber-100">
+                <span className="text-sm font-semibold text-amber-800">
+                  Pending
+                </span>
+                <span className="font-mono text-base font-bold text-amber-900 tabular-nums">
+                  {metrics.pendingCount}
+                </span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-blue-50/70 border border-blue-100">
+                <span className="text-sm font-semibold text-blue-800">
+                  Processing
+                </span>
+                <span className="font-mono text-base font-bold text-blue-900 tabular-nums">
+                  {metrics.processingCount}
+                </span>
+              </div>
+              <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-rose-50/70 border border-rose-100">
+                <span className="text-sm font-semibold text-rose-800">
+                  Cancelled
+                </span>
+                <span className="font-mono text-base font-bold text-rose-900 tabular-nums">
+                  {metrics.cancelledCount}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between text-xs mb-2">
+              <span className="font-medium text-slate-600">Fulfillment</span>
+              <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                {metrics.fulfillmentPercent}% complete
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full bg-blue-600 rounded-full transition-all"
+                style={{ width: `${metrics.fulfillmentPercent}%` }}
+              />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Bottom Analytics Grid: Date-wise Connection Count + Package Performance */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className="glass-panel rounded-2xl p-5">
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Date-wise Connection Count
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Daily completed connections for Nov 2026
+              </p>
+            </div>
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setDateViewMode('chart')}
+                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                  dateViewMode === 'chart'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Chart
+              </button>
+              <button
+                type="button"
+                onClick={() => setDateViewMode('table')}
+                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                  dateViewMode === 'table'
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                Date table
+              </button>
+            </div>
+          </div>
+
+          {dateViewMode === 'chart' ? (
+            <div className="pt-4">
+              <div className="h-40 flex items-end gap-2 sm:gap-3 px-2 border-b border-slate-100 pb-2">
+                {dateWiseData.map((d) => {
+                  const pct = Math.max(8, Math.round((d.count / maxDayCount) * 100));
+                  return (
+                    <div
+                      key={d.date}
+                      className="flex-1 flex flex-col items-center justify-end h-full gap-1.5"
+                    >
+                      <span className="font-mono text-[11px] font-semibold text-slate-600 tabular-nums">
+                        {d.count > 0 ? d.count : ''}
+                      </span>
+                      <div
+                        className={`w-full max-w-[34px] rounded-t-md transition-all ${
+                          d.count > 0 ? 'bg-blue-600' : 'bg-slate-100'
+                        }`}
+                        style={{ height: d.count > 0 ? `${pct}%` : '6px' }}
+                        title={`${formatDisplayDate(d.date)}: ${d.count} completed`}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-2 sm:gap-3 px-2 pt-2">
+                {dateWiseData.map((d) => (
+                  <div
+                    key={d.date}
+                    className="flex-1 text-center font-mono text-[11px] text-slate-500 tabular-nums"
+                  >
+                    {Number(d.day)} Nov
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="py-2">Date</th>
+                    <th className="py-2 text-right">Completed Lines</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 tabular-nums">
+                  {dateWiseData.map((d) => (
+                    <tr key={d.date}>
+                      <td className="py-2 text-slate-700 font-medium whitespace-nowrap">
+                        {formatDisplayDate(d.date)}
+                      </td>
+                      <td className="py-2 text-right font-mono font-semibold text-slate-900">
+                        {d.count}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Package Performance */}
+        <section className="glass-panel rounded-2xl p-5">
+          <h2 className="text-base font-bold text-slate-900">
+            Package Performance
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5 mb-4">
+            Registrations, completed connections, and active monthly bill by
+            package.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500">
+                  <th className="py-2 pr-2">Package</th>
+                  <th className="py-2 pr-2 text-right">Registered</th>
+                  <th className="py-2 pr-2 text-right">Complete</th>
+                  <th className="py-2 pr-2 text-right">Active Monthly</th>
+                  <th className="py-2 text-right">Rate</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {packageStats.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 pr-2 font-semibold text-slate-900">
+                      {row.name}
+                    </td>
+                    <td className="py-2.5 pr-2 text-right font-mono tabular-nums text-slate-700">
+                      {row.registered}
+                    </td>
+                    <td className="py-2.5 pr-2 text-right font-mono tabular-nums text-slate-700">
+                      {row.completedCount}
+                    </td>
+                    <td className="py-2.5 pr-2 text-right font-mono tabular-nums font-semibold text-emerald-700">
+                      {formatBdt(row.activeMonthlyBill)}
+                    </td>
+                    <td className="py-2.5 text-right font-mono tabular-nums text-slate-600">
+                      {row.rate}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      {/* Customer Records Table (Pending & Cancelled Registrations) */}
+      <section className="glass-panel rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              Customer Records
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Pending and cancelled registrations. Processing and completed
+              connections are shown in Schedule and Status Manager.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setUserSection('status')}
+            className="text-xs font-semibold text-blue-700 hover:text-blue-800 underline underline-offset-2 cursor-pointer"
+          >
+            View All Statuses
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                <th className="py-2.5 pr-3">Customer Name</th>
+                <th className="py-2.5 pr-3">WhatsApp Number</th>
+                <th className="py-2.5 pr-3">Selected Package</th>
+                <th className="py-2.5 pr-3">Connection Date</th>
+                <th className="py-2.5 pr-3 text-right">Monthly Bill</th>
+                <th className="py-2.5 pr-3 text-right">Service Charge</th>
+                <th className="py-2.5 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {pendingAndCancelled.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="py-8 text-center text-xs text-slate-500"
+                  >
+                    No pending or cancelled registrations.
+                  </td>
+                </tr>
+              ) : (
+                pendingAndCancelled.map((c) => (
+                  <tr key={c.id} className="hover:bg-slate-50/70">
+                    <td className="py-3 pr-3 font-semibold text-slate-900">
+                      {c.fullName}
+                    </td>
+                    <td className="py-3 pr-3 font-mono text-xs text-slate-600 tabular-nums">
+                      {c.whatsappNumber}
+                    </td>
+                    <td className="py-3 pr-3 text-xs font-semibold text-blue-700">
+                      {c.packageName}
+                    </td>
+                    <td className="py-3 pr-3 text-xs text-slate-700 font-medium tabular-nums whitespace-nowrap">
+                      {formatDisplayDate(c.connectionDate)}
+                    </td>
+                    <td className="py-3 pr-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                      {formatBdt(c.monthlyBill)}
+                    </td>
+                    <td className="py-3 pr-3 text-right font-mono text-xs text-slate-700 tabular-nums">
+                      {formatBdt(c.serviceCharge)}
+                    </td>
+                    <td className="py-3 text-right text-xs font-semibold">
+                      <span
+                        className={
+                          c.status === 'Pending'
+                            ? 'text-amber-700'
+                            : 'text-rose-700'
+                        }
+                      >
+                        {c.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+};

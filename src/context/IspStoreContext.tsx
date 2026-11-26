@@ -1,0 +1,1350 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  DEFAULT_MATERIAL_CATALOG,
+  normalizeRolePermissions,
+  SEED_CUSTOMERS,
+  SEED_DISTRIBUTIONS,
+  SEED_EMPLOYEES,
+  SEED_EXPENSES,
+  SEED_FUND_DEPOSITS,
+  SEED_LOANS,
+  SEED_ROLES,
+  SEED_TRANSFERS,
+  TODAY_ISO,
+} from '../data/seedData';
+import type {
+  BusinessLoan,
+  ConnectionStatus,
+  CrudAction,
+  Customer,
+  ExpenseEntry,
+  FundDeposit,
+  GoogleSheetsConfig,
+  LoanRepayment,
+  MainModule,
+  MaterialCatalog,
+  PortalEmployee,
+  PortalRole,
+  PreAssignedMaterials,
+  ProductDistribution,
+  RoleModulePermissions,
+  ServiceChargeTransfer,
+  SystemModuleKey,
+  UserSection,
+} from '../types/isp';
+import { calculateProductDistributionCosts } from '../utils/calculations';
+
+const STORAGE_KEY = 'speednet_rupsha_isp_state_v1';
+
+export interface PersistedIspState {
+  customers: Customer[];
+  distributions: ProductDistribution[];
+  expenses: ExpenseEntry[];
+  loans: BusinessLoan[];
+  transfers: ServiceChargeTransfer[];
+  fundDeposits: FundDeposit[];
+  catalog: MaterialCatalog;
+  employees: PortalEmployee[];
+  roles: PortalRole[];
+  activeEmployeeId: string;
+  sheetsConfig: GoogleSheetsConfig;
+}
+
+const DEFAULT_SHEETS_CONFIG: GoogleSheetsConfig = {
+  spreadsheetId: null,
+  spreadsheetTitle: null,
+  spreadsheetUrl: null,
+  lastSyncedAt: null,
+};
+
+function normalizeLoans(rawLoans: unknown): BusinessLoan[] {
+  if (!Array.isArray(rawLoans)) return [];
+  return rawLoans.map((raw) => {
+    const loan = raw as BusinessLoan & { interestRatePercent?: number };
+    const repayments = Array.isArray(loan.repayments)
+      ? loan.repayments.map((r) => {
+          const rep = r as LoanRepayment & { interestPaid?: number };
+          return {
+            id: rep.id,
+            date: rep.date,
+            principalPaid: Number(rep.principalPaid) || 0,
+            extraPaid:
+              typeof rep.extraPaid === 'number'
+                ? rep.extraPaid
+                : Number(rep.interestPaid) || 0,
+            paymentMethod: rep.paymentMethod || 'Cash',
+            note: rep.note,
+          };
+        })
+      : [];
+    const pocketAdvances = Array.isArray(loan.pocketAdvances)
+      ? loan.pocketAdvances.map((adv) => ({
+          id: adv.id,
+          expenseId: adv.expenseId,
+          date: adv.date || TODAY_ISO,
+          category: adv.category || 'Expense',
+          description: adv.description || '',
+          amount: Number(adv.amount) || 0,
+        }))
+      : undefined;
+    return {
+      id: loan.id,
+      loanType:
+        loan.loanType === 'Employee Pocket Due'
+          ? 'Employee Pocket Due'
+          : 'Business Loan',
+      employeeId: loan.employeeId,
+      lenderName: loan.lenderName,
+      purpose: loan.purpose,
+      principalAmount: Number(loan.principalAmount) || 0,
+      monthlyExtraAmount:
+        typeof loan.monthlyExtraAmount === 'number'
+          ? loan.monthlyExtraAmount
+          : loan.loanType === 'Employee Pocket Due'
+            ? 0
+            : 1000,
+      startDate: loan.startDate || TODAY_ISO,
+      notes: loan.notes,
+      repayments,
+      pocketAdvances,
+    };
+  });
+}
+
+function upsertEmployeePocketDueLoan(
+  loans: BusinessLoan[],
+  expense: Pick<ExpenseEntry, 'id' | 'date' | 'category' | 'description' | 'amount'>,
+  employeeName: string,
+  employeeId?: string,
+): { loans: BusinessLoan[]; loanId: string } {
+  const cleanName = employeeName.trim() || 'Employee';
+  const normalizedTarget = cleanName.toLowerCase();
+
+  const existingIdx = loans.findIndex(
+    (l) =>
+      l.loanType === 'Employee Pocket Due' &&
+      ((employeeId && l.employeeId && l.employeeId === employeeId) ||
+        l.lenderName.trim().toLowerCase() === normalizedTarget),
+  );
+
+  const advanceEntry = {
+    id: `adv-${expense.id}`,
+    expenseId: expense.id,
+    date: expense.date || TODAY_ISO,
+    category: expense.category,
+    description: expense.description,
+    amount: expense.amount,
+  };
+
+  if (existingIdx >= 0) {
+    const existing = loans[existingIdx];
+    const filteredAdvances = (existing.pocketAdvances ?? []).filter(
+      (a) => a.expenseId !== expense.id,
+    );
+    const alreadyHad = (existing.pocketAdvances ?? []).find(
+      (a) => a.expenseId === expense.id,
+    );
+    const delta = expense.amount - (alreadyHad?.amount ?? 0);
+    const nextAdvances = [advanceEntry, ...filteredAdvances];
+    const nextPrincipal = Math.max(
+      0,
+      Math.round((existing.principalAmount + delta) * 100) / 100,
+    );
+    const updatedLoan: BusinessLoan = {
+      ...existing,
+      employeeId: employeeId || existing.employeeId,
+      lenderName: cleanName,
+      principalAmount: nextPrincipal,
+      purpose: `Employee Pocket Due (${nextAdvances.length} ${nextAdvances.length === 1 ? 'expense' : 'expenses'} · টাকা পাবে)`,
+      pocketAdvances: nextAdvances,
+    };
+    const nextLoans = [...loans];
+    nextLoans[existingIdx] = updatedLoan;
+    return { loans: nextLoans, loanId: updatedLoan.id };
+  }
+
+  const newLoanId = `loan-emp-${Date.now()}`;
+  const newLoan: BusinessLoan = {
+    id: newLoanId,
+    loanType: 'Employee Pocket Due',
+    employeeId,
+    lenderName: cleanName,
+    purpose: 'Employee Pocket Due (1 expense · টাকা পাবে)',
+    principalAmount: expense.amount,
+    monthlyExtraAmount: 0,
+    startDate: expense.date || TODAY_ISO,
+    notes: `Auto-added from Employee Pocket expense: ${expense.category} — ${expense.description}`,
+    repayments: [],
+    pocketAdvances: [advanceEntry],
+  };
+  return { loans: [newLoan, ...loans], loanId: newLoanId };
+}
+
+function removeExpenseFromEmployeePocketLoan(
+  loans: BusinessLoan[],
+  expenseId: string,
+): BusinessLoan[] {
+  const next: BusinessLoan[] = [];
+  for (const loan of loans) {
+    if (
+      loan.loanType !== 'Employee Pocket Due' ||
+      !Array.isArray(loan.pocketAdvances)
+    ) {
+      next.push(loan);
+      continue;
+    }
+    const target = loan.pocketAdvances.find((a) => a.expenseId === expenseId);
+    if (!target) {
+      next.push(loan);
+      continue;
+    }
+    const remainingAdvances = loan.pocketAdvances.filter(
+      (a) => a.expenseId !== expenseId,
+    );
+    const nextPrincipal = Math.max(
+      0,
+      Math.round((loan.principalAmount - target.amount) * 100) / 100,
+    );
+    if (
+      remainingAdvances.length === 0 &&
+      loan.repayments.length === 0 &&
+      nextPrincipal <= 0
+    ) {
+      // Remove empty auto-created Employee Pocket Due card
+      continue;
+    }
+    next.push({
+      ...loan,
+      principalAmount: nextPrincipal,
+      purpose: `Employee Pocket Due (${remainingAdvances.length} ${remainingAdvances.length === 1 ? 'expense' : 'expenses'} · টাকা পাবে)`,
+      pocketAdvances: remainingAdvances,
+    });
+  }
+  return next;
+}
+
+function loadInitialState(): PersistedIspState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedIspState>;
+      if (Array.isArray(parsed.customers) && parsed.catalog) {
+        const normalizedExpenses: ExpenseEntry[] = Array.isArray(parsed.expenses)
+          ? parsed.expenses.map((e, idx) => ({
+              ...e,
+              requestId: e.requestId || `EXP-${261101 + idx}`,
+              status: e.status ?? 'Distributed',
+              fundingSource:
+                e.status === 'Pending' || e.status === 'Rejected'
+                  ? null
+                  : (e.fundingSource ?? 'Business Cash'),
+              distributedAt:
+                e.status === 'Pending' || e.status === 'Rejected'
+                  ? null
+                  : (e.distributedAt ?? e.date),
+            }))
+          : [];
+        const roles: PortalRole[] =
+          Array.isArray(parsed.roles) && parsed.roles.length > 0
+            ? parsed.roles.map((r) => ({
+                ...r,
+                createdAt: r.createdAt || TODAY_ISO,
+                permissions: normalizeRolePermissions(r.permissions),
+              }))
+            : SEED_ROLES;
+
+        const employees: PortalEmployee[] =
+          Array.isArray(parsed.employees) && parsed.employees.length > 0
+            ? parsed.employees.map((emp) => {
+                const matchedRole =
+                  roles.find(
+                    (r) =>
+                      r.id === emp.roleId ||
+                      r.name.toLowerCase() === (emp.role || '').toLowerCase(),
+                  ) || roles[roles.length - 1];
+                return {
+                  id: emp.id,
+                  employeeCode: emp.employeeCode,
+                  fullName: emp.fullName,
+                  email: emp.email,
+                  password:
+                    emp.password ||
+                    (matchedRole.name === 'Super Admin' ? 'admin123' : '123456'),
+                  phone: emp.phone,
+                  designation: emp.designation || matchedRole.name,
+                  roleId: matchedRole.id,
+                  role: matchedRole.name,
+                  status: emp.status === 'Inactive' ? 'Inactive' : 'Active',
+                  createdAt: emp.createdAt || TODAY_ISO,
+                };
+              })
+            : SEED_EMPLOYEES;
+
+        const activeEmployeeId =
+          parsed.activeEmployeeId &&
+          employees.some((emp) => emp.id === parsed.activeEmployeeId)
+            ? parsed.activeEmployeeId
+            : employees[0].id;
+
+        return {
+          customers: parsed.customers,
+          distributions: Array.isArray(parsed.distributions)
+            ? parsed.distributions
+            : [],
+          expenses: normalizedExpenses,
+          loans: normalizeLoans(parsed.loans),
+          transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
+          fundDeposits: Array.isArray(parsed.fundDeposits)
+            ? parsed.fundDeposits
+            : SEED_FUND_DEPOSITS,
+          catalog: parsed.catalog,
+          employees,
+          roles,
+          activeEmployeeId,
+          sheetsConfig: {
+            ...DEFAULT_SHEETS_CONFIG,
+            ...(parsed.sheetsConfig || {}),
+          },
+        };
+      }
+    }
+  } catch {
+    // Fall back to seed data if storage is unavailable or corrupted
+  }
+  return {
+    customers: SEED_CUSTOMERS,
+    distributions: SEED_DISTRIBUTIONS,
+    expenses: SEED_EXPENSES,
+    loans: SEED_LOANS,
+    transfers: SEED_TRANSFERS,
+    fundDeposits: SEED_FUND_DEPOSITS,
+    catalog: DEFAULT_MATERIAL_CATALOG,
+    employees: SEED_EMPLOYEES,
+    roles: SEED_ROLES,
+    activeEmployeeId: SEED_EMPLOYEES[0].id,
+    sheetsConfig: DEFAULT_SHEETS_CONFIG,
+  };
+}
+
+export interface NewCustomerInput {
+  fullName: string;
+  whatsappNumber: string;
+  alternateNumber?: string;
+  address: string;
+  packageId: string;
+  packageName: string;
+  speedMbps: number;
+  monthlyBill: number;
+  billingMonths: 1 | 2 | 3;
+  connectionDate: string;
+  applicationDate: string;
+  serviceCharge: number;
+  reference?: string;
+  preAssignedMaterials?: PreAssignedMaterials | null;
+}
+
+export interface NewDistributionInput {
+  customerId: string;
+  fiberTypeId: string;
+  fiberMeters: number;
+  startReading?: number | null;
+  endReading?: number | null;
+  patchCordTypeId: string;
+  patchCordQty: number;
+  tjTypeId: string;
+  tjQty: number;
+  serviceChargeCollected: number;
+  distributedAt: string;
+  source: 'auto' | 'manual';
+  markCustomerCompleted?: boolean;
+  notes?: string;
+}
+
+export interface PendingExpenseInput {
+  date: string;
+  type: ExpenseEntry['type'];
+  category: string;
+  description: string;
+  amount: number;
+  paymentMethod: ExpenseEntry['paymentMethod'];
+  submittedBy: string;
+  phone?: string;
+  reference?: string;
+}
+
+export interface NewEmployeeInput {
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string;
+  designation: string;
+  roleId: string;
+  status: PortalEmployee['status'];
+}
+
+export interface NewRoleInput {
+  name: string;
+  description: string;
+  permissions: RoleModulePermissions;
+}
+
+export interface AddBusinessLoanOptions {
+  addToLoanFund?: boolean;
+  addedBy?: string;
+  paymentMethod?: FundDeposit['paymentMethod'];
+}
+
+interface IspStoreContextValue {
+  // Navigation state
+  activeModule: MainModule;
+  setActiveModule: (mod: MainModule) => void;
+  userSection: UserSection;
+  setUserSection: (sec: UserSection) => void;
+  selectedCustomerForDistribution: string | null;
+  jumpToProductDistribution: (customerId: string) => void;
+  clearSelectedDistributionCustomer: () => void;
+
+  // Data
+  customers: Customer[];
+  distributions: ProductDistribution[];
+  expenses: ExpenseEntry[];
+  loans: BusinessLoan[];
+  transfers: ServiceChargeTransfer[];
+  fundDeposits: FundDeposit[];
+  catalog: MaterialCatalog;
+  employees: PortalEmployee[];
+  roles: PortalRole[];
+  activeEmployeeId: string;
+  activeEmployee: PortalEmployee;
+  activeRole: PortalRole;
+  canAccessModule: (moduleKey: SystemModuleKey) => boolean;
+  canPerform: (moduleKey: SystemModuleKey, action: CrudAction) => boolean;
+  isPortalAuthenticated: boolean;
+  loginToUserManagement: (
+    identifier: string,
+    password: string,
+  ) => { ok: boolean; error?: string; employee?: PortalEmployee };
+  logoutFromUserManagement: () => void;
+  sheetsConfig: GoogleSheetsConfig;
+  sheetsModalOpen: boolean;
+  setSheetsModalOpen: (open: boolean) => void;
+
+  // Customer actions
+  registerCustomer: (input: NewCustomerInput) => Customer;
+  updateCustomerStatusAndDate: (
+    customerId: string,
+    status: ConnectionStatus,
+    connectionDate: string,
+  ) => void;
+  deleteCustomer: (customerId: string) => void;
+
+  // Product distribution & catalog actions
+  saveProductDistribution: (input: NewDistributionInput) => ProductDistribution | null;
+  deleteProductDistribution: (distId: string) => void;
+  updateMaterialCatalog: (catalog: MaterialCatalog) => void;
+
+  // Expense actions
+  submitPendingExpense: (input: PendingExpenseInput) => ExpenseEntry;
+  addExpense: (
+    entry: Omit<
+      ExpenseEntry,
+      'id' | 'requestId' | 'status' | 'distributedAt' | 'linkedLoanId'
+    >,
+  ) => void;
+  distributePendingExpense: (
+    id: string,
+    fundingSource: NonNullable<ExpenseEntry['fundingSource']>,
+    paymentMethod?: ExpenseEntry['paymentMethod'],
+    fundedByEmployeeId?: string,
+    fundedByName?: string,
+  ) => void;
+  rejectPendingExpense: (id: string) => void;
+  reopenExpenseToPending: (id: string) => void;
+  deleteExpense: (id: string) => void;
+
+  // Loan actions
+  addBusinessLoan: (
+    loan: Omit<BusinessLoan, 'id' | 'repayments'>,
+    options?: AddBusinessLoanOptions,
+  ) => void;
+  addLoanRepayment: (loanId: string, repayment: Omit<LoanRepayment, 'id'>) => void;
+  deleteBusinessLoan: (loanId: string) => void;
+
+  // Service charge transfer actions
+  addServiceChargeTransfer: (transfer: Omit<ServiceChargeTransfer, 'id'>) => void;
+  deleteServiceChargeTransfer: (id: string) => void;
+
+  // Fund deposit actions
+  addFundDeposit: (deposit: Omit<FundDeposit, 'id'>) => FundDeposit;
+  deleteFundDeposit: (id: string) => void;
+
+  // Employee actions
+  addEmployee: (input: NewEmployeeInput) => PortalEmployee;
+  updateEmployee: (
+    id: string,
+    patch: Partial<Omit<PortalEmployee, 'id' | 'employeeCode'>>,
+  ) => void;
+  deleteEmployee: (id: string) => void;
+  setActiveEmployeeId: (id: string) => void;
+
+  // Role & Permission CRUD actions
+  addRole: (input: NewRoleInput) => PortalRole;
+  updateRole: (id: string, patch: Partial<Omit<PortalRole, 'id'>>) => void;
+  deleteRole: (id: string) => { ok: boolean; error?: string };
+
+  // Google Sheets sync actions
+  updateSheetsConfig: (patch: Partial<GoogleSheetsConfig>) => void;
+  replaceDatabaseFromSheets: (snapshot: Partial<PersistedIspState>) => void;
+
+  // Utility
+  resetDemoData: () => void;
+}
+
+const IspStoreContext = createContext<IspStoreContextValue | null>(null);
+
+export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<PersistedIspState>(() => loadInitialState());
+  const [activeModule, setActiveModuleState] = useState<MainModule>('portal');
+  const [isPortalAuthenticated, setIsPortalAuthenticated] = useState<boolean>(false);
+  const [userSection, setUserSection] = useState<UserSection>('overview');
+  const [selectedCustomerForDistribution, setSelectedCustomerForDistribution] = useState<
+    string | null
+  >(null);
+  const [sheetsModalOpen, setSheetsModalOpen] = useState(false);
+
+  const setActiveModule = (mod: MainModule) => {
+    if (mod === 'users' && !isPortalAuthenticated) {
+      setActiveModuleState('portal');
+      return;
+    }
+    setActiveModuleState(mod);
+  };
+
+  const loginToUserManagement = (
+    identifier: string,
+    password: string,
+  ): { ok: boolean; error?: string; employee?: PortalEmployee } => {
+    const cleanId = identifier.trim().toLowerCase();
+    const cleanPass = password.trim();
+    if (!cleanId || !cleanPass) {
+      return { ok: false, error: 'Please enter both Email / Employee ID and Password.' };
+    }
+    const matched = state.employees.find(
+      (emp) =>
+        emp.email.toLowerCase() === cleanId ||
+        emp.employeeCode.toLowerCase() === cleanId,
+    );
+    if (!matched) {
+      return { ok: false, error: 'No portal account found with that email or employee code.' };
+    }
+    if (matched.status !== 'Active') {
+      return { ok: false, error: 'This portal account is currently inactive. Contact Super Admin.' };
+    }
+    if (matched.password !== cleanPass) {
+      return { ok: false, error: 'Incorrect password. Please check your credentials and try again.' };
+    }
+
+    setState((prev) => ({ ...prev, activeEmployeeId: matched.id }));
+    setIsPortalAuthenticated(true);
+    const matchedRole =
+      state.roles.find((r) => r.id === matched.roleId) ?? state.roles[0] ?? SEED_ROLES[0];
+    const perms = matchedRole.permissions;
+    const orderedSections: { sec: UserSection; key: SystemModuleKey }[] = [
+      { sec: 'overview', key: 'customerOverview' },
+      { sec: 'schedule', key: 'connectionSchedule' },
+      { sec: 'status', key: 'statusManager' },
+      { sec: 'add-product', key: 'addProduct' },
+      { sec: 'product-ledger', key: 'productLedger' },
+      { sec: 'cost-ledger', key: 'costLedger' },
+      { sec: 'fund-management', key: 'fundManagement' },
+      { sec: 'expense-approval', key: 'expenseApproval' },
+      { sec: 'expenses-ledger', key: 'expenseReport' },
+      { sec: 'business-loan', key: 'businessLoan' },
+      { sec: 'audit-report', key: 'expenseAudit' },
+      { sec: 'employee-management', key: 'employeeManagement' },
+      { sec: 'role-management', key: 'roleManagement' },
+    ];
+    const firstAllowed =
+      orderedSections.find((item) => perms[item.key]?.view)?.sec ?? 'overview';
+    setUserSection(firstAllowed);
+    setActiveModuleState('users');
+    return { ok: true, employee: matched };
+  };
+
+  const logoutFromUserManagement = () => {
+    setIsPortalAuthenticated(false);
+    setActiveModuleState('portal');
+  };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [state]);
+
+  const activeEmployee = useMemo(() => {
+    return (
+      state.employees.find((e) => e.id === state.activeEmployeeId) ??
+      state.employees[0] ??
+      SEED_EMPLOYEES[0]
+    );
+  }, [state.employees, state.activeEmployeeId]);
+
+  const activeRole = useMemo(() => {
+    return (
+      state.roles.find((r) => r.id === activeEmployee.roleId) ??
+      state.roles.find((r) => r.name === activeEmployee.role) ??
+      state.roles[0] ??
+      SEED_ROLES[0]
+    );
+  }, [state.roles, activeEmployee]);
+
+  const canAccessModule = (moduleKey: SystemModuleKey): boolean => {
+    return Boolean(activeRole.permissions[moduleKey]?.view);
+  };
+
+  const canPerform = (moduleKey: SystemModuleKey, action: CrudAction): boolean => {
+    const mod = activeRole.permissions[moduleKey];
+    if (!mod) return false;
+    if (action === 'view') return Boolean(mod.view);
+    return Boolean(mod.view && mod[action]);
+  };
+
+  const jumpToProductDistribution = (customerId: string) => {
+    setSelectedCustomerForDistribution(customerId);
+    setActiveModule('users');
+    setUserSection('product-ledger');
+  };
+
+  const clearSelectedDistributionCustomer = () => {
+    setSelectedCustomerForDistribution(null);
+  };
+
+  const registerCustomer = (input: NewCustomerInput): Customer => {
+    const nextNum = 261101 + state.customers.length;
+    const newCustomer: Customer = {
+      ...input,
+      id: `cust-${Date.now()}`,
+      workOrderId: `WO-${nextNum}`,
+      status: 'Pending',
+      completedAt: null,
+    };
+    setState((prev) => ({
+      ...prev,
+      customers: [newCustomer, ...prev.customers],
+    }));
+    return newCustomer;
+  };
+
+  const updateCustomerStatusAndDate = (
+    customerId: string,
+    status: ConnectionStatus,
+    connectionDate: string,
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      customers: prev.customers.map((c) => {
+        if (c.id !== customerId) return c;
+        return {
+          ...c,
+          status,
+          connectionDate,
+          completedAt:
+            status === 'Completed'
+              ? c.completedAt || connectionDate || TODAY_ISO
+              : status === 'Pending' || status === 'Processing'
+                ? null
+                : c.completedAt,
+        };
+      }),
+    }));
+  };
+
+  const deleteCustomer = (customerId: string) => {
+    setState((prev) => ({
+      ...prev,
+      customers: prev.customers.filter((c) => c.id !== customerId),
+      distributions: prev.distributions.filter((d) => d.customerId !== customerId),
+    }));
+  };
+
+  const saveProductDistribution = (
+    input: NewDistributionInput,
+  ): ProductDistribution | null => {
+    const customer = state.customers.find((c) => c.id === input.customerId);
+    if (!customer) return null;
+
+    const calc = calculateProductDistributionCosts(
+      {
+        fiberTypeId: input.fiberTypeId,
+        fiberMeters: input.fiberMeters,
+        tjTypeId: input.tjTypeId,
+        tjQty: input.tjQty,
+        patchCordTypeId: input.patchCordTypeId,
+        patchCordQty: input.patchCordQty,
+        serviceChargeCollected: input.serviceChargeCollected,
+      },
+      state.catalog,
+    );
+
+    const record: ProductDistribution = {
+      id: `dist-${Date.now()}`,
+      customerId: customer.id,
+      workOrderId: customer.workOrderId,
+      customerName: customer.fullName,
+      customerPhone: customer.whatsappNumber,
+      customerAddress: customer.address,
+      packageName: customer.packageName,
+      fiberTypeId: input.fiberTypeId,
+      fiberTypeName: calc.fiberTypeName,
+      fiberRatePerMeter: calc.fiberRatePerMeter,
+      fiberMeters: input.fiberMeters,
+      startReading: input.startReading ?? null,
+      endReading: input.endReading ?? null,
+      patchCordTypeId: input.patchCordTypeId,
+      patchCordName: calc.patchCordName,
+      patchCordQty: input.patchCordTypeId === 'none' ? 0 : input.patchCordQty,
+      patchCordUnitCost: calc.patchCordUnitCost,
+      tjTypeId: input.tjTypeId,
+      tjName: calc.tjName,
+      tjQty: input.tjTypeId === 'none' ? 0 : input.tjQty,
+      tjUnitCost: calc.tjUnitCost,
+      cableCost: calc.cableCost,
+      accessoriesCost: calc.accessoriesCost,
+      totalMaterialCost: calc.totalMaterialCost,
+      serviceChargeCollected: calc.serviceChargeCollected,
+      netProfitLoss: calc.netProfitLoss,
+      distributedAt: input.distributedAt,
+      source: input.source,
+      notes: input.notes,
+    };
+
+    setState((prev) => {
+      const filtered = prev.distributions.filter((d) => d.customerId !== customer.id);
+      const updatedCustomers = input.markCustomerCompleted
+        ? prev.customers.map((c) =>
+            c.id === customer.id
+              ? {
+                  ...c,
+                  status: 'Completed' as ConnectionStatus,
+                  completedAt: input.distributedAt || TODAY_ISO,
+                  serviceCharge: input.serviceChargeCollected,
+                }
+              : c,
+          )
+        : prev.customers;
+      return {
+        ...prev,
+        customers: updatedCustomers,
+        distributions: [record, ...filtered],
+      };
+    });
+
+    return record;
+  };
+
+  const deleteProductDistribution = (distId: string) => {
+    setState((prev) => ({
+      ...prev,
+      distributions: prev.distributions.filter((d) => d.id !== distId),
+    }));
+  };
+
+  const updateMaterialCatalog = (catalog: MaterialCatalog) => {
+    setState((prev) => ({ ...prev, catalog }));
+  };
+
+  const submitPendingExpense = (input: PendingExpenseInput): ExpenseEntry => {
+    const nextNum = 261101 + state.expenses.length;
+    const newEntry: ExpenseEntry = {
+      id: `exp-${Date.now()}`,
+      requestId: `EXP-${nextNum}`,
+      date: input.date || TODAY_ISO,
+      type: input.type,
+      category: input.category,
+      description: input.description,
+      amount: input.amount,
+      status: 'Pending',
+      fundingSource: null,
+      paymentMethod: input.paymentMethod,
+      submittedBy: input.submittedBy,
+      phone: input.phone,
+      reference: input.reference,
+      distributedAt: null,
+    };
+    setState((prev) => ({
+      ...prev,
+      expenses: [newEntry, ...prev.expenses],
+    }));
+    return newEntry;
+  };
+
+  const addExpense = (
+    entry: Omit<
+      ExpenseEntry,
+      'id' | 'requestId' | 'status' | 'distributedAt' | 'linkedLoanId'
+    >,
+  ) => {
+    setState((prev) => {
+      const nextNum = 261101 + prev.expenses.length;
+      const fundingSource = entry.fundingSource ?? 'Office Fund';
+      const expenseId = `exp-${Date.now()}`;
+      const matchedEmp = entry.fundedByEmployeeId
+        ? prev.employees.find((emp) => emp.id === entry.fundedByEmployeeId)
+        : undefined;
+      const resolvedFundedByName =
+        fundingSource === 'Employee Pocket'
+          ? entry.fundedByName?.trim() ||
+            matchedEmp?.fullName ||
+            entry.submittedBy ||
+            activeEmployee.fullName
+          : undefined;
+      const resolvedFundedById =
+        fundingSource === 'Employee Pocket'
+          ? entry.fundedByEmployeeId || matchedEmp?.id
+          : undefined;
+
+      let nextLoans = prev.loans;
+      let linkedLoanId: string | undefined;
+
+      const baseEntry: ExpenseEntry = {
+        ...entry,
+        id: expenseId,
+        requestId: `EXP-${nextNum}`,
+        status: 'Distributed',
+        fundingSource,
+        fundedByEmployeeId: resolvedFundedById,
+        fundedByName: resolvedFundedByName,
+        submittedBy: entry.submittedBy || activeEmployee.fullName,
+        distributedAt: entry.date || TODAY_ISO,
+      };
+
+      if (fundingSource === 'Employee Pocket' && resolvedFundedByName) {
+        const result = upsertEmployeePocketDueLoan(
+          prev.loans,
+          baseEntry,
+          resolvedFundedByName,
+          resolvedFundedById,
+        );
+        nextLoans = result.loans;
+        linkedLoanId = result.loanId;
+      }
+
+      return {
+        ...prev,
+        expenses: [{ ...baseEntry, linkedLoanId }, ...prev.expenses],
+        loans: nextLoans,
+      };
+    });
+  };
+
+  const distributePendingExpense = (
+    id: string,
+    fundingSource: NonNullable<ExpenseEntry['fundingSource']>,
+    paymentMethod?: ExpenseEntry['paymentMethod'],
+    fundedByEmployeeId?: string,
+    fundedByName?: string,
+  ) => {
+    setState((prev) => {
+      const target = prev.expenses.find((e) => e.id === id);
+      if (!target) return prev;
+
+      const matchedEmp = fundedByEmployeeId
+        ? prev.employees.find((emp) => emp.id === fundedByEmployeeId)
+        : undefined;
+      const resolvedFundedByName =
+        fundingSource === 'Employee Pocket'
+          ? fundedByName?.trim() ||
+            matchedEmp?.fullName ||
+            target.submittedBy ||
+            activeEmployee.fullName
+          : undefined;
+      const resolvedFundedById =
+        fundingSource === 'Employee Pocket'
+          ? fundedByEmployeeId || matchedEmp?.id
+          : undefined;
+
+      let nextLoans = removeExpenseFromEmployeePocketLoan(prev.loans, id);
+      let linkedLoanId: string | undefined;
+
+      if (fundingSource === 'Employee Pocket' && resolvedFundedByName) {
+        const result = upsertEmployeePocketDueLoan(
+          nextLoans,
+          target,
+          resolvedFundedByName,
+          resolvedFundedById,
+        );
+        nextLoans = result.loans;
+        linkedLoanId = result.loanId;
+      }
+
+      return {
+        ...prev,
+        expenses: prev.expenses.map((e) =>
+          e.id === id
+            ? {
+                ...e,
+                status: 'Distributed',
+                fundingSource,
+                fundedByEmployeeId: resolvedFundedById,
+                fundedByName: resolvedFundedByName,
+                linkedLoanId,
+                paymentMethod: paymentMethod ?? e.paymentMethod,
+                distributedAt: TODAY_ISO,
+              }
+            : e,
+        ),
+        loans: nextLoans,
+      };
+    });
+  };
+
+  const rejectPendingExpense = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      expenses: prev.expenses.map((e) =>
+        e.id === id
+          ? {
+              ...e,
+              status: 'Rejected',
+              fundingSource: null,
+              fundedByEmployeeId: undefined,
+              fundedByName: undefined,
+              linkedLoanId: undefined,
+              distributedAt: null,
+            }
+          : e,
+      ),
+      loans: removeExpenseFromEmployeePocketLoan(prev.loans, id),
+    }));
+  };
+
+  const reopenExpenseToPending = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      expenses: prev.expenses.map((e) =>
+        e.id === id
+          ? {
+              ...e,
+              status: 'Pending',
+              fundingSource: null,
+              fundedByEmployeeId: undefined,
+              fundedByName: undefined,
+              linkedLoanId: undefined,
+              distributedAt: null,
+            }
+          : e,
+      ),
+      loans: removeExpenseFromEmployeePocketLoan(prev.loans, id),
+    }));
+  };
+
+  const deleteExpense = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      expenses: prev.expenses.filter((e) => e.id !== id),
+      loans: removeExpenseFromEmployeePocketLoan(prev.loans, id),
+    }));
+  };
+
+  const addBusinessLoan = (
+    loan: Omit<BusinessLoan, 'id' | 'repayments'>,
+    options?: AddBusinessLoanOptions,
+  ) => {
+    const now = Date.now();
+    const newLoan: BusinessLoan = {
+      ...loan,
+      id: `loan-${now}`,
+      repayments: [],
+    };
+    const shouldAddToLoanFund =
+      loan.loanType !== 'Employee Pocket Due' &&
+      Boolean(options?.addToLoanFund) &&
+      loan.principalAmount > 0;
+
+    setState((prev) => {
+      const nextFundDeposits = shouldAddToLoanFund
+        ? [
+            {
+              id: `fund-loan-${now}`,
+              date: loan.startDate || TODAY_ISO,
+              fundType: 'Loan Fund' as const,
+              amount: loan.principalAmount,
+              addedBy:
+                options?.addedBy || activeEmployee?.fullName || 'Office Treasury',
+              paymentMethod: options?.paymentMethod || 'Bank Transfer',
+              reference: `LOAN-${String(now).slice(-5)}`,
+              description: `Business Loan Added — ${loan.lenderName} (${loan.purpose})`,
+              linkedLoanId: newLoan.id,
+              sourceLoanName: loan.lenderName,
+            },
+            ...prev.fundDeposits,
+          ]
+        : prev.fundDeposits;
+
+      return {
+        ...prev,
+        loans: [newLoan, ...prev.loans],
+        fundDeposits: nextFundDeposits,
+      };
+    });
+  };
+
+  const addLoanRepayment = (
+    loanId: string,
+    repayment: Omit<LoanRepayment, 'id'>,
+  ) => {
+    const newRep: LoanRepayment = {
+      ...repayment,
+      id: `rep-${Date.now()}`,
+    };
+    setState((prev) => ({
+      ...prev,
+      loans: prev.loans.map((loan) =>
+        loan.id === loanId
+          ? { ...loan, repayments: [newRep, ...loan.repayments] }
+          : loan,
+      ),
+    }));
+  };
+
+  const deleteBusinessLoan = (loanId: string) => {
+    setState((prev) => ({
+      ...prev,
+      loans: prev.loans.filter((l) => l.id !== loanId),
+      fundDeposits: prev.fundDeposits.filter((d) => d.linkedLoanId !== loanId),
+    }));
+  };
+
+  const addServiceChargeTransfer = (
+    transfer: Omit<ServiceChargeTransfer, 'id'>,
+  ) => {
+    const newTr: ServiceChargeTransfer = {
+      ...transfer,
+      id: `tr-${Date.now()}`,
+    };
+    setState((prev) => ({
+      ...prev,
+      transfers: [newTr, ...prev.transfers],
+    }));
+  };
+
+  const deleteServiceChargeTransfer = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      transfers: prev.transfers.filter((t) => t.id !== id),
+    }));
+  };
+
+  const addFundDeposit = (deposit: Omit<FundDeposit, 'id'>): FundDeposit => {
+    const newDeposit: FundDeposit = {
+      ...deposit,
+      id: `fund-${Date.now()}`,
+      date: deposit.date || TODAY_ISO,
+    };
+    setState((prev) => ({
+      ...prev,
+      fundDeposits: [newDeposit, ...prev.fundDeposits],
+    }));
+    return newDeposit;
+  };
+
+  const deleteFundDeposit = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      fundDeposits: prev.fundDeposits.filter((d) => d.id !== id),
+    }));
+  };
+
+  const addEmployee = (input: NewEmployeeInput): PortalEmployee => {
+    const nextCodeNum = state.employees.length + 1;
+    const assignedRole =
+      state.roles.find((r) => r.id === input.roleId) ?? state.roles[0] ?? SEED_ROLES[0];
+    const newEmp: PortalEmployee = {
+      id: `emp-${Date.now()}`,
+      employeeCode: `EMP-${String(nextCodeNum).padStart(3, '0')}`,
+      fullName: input.fullName,
+      email: input.email,
+      password: input.password,
+      phone: input.phone,
+      designation: input.designation,
+      roleId: assignedRole.id,
+      role: assignedRole.name,
+      status: input.status,
+      createdAt: TODAY_ISO,
+    };
+    setState((prev) => ({
+      ...prev,
+      employees: [newEmp, ...prev.employees],
+    }));
+    return newEmp;
+  };
+
+  const updateEmployee = (
+    id: string,
+    patch: Partial<Omit<PortalEmployee, 'id' | 'employeeCode'>>,
+  ) => {
+    setState((prev) => {
+      const resolvedRole = patch.roleId
+        ? prev.roles.find((r) => r.id === patch.roleId)
+        : undefined;
+      return {
+        ...prev,
+        employees: prev.employees.map((emp) =>
+          emp.id === id
+            ? {
+                ...emp,
+                ...patch,
+                ...(resolvedRole
+                  ? { roleId: resolvedRole.id, role: resolvedRole.name }
+                  : {}),
+              }
+            : emp,
+        ),
+      };
+    });
+  };
+
+  const deleteEmployee = (id: string) => {
+    setState((prev) => {
+      if (prev.employees.length <= 1) return prev;
+      const remaining = prev.employees.filter((e) => e.id !== id);
+      const nextActiveId =
+        prev.activeEmployeeId === id ? remaining[0].id : prev.activeEmployeeId;
+      return {
+        ...prev,
+        employees: remaining,
+        activeEmployeeId: nextActiveId,
+      };
+    });
+  };
+
+  const setActiveEmployeeId = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      activeEmployeeId: id,
+    }));
+  };
+
+  const addRole = (input: NewRoleInput): PortalRole => {
+    const newRole: PortalRole = {
+      id: `role-${Date.now()}`,
+      name: input.name.trim(),
+      description: input.description.trim(),
+      isSystem: false,
+      createdAt: TODAY_ISO,
+      permissions: normalizeRolePermissions(input.permissions),
+    };
+    setState((prev) => ({
+      ...prev,
+      roles: [...prev.roles, newRole],
+    }));
+    return newRole;
+  };
+
+  const updateRole = (id: string, patch: Partial<Omit<PortalRole, 'id'>>) => {
+    setState((prev) => {
+      const nextRoles = prev.roles.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              ...patch,
+              permissions: patch.permissions
+                ? normalizeRolePermissions(patch.permissions)
+                : r.permissions,
+            }
+          : r,
+      );
+      const updatedRole = nextRoles.find((r) => r.id === id);
+      const nextEmployees = updatedRole
+        ? prev.employees.map((emp) =>
+            emp.roleId === id ? { ...emp, role: updatedRole.name } : emp,
+          )
+        : prev.employees;
+      return {
+        ...prev,
+        roles: nextRoles,
+        employees: nextEmployees,
+      };
+    });
+  };
+
+  const deleteRole = (id: string): { ok: boolean; error?: string } => {
+    const target = state.roles.find((r) => r.id === id);
+    if (!target) return { ok: false, error: 'Role not found.' };
+    if (target.isSystem) {
+      return { ok: false, error: 'Super Admin is a protected system role and cannot be deleted.' };
+    }
+    const assignedCount = state.employees.filter((e) => e.roleId === id).length;
+    if (assignedCount > 0) {
+      return {
+        ok: false,
+        error: `Cannot delete "${target.name}" while ${assignedCount} employee(s) are assigned to it. Reassign those employees first.`,
+      };
+    }
+    setState((prev) => ({
+      ...prev,
+      roles: prev.roles.filter((r) => r.id !== id),
+    }));
+    return { ok: true };
+  };
+
+  const updateSheetsConfig = (patch: Partial<GoogleSheetsConfig>) => {
+    setState((prev) => ({
+      ...prev,
+      sheetsConfig: {
+        ...prev.sheetsConfig,
+        ...patch,
+      },
+    }));
+  };
+
+  const replaceDatabaseFromSheets = (snapshot: Partial<PersistedIspState>) => {
+    setState((prev) => ({
+      ...prev,
+      customers:
+        Array.isArray(snapshot.customers) && snapshot.customers.length > 0
+          ? snapshot.customers
+          : prev.customers,
+      distributions:
+        Array.isArray(snapshot.distributions)
+          ? snapshot.distributions
+          : prev.distributions,
+      expenses:
+        Array.isArray(snapshot.expenses)
+          ? snapshot.expenses
+          : prev.expenses,
+      loans:
+        Array.isArray(snapshot.loans)
+          ? normalizeLoans(snapshot.loans)
+          : prev.loans,
+      transfers:
+        Array.isArray(snapshot.transfers)
+          ? snapshot.transfers
+          : prev.transfers,
+      fundDeposits:
+        Array.isArray(snapshot.fundDeposits)
+          ? snapshot.fundDeposits
+          : prev.fundDeposits,
+      catalog: snapshot.catalog ? snapshot.catalog : prev.catalog,
+      roles:
+        Array.isArray(snapshot.roles) && snapshot.roles.length > 0
+          ? snapshot.roles.map((r) => ({
+              ...r,
+              permissions: normalizeRolePermissions(r.permissions),
+            }))
+          : prev.roles,
+      employees:
+        Array.isArray(snapshot.employees) && snapshot.employees.length > 0
+          ? snapshot.employees
+          : prev.employees,
+      sheetsConfig: {
+        ...prev.sheetsConfig,
+        ...(snapshot.sheetsConfig || {}),
+        lastSyncedAt: new Date().toISOString(),
+      },
+    }));
+  };
+
+  const resetDemoData = () => {
+    const fresh: PersistedIspState = {
+      customers: SEED_CUSTOMERS,
+      distributions: SEED_DISTRIBUTIONS,
+      expenses: SEED_EXPENSES,
+      loans: SEED_LOANS,
+      transfers: SEED_TRANSFERS,
+      fundDeposits: SEED_FUND_DEPOSITS,
+      catalog: DEFAULT_MATERIAL_CATALOG,
+      employees: SEED_EMPLOYEES,
+      roles: SEED_ROLES,
+      activeEmployeeId: SEED_EMPLOYEES[0].id,
+      sheetsConfig: state.sheetsConfig,
+    };
+    setState(fresh);
+  };
+
+  const value = useMemo<IspStoreContextValue>(
+    () => ({
+      activeModule,
+      setActiveModule,
+      userSection,
+      setUserSection,
+      selectedCustomerForDistribution,
+      jumpToProductDistribution,
+      clearSelectedDistributionCustomer,
+      customers: state.customers,
+      distributions: state.distributions,
+      expenses: state.expenses,
+      loans: state.loans,
+      transfers: state.transfers,
+      fundDeposits: state.fundDeposits,
+      catalog: state.catalog,
+      employees: state.employees,
+      roles: state.roles,
+      activeEmployeeId: state.activeEmployeeId,
+      activeEmployee,
+      activeRole,
+      canAccessModule,
+      canPerform,
+      isPortalAuthenticated,
+      loginToUserManagement,
+      logoutFromUserManagement,
+      sheetsConfig: state.sheetsConfig,
+      sheetsModalOpen,
+      setSheetsModalOpen,
+      registerCustomer,
+      updateCustomerStatusAndDate,
+      deleteCustomer,
+      saveProductDistribution,
+      deleteProductDistribution,
+      updateMaterialCatalog,
+      submitPendingExpense,
+      addExpense,
+      distributePendingExpense,
+      rejectPendingExpense,
+      reopenExpenseToPending,
+      deleteExpense,
+      addBusinessLoan,
+      addLoanRepayment,
+      deleteBusinessLoan,
+      addServiceChargeTransfer,
+      deleteServiceChargeTransfer,
+      addFundDeposit,
+      deleteFundDeposit,
+      addEmployee,
+      updateEmployee,
+      deleteEmployee,
+      setActiveEmployeeId,
+      addRole,
+      updateRole,
+      deleteRole,
+      updateSheetsConfig,
+      replaceDatabaseFromSheets,
+      resetDemoData,
+    }),
+    [
+      activeModule,
+      userSection,
+      selectedCustomerForDistribution,
+      state,
+      activeEmployee,
+      activeRole,
+      isPortalAuthenticated,
+      sheetsModalOpen,
+    ],
+  );
+
+  return (
+    <IspStoreContext.Provider value={value}>{children}</IspStoreContext.Provider>
+  );
+};
+
+export function useIspStore(): IspStoreContextValue {
+  const ctx = useContext(IspStoreContext);
+  if (!ctx) {
+    throw new Error('useIspStore must be used inside IspStoreProvider');
+  }
+  return ctx;
+}

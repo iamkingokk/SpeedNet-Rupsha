@@ -1,0 +1,349 @@
+import React from 'react';
+import {
+  Activity,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardCheck,
+  Database,
+  ExternalLink,
+  FileCheck2,
+  FilePieChart,
+  Landmark,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  PackagePlus,
+  Receipt,
+  RotateCcw,
+  ShieldCheck,
+  Users,
+  Wallet,
+  Wrench,
+} from 'lucide-react';
+import { useIspStore } from '../../context/IspStoreContext';
+import type { SystemModuleKey, UserSection } from '../../types/isp';
+
+interface SidebarItem {
+  id: UserSection;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  moduleKey: SystemModuleKey;
+  count?: number;
+}
+
+export const OperationsSidebar: React.FC = () => {
+  const {
+    userSection,
+    setUserSection,
+    setActiveModule,
+    customers,
+    expenses,
+    employees,
+    roles,
+    activeEmployee,
+    activeRole,
+    canAccessModule,
+    logoutFromUserManagement,
+    sheetsConfig,
+    setSheetsModalOpen,
+    resetDemoData,
+  } = useIspStore();
+
+  const pendingCount = customers.filter((c) => c.status === 'Pending').length;
+  const processingCount = customers.filter(
+    (c) => c.status === 'Processing',
+  ).length;
+  const completedCount = customers.filter(
+    (c) => c.status === 'Completed',
+  ).length;
+  const pendingExpenseCount = expenses.filter(
+    (e) => e.status === 'Pending',
+  ).length;
+
+  const userGroupItems: SidebarItem[] = [
+    {
+      id: 'overview',
+      label: 'Customer Overview',
+      icon: LayoutDashboard,
+      moduleKey: 'customerOverview',
+      count: pendingCount > 0 ? pendingCount : undefined,
+    },
+    {
+      id: 'schedule',
+      label: 'Connection Schedule',
+      icon: CalendarClock,
+      moduleKey: 'connectionSchedule',
+      count: processingCount > 0 ? processingCount : undefined,
+    },
+    {
+      id: 'status',
+      label: 'Status Manager',
+      icon: Activity,
+      moduleKey: 'statusManager',
+    },
+    {
+      id: 'completed-connections',
+      label: 'Completed Connection',
+      icon: CheckCircle2,
+      moduleKey: 'completedConnections',
+      count: completedCount > 0 ? completedCount : undefined,
+    },
+  ];
+
+  const storeGroupItems: SidebarItem[] = [
+    {
+      id: 'add-product',
+      label: 'Add Product',
+      icon: PackagePlus,
+      moduleKey: 'addProduct',
+    },
+    {
+      id: 'product-ledger',
+      label: 'Product Ledger',
+      icon: Wrench,
+      moduleKey: 'productLedger',
+    },
+    {
+      id: 'cost-ledger',
+      label: 'Cost Ledger & Reports',
+      icon: FilePieChart,
+      moduleKey: 'costLedger',
+    },
+  ];
+
+  const expenseGroupItems: SidebarItem[] = [
+    {
+      id: 'expense-approval',
+      label: 'Expense Approval',
+      icon: ClipboardCheck,
+      moduleKey: 'expenseApproval',
+      count: pendingExpenseCount > 0 ? pendingExpenseCount : undefined,
+    },
+    {
+      id: 'expenses-ledger',
+      label: 'Expense Report',
+      icon: Receipt,
+      moduleKey: 'expenseReport',
+    },
+    {
+      id: 'audit-report',
+      label: 'Expense Audit Report',
+      icon: FileCheck2,
+      moduleKey: 'expenseAudit',
+    },
+  ];
+
+  const bankingGroupItems: SidebarItem[] = [
+    {
+      id: 'fund-management',
+      label: 'Fund',
+      icon: Wallet,
+      moduleKey: 'fundManagement',
+    },
+    {
+      id: 'business-loan',
+      label: 'Business Loan',
+      icon: Landmark,
+      moduleKey: 'businessLoan',
+    },
+  ];
+
+  const employeeGroupItems: SidebarItem[] = [
+    {
+      id: 'employee-management',
+      label: 'Employees',
+      icon: Users,
+      moduleKey: 'employeeManagement',
+      count: employees.length,
+    },
+    {
+      id: 'role-management',
+      label: 'Role Management',
+      icon: ShieldCheck,
+      moduleKey: 'roleManagement',
+      count: roles.length,
+    },
+  ];
+
+  const canSyncSheets = canAccessModule('googleSheetsSync');
+
+  const renderNavButton = (item: SidebarItem) => {
+    const Icon = item.icon;
+    const active = userSection === item.id;
+    const allowed = canAccessModule(item.moduleKey);
+
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => setUserSection(item.id)}
+        aria-current={active ? 'page' : undefined}
+        className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
+          active
+            ? 'glass-btn-primary text-white font-semibold'
+            : allowed
+              ? 'text-slate-200/85 hover:bg-white/10 hover:text-white'
+              : 'text-slate-400/55 hover:bg-white/5'
+        }`}
+      >
+        <span className="flex items-center gap-2.5 truncate">
+          <Icon className="w-4 h-4 shrink-0" />
+          <span className="truncate">{item.label}</span>
+        </span>
+        {!allowed ? (
+          <Lock
+            className="w-3.5 h-3.5 text-slate-400/70 shrink-0"
+            aria-hidden="true"
+          />
+        ) : (
+          item.count !== undefined && (
+            <span
+              className={`font-mono text-xs tabular-nums ${
+                active ? 'text-blue-100' : 'text-sky-200/70'
+              }`}
+            >
+              {item.count}
+            </span>
+          )
+        )}
+      </button>
+    );
+  };
+
+  return (
+    <aside className="w-full lg:w-[274px] glass-sidebar text-slate-100 rounded-2xl shrink-0 flex flex-col justify-between lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-print">
+      <div className="p-4">
+        <div className="px-2.5 pb-3.5 mb-3.5 border-b border-white/12">
+          <p className="text-sm font-bold text-white tracking-tight">
+            SpeedNet Rupsha
+          </p>
+          <p className="text-[11px] text-sky-200/80 mt-0.5 truncate">
+            {activeEmployee.fullName} · {activeRole.name}
+          </p>
+        </div>
+
+        <nav aria-label="Operations sections" className="space-y-4">
+          {/* Group 1: User */}
+          <div>
+            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+              User
+            </p>
+            <div className="space-y-1">
+              {userGroupItems.map(renderNavButton)}
+            </div>
+          </div>
+
+          {/* Group 2: Store Management */}
+          <div className="pt-3.5 border-t border-white/12">
+            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+              Store Management
+            </p>
+            <div className="space-y-1">
+              {storeGroupItems.map(renderNavButton)}
+            </div>
+          </div>
+
+          {/* Group 3: Expense Management */}
+          <div className="pt-3.5 border-t border-white/12">
+            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+              Expense Management
+            </p>
+            <div className="space-y-1">
+              {expenseGroupItems.map(renderNavButton)}
+            </div>
+          </div>
+
+          {/* Group 4: Banking */}
+          <div className="pt-3.5 border-t border-white/12">
+            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+              Banking
+            </p>
+            <div className="space-y-1">
+              {bankingGroupItems.map(renderNavButton)}
+            </div>
+          </div>
+
+          {/* Group 5: Employee & Role Management */}
+          <div className="pt-3.5 border-t border-white/12">
+            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+              Employee &amp; Roles
+            </p>
+            <div className="space-y-1">
+              {employeeGroupItems.map(renderNavButton)}
+            </div>
+          </div>
+        </nav>
+
+        {/* Quick Forms + Google Sheets Sync */}
+        <div className="mt-4 pt-3.5 border-t border-white/12 space-y-1">
+          <button
+            type="button"
+            disabled={!canSyncSheets}
+            onClick={() => canSyncSheets && setSheetsModalOpen(true)}
+            data-testid="sidebar-google-sheets-btn"
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
+              canSyncSheets
+                ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/25 text-emerald-200 cursor-pointer'
+                : 'bg-white/5 border-white/10 text-slate-400/60 cursor-not-allowed'
+            }`}
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Database
+                className={`w-4 h-4 shrink-0 ${
+                  canSyncSheets ? 'text-emerald-300' : 'text-slate-400/60'
+                }`}
+              />
+              <span className="truncate">Google Sheets Sync</span>
+            </span>
+            {!canSyncSheets ? (
+              <Lock className="w-3.5 h-3.5 text-slate-400/70 shrink-0" />
+            ) : (
+              <span className="text-[10px] font-mono text-emerald-300 shrink-0">
+                {sheetsConfig.spreadsheetId ? 'Linked' : 'Connect'}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveModule('registration')}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+          >
+            <ExternalLink className="w-4 h-4 text-sky-400 shrink-0" />
+            <span>Registration Form</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveModule('expense-entry')}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+          >
+            <ExternalLink className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>Expense Entry Form</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="p-3.5 border-t border-white/12 space-y-1.5">
+        <button
+          type="button"
+          onClick={logoutFromUserManagement}
+          data-testid="sidebar-logout-btn"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-200 hover:text-white bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 transition-colors cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Logout</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={resetDemoData}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-300/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Reset Demo Data</span>
+        </button>
+      </div>
+    </aside>
+  );
+};

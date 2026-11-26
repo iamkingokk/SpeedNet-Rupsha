@@ -1,0 +1,519 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Calculator,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Package,
+  PieChart,
+  Receipt,
+  RotateCcw,
+  Scale,
+  Search,
+  TrendingDown,
+  Wallet,
+} from 'lucide-react';
+import { useIspStore } from '../../context/IspStoreContext';
+import { TODAY_ISO } from '../../data/seedData';
+import type { ProductDistribution } from '../../types/isp';
+import {
+  calculateCostLedgerMetrics,
+  formatBdt,
+  formatSignedBdt,
+} from '../../utils/calculations';
+import {
+  exportToCsv,
+  generateFinancialProfitInvoicePdf,
+  generateProductInvoicePdf,
+} from '../../utils/pdfGenerator';
+import { formatDisplayDate } from '../../utils/dateFormat';
+import { GlassDateInput } from '../common/GlassDateInput';
+import { InvoicePreviewModal } from './InvoicePreviewModal';
+
+type QuickFilter = 'all' | 'profit' | 'deficit' | 'month';
+
+export const CostLedgerReports: React.FC = () => {
+  const { distributions, customers } = useIspStore();
+
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>('all');
+  const [search, setSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [showFormula, setShowFormula] = useState(false);
+
+  const [modalState, setModalState] = useState<{
+    dist: ProductDistribution;
+    tab: 'product' | 'financial';
+  } | null>(null);
+
+  const filtered = useMemo(() => {
+    return distributions.filter((d) => {
+      if (quickFilter === 'profit' && d.netProfitLoss < 0) return false;
+      if (quickFilter === 'deficit' && d.netProfitLoss >= 0) return false;
+      if (
+        quickFilter === 'month' &&
+        !d.distributedAt.startsWith(TODAY_ISO.slice(0, 7))
+      ) {
+        return false;
+      }
+      if (fromDate && d.distributedAt < fromDate) return false;
+      if (toDate && d.distributedAt > toDate) return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return (
+          d.customerName.toLowerCase().includes(q) ||
+          d.workOrderId.toLowerCase().includes(q) ||
+          d.tjName.toLowerCase().includes(q) ||
+          d.patchCordName.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [distributions, quickFilter, search, fromDate, toDate]);
+
+  const metrics = useMemo(() => calculateCostLedgerMetrics(filtered), [filtered]);
+
+  const handleExportCsv = () => {
+    exportToCsv(
+      `SpeedNet-Cost-Ledger-${TODAY_ISO}.csv`,
+      [
+        'Work Order',
+        'Customer Name',
+        'Date',
+        'Fiber (m)',
+        'Cable Cost (BDT)',
+        'TJ Box',
+        'Patch Cord',
+        'Accessories Cost (BDT)',
+        'Gross Material Cost (BDT)',
+        'Service Charge (BDT)',
+        'Net Profit/Loss (BDT)',
+      ],
+      filtered.map((d) => [
+        d.workOrderId,
+        d.customerName,
+        formatDisplayDate(d.distributedAt),
+        d.fiberMeters,
+        d.cableCost,
+        `${d.tjName} x${d.tjQty}`,
+        `${d.patchCordName} x${d.patchCordQty}`,
+        d.accessoriesCost,
+        d.totalMaterialCost,
+        d.serviceChargeCollected,
+        d.netProfitLoss,
+      ]),
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header Row (Matches Reference Image 5) */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold text-blue-700 tracking-wide">
+            SpeedNet Rupsha · Financial Reporting
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+            Cost Ledger &amp; Financial Reports
+          </h1>
+          <p className="font-bengali text-xs text-slate-500 mt-1">
+            প্রতিটি কাস্টমারের প্রোডাক্ট ইনভয়েস এবং লাভ-ক্ষতির ফাইনান্সিয়াল
+            ইনভয়েস আলাদাভাবে PDF ডাউনলোড করুন
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowFormula((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+          >
+            <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
+            Audit Formula
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      {showFormula && (
+        <div className="rounded-2xl glass-sidebar text-slate-100 p-4 text-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1 font-mono">
+            <p>
+              Gross Material Cost = (Fiber Meters × Rate/m) + (TJ Qty × TJ Rate)
+              + (Patch Cord Qty × Patch Rate)
+            </p>
+            <p>
+              Net Profit / Loss = Service Fee Collected − Gross Material Cost ·
+              Recovery Ratio = (Service Fee ÷ Gross Material Cost) × 100%
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowFormula(false)}
+            className="text-slate-400 hover:text-white underline cursor-pointer"
+          >
+            Hide
+          </button>
+        </div>
+      )}
+
+      {/* 4 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="glass-panel rounded-2xl p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-600">
+              Gross Material Cost
+            </p>
+            <Package className="w-4 h-4 text-amber-600" aria-hidden="true" />
+          </div>
+          <p className="text-2xl font-bold font-mono text-slate-900 mt-2 tabular-nums">
+            {formatBdt(metrics.grossMaterialCost, true)}
+          </p>
+          <p className="text-[11px] text-amber-700 mt-1">
+            Fiber, patch cords &amp; TJ hardware
+          </p>
+        </div>
+
+        <div className="glass-panel rounded-2xl p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-600">
+              Service Fee Collected
+            </p>
+            <Wallet className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+          </div>
+          <p className="text-2xl font-bold font-mono text-emerald-700 mt-2 tabular-nums">
+            {formatBdt(metrics.serviceFeeCollected, true)}
+          </p>
+          <p className="text-[11px] text-emerald-700 mt-1">
+            Installation &amp; connection fees received
+          </p>
+        </div>
+
+        <div className="glass-panel rounded-2xl p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-600">
+              Unrecovered Deficit (Loss)
+            </p>
+            <TrendingDown className="w-4 h-4 text-rose-600" aria-hidden="true" />
+          </div>
+          <p className="text-2xl font-bold font-mono text-rose-700 mt-2 tabular-nums">
+            {formatBdt(metrics.unrecoveredDeficit, true)}
+          </p>
+          <p className="text-[11px] text-rose-700 mt-1">
+            Material subsidies not covered by fee
+          </p>
+        </div>
+
+        <div className="glass-panel rounded-2xl p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-600">
+              Net Balance / Surplus
+            </p>
+            <Scale className="w-4 h-4 text-blue-600" aria-hidden="true" />
+          </div>
+          <p
+            className={`text-2xl font-bold font-mono mt-2 tabular-nums ${
+              metrics.netBalance >= 0 ? 'text-blue-700' : 'text-rose-700'
+            }`}
+          >
+            {formatSignedBdt(metrics.netBalance, true)}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+            {metrics.settledCount} settled · {metrics.deficitCount} deficit ·{' '}
+            {metrics.totalCount} total
+          </p>
+        </div>
+      </div>
+
+      {/* Installation Cost Recovery Analytics Bar */}
+      <section className="glass-panel rounded-2xl p-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex-1">
+            <div className="flex items-center justify-between mb-2">
+              <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
+                <PieChart
+                  className="w-4 h-4 text-blue-600"
+                  aria-hidden="true"
+                />
+                Installation Cost Recovery Analytics
+              </span>
+              <span className="font-mono text-xs font-bold text-blue-700 tabular-nums">
+                Recovery Ratio: {metrics.recoveryRatio.toFixed(1)}%
+              </span>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full bg-blue-600 rounded-full transition-all"
+                style={{
+                  width: `${Math.min(100, metrics.recoveryRatio)}%`,
+                }}
+              />
+            </div>
+            <p className="text-xs text-slate-500 mt-2 font-mono tabular-nums">
+              {formatBdt(metrics.serviceFeeCollected, true)} collected against{' '}
+              {formatBdt(metrics.grossMaterialCost, true)} gross material cost (
+              {metrics.recoveryRatio.toFixed(1)}% recovery); unrecovered
+              deficit: {formatBdt(metrics.unrecoveredDeficit, true)}.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-6 shrink-0 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-6 text-center">
+            <div>
+              <p className="text-[11px] font-semibold text-slate-500">Settled</p>
+              <p className="font-mono text-lg font-bold text-emerald-700 tabular-nums">
+                {metrics.settledCount}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold text-slate-500">Deficit</p>
+              <p className="font-mono text-lg font-bold text-rose-700 tabular-nums">
+                {metrics.deficitCount}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold text-slate-500">
+                Total WO
+              </p>
+              <p className="font-mono text-lg font-bold text-slate-900 tabular-nums">
+                {metrics.totalCount}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Filters & Reconciliation Criteria */}
+      <section className="glass-panel rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-bold text-slate-700">
+            Filters &amp; Reconciliation Criteria
+          </p>
+          <div className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl">
+            {(
+              [
+                { id: 'all', label: 'All Records' },
+                { id: 'profit', label: 'Settled / Profit' },
+                { id: 'deficit', label: 'In Deficit' },
+                { id: 'month', label: 'This Month' },
+              ] as const
+            ).map((btn) => (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => setQuickFilter(btn.id)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  quickFilter === btn.id
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {btn.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="relative">
+            <Search
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              aria-label="Search cost ledger records"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Customer name, work order ID..."
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            />
+          </div>
+
+          <GlassDateInput
+            size="sm"
+            ariaLabel="From date"
+            placeholder="From (dd-mm-yyyy)"
+            value={fromDate}
+            onChange={setFromDate}
+            allowClear
+            className="w-full"
+          />
+
+          <GlassDateInput
+            size="sm"
+            ariaLabel="To date"
+            placeholder="To (dd-mm-yyyy)"
+            value={toDate}
+            onChange={setToDate}
+            allowClear
+            className="w-full"
+          />
+
+          <button
+            type="button"
+            onClick={() => {
+              setQuickFilter('all');
+              setSearch('');
+              setFromDate('');
+              setToDate('');
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+            Clear Filters
+          </button>
+        </div>
+      </section>
+
+      {/* Connection Cost Reconciliation Ledger Table */}
+      <section className="glass-panel rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              Connection Cost Reconciliation Ledger ({filtered.length} records)
+            </h2>
+            <p className="font-bengali text-xs text-slate-500 mt-0.5">
+              প্রতিটি কাস্টমার কানেকশনের আইটেমাইজড খরচ, সার্ভিস চার্জ ও আলাদা
+              PDF ইনভয়েস
+            </p>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                <th className="py-2.5 pr-3">Customer &amp; Work Order</th>
+                <th className="py-2.5 pr-3">Fiber Calculation</th>
+                <th className="py-2.5 pr-3">Accessories</th>
+                <th className="py-2.5 pr-3 text-right">Gross Cost</th>
+                <th className="py-2.5 pr-3 text-right">Service Fee</th>
+                <th className="py-2.5 pr-3 text-right">Net Settlement</th>
+                <th className="py-2.5 text-right">Invoices (PDF)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="py-10 text-center text-xs text-slate-500"
+                  >
+                    No connection cost records match your filters.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((d) => {
+                  const cust = customers.find((c) => c.id === d.customerId);
+                  return (
+                    <tr key={d.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 pr-3">
+                        <p className="font-semibold text-slate-900">
+                          {d.customerName}
+                        </p>
+                        <p className="text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                          <span className="font-mono">{d.workOrderId}</span> ·{' '}
+                          {formatDisplayDate(d.distributedAt)}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-3 text-xs font-mono tabular-nums">
+                        <p className="text-slate-900 font-semibold whitespace-nowrap">
+                          {d.fiberMeters}m × ৳{d.fiberRatePerMeter} ={' '}
+                          {formatBdt(d.cableCost)}
+                        </p>
+                        <p className="text-slate-500 font-sans">
+                          {d.fiberTypeName}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-3 text-xs">
+                        <p className="text-slate-800">
+                          TJ: {d.tjQty > 0 ? `${d.tjName} (×${d.tjQty})` : 'None'}
+                        </p>
+                        <p className="text-slate-500">
+                          Patch:{' '}
+                          {d.patchCordQty > 0
+                            ? `${d.patchCordName} (×${d.patchCordQty})`
+                            : 'None'}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-3 text-right font-mono text-xs font-semibold text-amber-800 tabular-nums whitespace-nowrap">
+                        {formatBdt(d.totalMaterialCost, true)}
+                      </td>
+                      <td className="py-3 pr-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                        {formatBdt(d.serviceChargeCollected, true)}
+                      </td>
+                      <td className="py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums">
+                        <span
+                          className={
+                            d.netProfitLoss >= 0
+                              ? 'text-emerald-700'
+                              : 'text-rose-700'
+                          }
+                        >
+                          {formatSignedBdt(d.netProfitLoss, true)}{' '}
+                          {d.netProfitLoss >= 0 ? 'Profit' : 'Deficit'}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap space-x-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModalState({ dist: d, tab: 'product' })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer"
+                          title="Preview & Download Separate Product Invoice PDF"
+                        >
+                          <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+                          Product Invoice
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModalState({ dist: d, tab: 'financial' })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg cursor-pointer"
+                          title="Preview & Download Financial Profit/Loss Invoice PDF"
+                        >
+                          <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
+                          Profit Invoice
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            generateProductInvoicePdf(d, cust);
+                            generateFinancialProfitInvoicePdf(d, cust);
+                          }}
+                          aria-label={`Download both PDF invoices for ${d.customerName}`}
+                          className="inline-flex items-center p-1.5 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                          title="Download both PDFs immediately"
+                        >
+                          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {modalState && (
+        <InvoicePreviewModal
+          distribution={modalState.dist}
+          customer={customers.find((c) => c.id === modalState.dist.customerId)}
+          initialTab={modalState.tab}
+          onClose={() => setModalState(null)}
+        />
+      )}
+    </div>
+  );
+};

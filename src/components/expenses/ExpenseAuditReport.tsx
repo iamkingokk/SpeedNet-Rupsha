@@ -1,0 +1,1503 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Building2,
+  Download,
+  FileSpreadsheet,
+  Filter,
+  Landmark,
+  Lock,
+  Package,
+  Receipt,
+  RotateCcw,
+  Search,
+  Send,
+  Trash2,
+  UserCheck,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { useIspStore } from '../../context/IspStoreContext';
+import {
+  DAILY_EXPENSE_CATEGORIES,
+  PRODUCT_EXPENSE_CATEGORIES,
+  TODAY_ISO,
+} from '../../data/seedData';
+import type { AuditFlowItem, ExpensePeriod, FundingSource } from '../../types/isp';
+import {
+  calculateExpenseAuditFlow,
+  calculateLiveFundBalances,
+  formatBdt,
+  formatFundingSourceLabel,
+  isOfficeFundSource,
+} from '../../utils/calculations';
+import {
+  exportToCsv,
+  generateExpenseAuditPdf,
+  type AuditPdfFilterType,
+} from '../../utils/pdfGenerator';
+import { formatDisplayDate } from '../../utils/dateFormat';
+import { GlassDateInput } from '../common/GlassDateInput';
+
+type AuditFlowFilter = AuditPdfFilterType;
+type FundingSourceFilter = 'All' | FundingSource;
+
+export const ExpenseAuditReport: React.FC = () => {
+  const {
+    customers,
+    distributions,
+    expenses,
+    transfers,
+    fundDeposits,
+    addServiceChargeTransfer,
+    deleteServiceChargeTransfer,
+    deleteFundDeposit,
+    setUserSection,
+  } = useIspStore();
+
+  const [period, setPeriod] = useState<ExpensePeriod>('All');
+  const [referenceDate, setReferenceDate] = useState<string>(TODAY_ISO);
+  const [fromDate, setFromDate] = useState<string>('');
+  const [toDate, setToDate] = useState<string>('');
+  const [flowFilter, setFlowFilter] = useState<AuditFlowFilter>('SC Statement');
+  const [sourceFilter, setSourceFilter] = useState<FundingSourceFilter>('All');
+  const [search, setSearch] = useState<string>('');
+
+  // Transfer modal state ("Provide Service Charge to Daily Expense")
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [trDate, setTrDate] = useState<string>(TODAY_ISO);
+  const [trAmount, setTrAmount] = useState<string>('');
+  const [trDestination, setTrDestination] = useState<
+    'Daily Expense' | 'Product Stock'
+  >('Daily Expense');
+  const [trCategory, setTrCategory] = useState<string>(
+    DAILY_EXPENSE_CATEGORIES[0],
+  );
+  const [trDescription, setTrDescription] = useState<string>('');
+  const [trError, setTrError] = useState<string | null>(null);
+
+  const liveBalances = useMemo(
+    () =>
+      calculateLiveFundBalances(
+        customers,
+        distributions,
+        expenses,
+        transfers,
+        fundDeposits,
+      ),
+    [customers, distributions, expenses, transfers, fundDeposits],
+  );
+
+  const allTimeScBalance = liveBalances.serviceCharge.balance;
+  const isScPoolLocked = allTimeScBalance <= 0;
+
+  const audit = useMemo(
+    () =>
+      calculateExpenseAuditFlow(
+        customers,
+        distributions,
+        expenses,
+        transfers,
+        period,
+        referenceDate,
+        fromDate,
+        toDate,
+        fundDeposits,
+      ),
+    [
+      customers,
+      distributions,
+      expenses,
+      transfers,
+      period,
+      referenceDate,
+      fromDate,
+      toDate,
+      fundDeposits,
+    ],
+  );
+
+  const isScStatementView = flowFilter === 'SC Statement';
+  const isOfficeStatementView = flowFilter === 'Office Fund Statement';
+  const isLoanStatementView = flowFilter === 'Loan Fund Statement';
+  const isSingleFundStatementView =
+    isScStatementView || isOfficeStatementView || isLoanStatementView;
+  const isPureExpenseView =
+    flowFilter === 'Daily Expense' || flowFilter === 'Product Expense';
+  const isPureServiceChargeView = flowFilter === 'Service Charge';
+  const isStatementTableView =
+    isSingleFundStatementView ||
+    flowFilter === 'All' ||
+    flowFilter === 'Direct Transfer';
+
+  const activeOpeningBalance = isOfficeStatementView
+    ? audit.openingOfficeFundBalance
+    : isLoanStatementView
+      ? audit.openingLoanFundBalance
+      : audit.openingServiceChargeBalance;
+
+  const activeClosingBalance = isOfficeStatementView
+    ? audit.closingOfficeFundBalance
+    : isLoanStatementView
+      ? audit.closingLoanFundBalance
+      : audit.closingServiceChargeBalance;
+
+  const activeFundName = isOfficeStatementView
+    ? 'Office Fund'
+    : isLoanStatementView
+      ? 'Loan Fund'
+      : 'Service Charge Pool';
+
+  const filteredLedger = useMemo(() => {
+    const baseRows = isScStatementView
+      ? audit.serviceChargeStatement
+      : isOfficeStatementView
+        ? audit.officeFundStatement
+        : isLoanStatementView
+          ? audit.loanFundStatement
+          : audit.ledger;
+
+    return baseRows.filter((row) => {
+      if (
+        !isSingleFundStatementView &&
+        flowFilter !== 'All' &&
+        row.sourceType !== flowFilter
+      ) {
+        return false;
+      }
+      if (!isSingleFundStatementView && sourceFilter !== 'All') {
+        if (sourceFilter === 'Office Fund' || sourceFilter === 'Business Cash') {
+          if (!isOfficeFundSource(row.fundingSource)) return false;
+        } else if (row.fundingSource !== sourceFilter) {
+          return false;
+        }
+      }
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return (
+          row.title.toLowerCase().includes(q) ||
+          row.subtitle.toLowerCase().includes(q) ||
+          row.sourceType.toLowerCase().includes(q) ||
+          (row.personName || '').toLowerCase().includes(q) ||
+          (row.fundedByName || '').toLowerCase().includes(q) ||
+          (row.fundFromLabel || '').toLowerCase().includes(q) ||
+          (row.fundingSource || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [
+    audit.ledger,
+    audit.serviceChargeStatement,
+    audit.officeFundStatement,
+    audit.loanFundStatement,
+    flowFilter,
+    isScStatementView,
+    isOfficeStatementView,
+    isLoanStatementView,
+    isSingleFundStatementView,
+    sourceFilter,
+    search,
+  ]);
+
+  const filteredAmountSummary = useMemo(() => {
+    const totalInflow = filteredLedger
+      .filter((r) => r.direction === 'inflow')
+      .reduce((s, r) => s + r.amount, 0);
+    const totalOutflow = filteredLedger
+      .filter((r) => r.direction === 'outflow')
+      .reduce((s, r) => s + r.amount, 0);
+    const totalScOutflow = filteredLedger
+      .filter(
+        (r) =>
+          r.direction === 'outflow' &&
+          r.fundingSource === 'Service Charge Pool',
+      )
+      .reduce((s, r) => s + r.amount, 0);
+    return {
+      totalInflow: Math.round(totalInflow * 100) / 100,
+      totalOutflow: Math.round(totalOutflow * 100) / 100,
+      totalScOutflow: Math.round(totalScOutflow * 100) / 100,
+    };
+  }, [filteredLedger]);
+
+  const handleResetFilters = () => {
+    setPeriod('All');
+    setReferenceDate(TODAY_ISO);
+    setFromDate('');
+    setToDate('');
+    setFlowFilter('SC Statement');
+    setSourceFilter('All');
+    setSearch('');
+  };
+
+  const handleTransferSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isScPoolLocked) {
+      setTrError(
+        'Service Charge Pool balance is ৳ 0 — requests and transfers are locked.',
+      );
+      return;
+    }
+    const amt = Number(trAmount);
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setTrError('Enter a valid amount greater than 0.');
+      return;
+    }
+    if (amt > allTimeScBalance) {
+      setTrError(
+        `Insufficient Service Charge Pool balance. Available: ${formatBdt(allTimeScBalance)}.`,
+      );
+      return;
+    }
+    if (!trDescription.trim()) {
+      setTrError('Enter a short description for this audit flow entry.');
+      return;
+    }
+    setTrError(null);
+    addServiceChargeTransfer({
+      date: trDate || TODAY_ISO,
+      amount: amt,
+      destination: trDestination,
+      category: trCategory,
+      description: trDescription.trim(),
+    });
+    setTrAmount('');
+    setTrDescription('');
+    setShowTransferModal(false);
+  };
+
+  const handleExportCsv = () => {
+    const filePrefix =
+      flowFilter === 'SC Statement'
+        ? 'SpeedNet-Service-Charge-Statement'
+        : flowFilter === 'Office Fund Statement'
+          ? 'SpeedNet-Office-Fund-Statement'
+          : flowFilter === 'Loan Fund Statement'
+            ? 'SpeedNet-Loan-Fund-Statement'
+            : flowFilter === 'Daily Expense'
+              ? 'SpeedNet-Daily-Expense-Report'
+              : flowFilter === 'Product Expense'
+                ? 'SpeedNet-Product-Expense-Report'
+                : flowFilter === 'Service Charge'
+                  ? 'SpeedNet-Service-Charge-Report'
+                  : 'SpeedNet-Expense-Audit';
+
+    if (isPureExpenseView) {
+      exportToCsv(
+        `${filePrefix}-${period}-${referenceDate}.csv`,
+        [
+          'Date',
+          'Expense Type',
+          'Person',
+          'Fund From',
+          'Particulars',
+          'Details',
+          'Amount (BDT)',
+        ],
+        filteredLedger.map((row) => [
+          formatDisplayDate(row.date),
+          row.sourceType,
+          row.personName || 'Office Staff',
+          row.fundFromLabel ||
+            formatFundingSourceLabel(row.fundingSource, row.fundedByName),
+          row.title,
+          row.subtitle,
+          row.amount,
+        ]),
+      );
+      return;
+    }
+
+    if (isPureServiceChargeView) {
+      exportToCsv(
+        `${filePrefix}-${period}-${referenceDate}.csv`,
+        ['Date', 'Type', 'Person (Customer)', 'Particulars', 'Details', 'Amount (BDT)'],
+        filteredLedger.map((row) => [
+          formatDisplayDate(row.date),
+          row.sourceType,
+          row.personName || '',
+          row.title,
+          row.subtitle,
+          row.amount,
+        ]),
+      );
+      return;
+    }
+
+    const statementRows: (string | number)[][] = [];
+    if (isSingleFundStatementView && activeOpeningBalance !== 0) {
+      statementRows.push([
+        'Opening',
+        'Opening Balance',
+        '',
+        activeFundName,
+        `Opening ${activeFundName} Balance (Brought Forward)`,
+        '',
+        '',
+        '',
+        activeOpeningBalance,
+      ]);
+    }
+    for (const row of filteredLedger) {
+      const hasFundBalance =
+        isSingleFundStatementView ||
+        row.fundingSource === 'Service Charge Pool' ||
+        row.fundingSource === 'Office Fund' ||
+        row.fundingSource === 'Loan Fund';
+      statementRows.push([
+        formatDisplayDate(row.date),
+        row.sourceType,
+        row.personName || 'Office Staff',
+        row.fundFromLabel ||
+          formatFundingSourceLabel(row.fundingSource, row.fundedByName),
+        row.title,
+        row.subtitle,
+        row.direction === 'inflow' ? row.amount : '',
+        row.direction === 'outflow' ? row.amount : '',
+        hasFundBalance ? row.runningBalance : 'Employee Due',
+      ]);
+    }
+    if (isSingleFundStatementView) {
+      statementRows.push([
+        'Closing',
+        'Closing Balance',
+        '',
+        activeFundName,
+        `Closing ${activeFundName} Balance`,
+        '',
+        filteredAmountSummary.totalInflow,
+        filteredAmountSummary.totalOutflow,
+        activeClosingBalance,
+      ]);
+    }
+
+    exportToCsv(
+      `${filePrefix}-${period}-${referenceDate}.csv`,
+      [
+        'Date',
+        'Type',
+        'Person',
+        'Fund From',
+        'Particulars',
+        'Details',
+        'Added (+ BDT)',
+        'Deducted (- BDT)',
+        'Running Balance (BDT)',
+      ],
+      statementRows,
+    );
+  };
+
+  const hasCustomRange = Boolean(fromDate || toDate);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold text-blue-700 tracking-wide">
+            Expense Management · Financial Reconciliation
+          </p>
+          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+            Expense Audit Report
+          </h1>
+          <p className="font-bengali text-xs text-slate-500 mt-1">
+            সার্ভিস চার্জ স্টেটমেন্ট, অফিস ফান্ড, এমপ্লয়ি পকেট ডিউ (ব্যক্তির
+            নামসহ), দৈনিক ও প্রোডাক্ট খরচ একসাথে অডিট করুন
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setUserSection('fund-management')}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+          >
+            <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
+            Manage Funds
+          </button>
+          <button
+            type="button"
+            disabled={isScPoolLocked}
+            onClick={() => !isScPoolLocked && setShowTransferModal(true)}
+            data-testid="audit-provide-daily-btn"
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap ${
+              isScPoolLocked
+                ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                : 'text-white glass-btn-primary cursor-pointer'
+            }`}
+          >
+            {isScPoolLocked ? (
+              <>
+                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                Locked (SC Pool ৳ 0)
+              </>
+            ) : (
+              <>
+                <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                Provide to Daily Expense
+              </>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              generateExpenseAuditPdf(audit, filteredLedger, period, flowFilter, {
+                referenceDate,
+                fromDate,
+                toDate,
+                sourceFilterLabel: sourceFilter,
+              })
+            }
+            data-testid="audit-download-pdf-btn"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            {flowFilter === 'SC Statement'
+              ? 'SC Statement PDF'
+              : flowFilter === 'Office Fund Statement'
+                ? 'Office Fund PDF'
+                : flowFilter === 'Loan Fund Statement'
+                  ? 'Loan Fund PDF'
+                  : flowFilter === 'Daily Expense'
+                    ? 'Daily Expense PDF'
+                    : flowFilter === 'Product Expense'
+                      ? 'Product Expense PDF'
+                      : flowFilter === 'Service Charge'
+                        ? 'Service Charge PDF'
+                        : 'Audit PDF'}
+          </button>
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      {/* Comprehensive Filter Bar (Period + Reference Date + Custom Range + Flow Type + Search) */}
+      <section className="glass-panel rounded-2xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Audit period"
+            className="flex items-center gap-1 p-1 glass-segment rounded-xl"
+          >
+            {(['Daily', 'Monthly', 'Yearly', 'All'] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="tab"
+                aria-selected={!hasCustomRange && period === p}
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                  setPeriod(p);
+                }}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                  !hasCustomRange && period === p
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {p === 'All' ? 'All Time' : p}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-slate-500 font-medium">Reference Date:</span>
+            <GlassDateInput
+              size="sm"
+              ariaLabel="Audit reference date"
+              value={referenceDate}
+              onChange={(val) => {
+                setFromDate('');
+                setToDate('');
+                setReferenceDate(val);
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 font-semibold text-slate-600">
+              <Filter className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
+              Filters:
+            </span>
+            <GlassDateInput
+              size="sm"
+              ariaLabel="Filter from date"
+              placeholder="From dd-mm-yyyy"
+              value={fromDate}
+              onChange={setFromDate}
+            />
+            <span className="text-slate-400">to</span>
+            <GlassDateInput
+              size="sm"
+              ariaLabel="Filter to date"
+              placeholder="To dd-mm-yyyy"
+              value={toDate}
+              onChange={setToDate}
+            />
+
+            <select
+              aria-label="Filter audit flow type"
+              value={flowFilter}
+              onChange={(e) => {
+                const next = e.target.value as AuditFlowFilter;
+                setFlowFilter(next);
+                if (
+                  next === 'SC Statement' ||
+                  next === 'Office Fund Statement' ||
+                  next === 'Loan Fund Statement'
+                ) {
+                  setSourceFilter('All');
+                }
+              }}
+              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white"
+            >
+              <option value="SC Statement">Service Charge Statement</option>
+              <option value="Office Fund Statement">Office Fund Statement</option>
+              <option value="Loan Fund Statement">Loan Fund Statement</option>
+              <option value="Daily Expense">Daily Expense (All Sources)</option>
+              <option value="Product Expense">
+                Product Expense (All Sources)
+              </option>
+              <option value="Service Charge">Service Charge Received Only</option>
+              <option value="Direct Transfer">Direct Transfers</option>
+              <option value="All">All Audit Flows (All Funds)</option>
+            </select>
+
+            {!isSingleFundStatementView && !isPureServiceChargeView && (
+              <select
+                aria-label="Filter by funding source"
+                value={sourceFilter}
+                onChange={(e) =>
+                  setSourceFilter(e.target.value as FundingSourceFilter)
+                }
+                className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white"
+              >
+                <option value="All">All Funding Sources</option>
+                <option value="Service Charge Pool">Service Charge Pool</option>
+                <option value="Office Fund">Office Fund (অফিস ফান্ড)</option>
+                <option value="Employee Pocket">
+                  Employee Pocket (Due · টাকা পাবে)
+                </option>
+                <option value="Loan Fund">Loan Fund</option>
+              </select>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-52">
+              <Search
+                className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                aria-label="Search audit ledger"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search person, fund, expense..."
+                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white/80 focus:bg-white"
+              />
+            </div>
+            {(hasCustomRange ||
+              period !== 'All' ||
+              flowFilter !== 'SC Statement' ||
+              sourceFilter !== 'All' ||
+              search.trim()) && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 4 Interactive Headline KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => {
+            setSourceFilter('All');
+            setFlowFilter((prev) =>
+              prev === 'Service Charge' ? 'SC Statement' : 'Service Charge',
+            );
+          }}
+          className={`text-left glass-panel rounded-2xl p-5 transition-all cursor-pointer ${
+            flowFilter === 'Service Charge'
+              ? 'ring-2 ring-emerald-500 bg-emerald-50/70'
+              : 'hover:bg-white/75'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-emerald-700">
+              Total Service Charge Receive
+            </p>
+            <ArrowDownLeft
+              className="w-4 h-4 text-emerald-600"
+              aria-hidden="true"
+            />
+          </div>
+          <p
+            data-testid="audit-sc-received"
+            className="text-2xl font-extrabold font-mono text-emerald-800 mt-2 tabular-nums"
+          >
+            {formatBdt(audit.totalServiceChargeReceived)}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Click to view service charge inflows only
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSourceFilter('All');
+            setFlowFilter((prev) =>
+              prev === 'Daily Expense' ? 'SC Statement' : 'Daily Expense',
+            );
+          }}
+          className={`text-left glass-panel rounded-2xl p-5 transition-all cursor-pointer ${
+            flowFilter === 'Daily Expense'
+              ? 'ring-2 ring-blue-500 bg-blue-50/70'
+              : 'hover:bg-white/75'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-blue-700">
+              Total Daily Expense
+            </p>
+            <Receipt className="w-4 h-4 text-blue-600" aria-hidden="true" />
+          </div>
+          <p
+            data-testid="audit-total-daily"
+            className="text-2xl font-extrabold font-mono text-slate-900 mt-2 tabular-nums"
+          >
+            {formatBdt(audit.totalDailyExpensesAllSources)}
+          </p>
+          <p className="text-[11px] text-blue-700 font-medium mt-1 tabular-nums">
+            From SC Pool: {formatBdt(audit.providedToDailyExpense)} · Click for daily report
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSourceFilter('All');
+            setFlowFilter((prev) =>
+              prev === 'Product Expense' ? 'SC Statement' : 'Product Expense',
+            );
+          }}
+          className={`text-left glass-panel rounded-2xl p-5 transition-all cursor-pointer ${
+            flowFilter === 'Product Expense'
+              ? 'ring-2 ring-amber-500 bg-amber-50/70'
+              : 'hover:bg-white/75'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-amber-700">
+              Total Product Expense
+            </p>
+            <Package className="w-4 h-4 text-amber-600" aria-hidden="true" />
+          </div>
+          <p
+            data-testid="audit-total-product"
+            className="text-2xl font-extrabold font-mono text-slate-900 mt-2 tabular-nums"
+          >
+            {formatBdt(audit.totalProductExpensesAllSources)}
+          </p>
+          <p className="text-[11px] text-amber-700 font-medium mt-1 tabular-nums">
+            From SC Pool: {formatBdt(audit.providedToProductExpense)} · Click for product report
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSourceFilter('All');
+            setFlowFilter('SC Statement');
+          }}
+          className={`text-left glass-panel rounded-2xl p-5 transition-all cursor-pointer ${
+            flowFilter === 'SC Statement'
+              ? 'ring-2 ring-slate-800 bg-white/85'
+              : audit.closingServiceChargeBalance < 0
+                ? 'border-rose-300/80 bg-rose-50/60'
+                : 'hover:bg-white/75'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-bold text-slate-700">
+              Remaining Service Charge Balance
+            </p>
+            <Wallet
+              className={`w-4 h-4 ${
+                audit.closingServiceChargeBalance >= 0
+                  ? 'text-emerald-600'
+                  : 'text-rose-600'
+              }`}
+              aria-hidden="true"
+            />
+          </div>
+          <p
+            data-testid="audit-remaining-balance"
+            className={`text-2xl font-extrabold font-mono mt-2 tabular-nums ${
+              audit.closingServiceChargeBalance >= 0
+                ? 'text-slate-900'
+                : 'text-rose-700'
+            }`}
+          >
+            {formatBdt(audit.closingServiceChargeBalance)}
+          </p>
+          <p className="text-[11px] text-slate-500 mt-1">
+            {audit.closingServiceChargeBalance > 0
+              ? 'Click to view running SC statement'
+              : 'Pool locked at ৳ 0 — collect SC to unlock'}
+          </p>
+        </button>
+      </div>
+
+      {/* Funding Source Breakdown Strip: Office Fund, Loan Fund, Employee Pocket Due, SC Pool Deducted */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            setSourceFilter('All');
+            setFlowFilter((prev) =>
+              prev === 'Office Fund Statement'
+                ? 'SC Statement'
+                : 'Office Fund Statement',
+            );
+          }}
+          className={`text-left glass-panel rounded-2xl px-4 py-3.5 transition-all cursor-pointer ${
+            flowFilter === 'Office Fund Statement'
+              ? 'ring-2 ring-sky-500 bg-sky-50/70'
+              : 'hover:bg-white/75'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-sky-800 flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />
+              Office Fund Bal.
+            </span>
+            <span className="font-mono font-extrabold text-slate-900 tabular-nums">
+              {formatBdt(liveBalances.officeFund.balance)}
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+            Paid: {formatBdt(audit.totalFromOfficeFund)} · Click for statement
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSourceFilter('All');
+            setFlowFilter((prev) =>
+              prev === 'Loan Fund Statement'
+                ? 'SC Statement'
+                : 'Loan Fund Statement',
+            );
+          }}
+          className={`text-left glass-panel rounded-2xl px-4 py-3.5 transition-all cursor-pointer ${
+            flowFilter === 'Loan Fund Statement'
+              ? 'ring-2 ring-purple-500 bg-purple-50/70'
+              : 'hover:bg-white/75'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-purple-800 flex items-center gap-1.5">
+              <Landmark className="w-3.5 h-3.5 text-purple-600" aria-hidden="true" />
+              Loan Fund Bal.
+            </span>
+            <span className="font-mono font-extrabold text-slate-900 tabular-nums">
+              {formatBdt(liveBalances.loanFund.balance)}
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+            Paid: {formatBdt(audit.totalFromLoanFund)} · Click for statement
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setFlowFilter('All');
+            setSourceFilter((prev) =>
+              prev === 'Employee Pocket' ? 'All' : 'Employee Pocket',
+            );
+          }}
+          className={`text-left glass-panel rounded-2xl px-4 py-3.5 transition-all cursor-pointer ${
+            sourceFilter === 'Employee Pocket' && flowFilter === 'All'
+              ? 'ring-2 ring-violet-500 bg-violet-50/75'
+              : 'hover:bg-white/75'
+          }`}
+        >
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-violet-800 flex items-center gap-1.5">
+              <UserCheck className="w-3.5 h-3.5 text-violet-600" aria-hidden="true" />
+              Employee Pocket (Due)
+            </span>
+            <span
+              data-testid="audit-employee-pocket-total"
+              className="font-mono font-extrabold text-violet-900 tabular-nums"
+            >
+              {formatBdt(audit.totalFromEmployeePocket)}
+            </span>
+          </div>
+          <p className="text-[11px] text-violet-700/90 mt-1 truncate">
+            {audit.employeePocketBreakdown.length > 0
+              ? audit.employeePocketBreakdown
+                  .slice(0, 2)
+                  .map((p) => `${p.name}: ${formatBdt(p.total)}`)
+                  .join(' · ')
+              : 'Synced automatically to Business Loan'}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setFlowFilter('SC Statement');
+            setSourceFilter('All');
+          }}
+          className="text-left glass-panel rounded-2xl px-4 py-3.5 hover:bg-white/75 transition-all cursor-pointer"
+        >
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-emerald-800 flex items-center gap-1.5">
+              <Wallet className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+              SC Pool Deducted
+            </span>
+            <span className="font-mono font-extrabold text-slate-900 tabular-nums">
+              {formatBdt(audit.totalProvidedFromServiceCharge)}
+            </span>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Daily + Product expenses paid from Service Charge
+          </p>
+        </button>
+      </div>
+
+      {/* Statement / Filtered Report Table */}
+      <section className="glass-panel rounded-2xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              {flowFilter === 'SC Statement'
+                ? `Service Charge Running Statement (${filteredLedger.length} transactions)`
+                : flowFilter === 'Office Fund Statement'
+                  ? `Office Fund Running Statement (${filteredLedger.length} transactions)`
+                  : flowFilter === 'Loan Fund Statement'
+                    ? `Loan Fund Running Statement (${filteredLedger.length} transactions)`
+                    : flowFilter === 'Daily Expense'
+                      ? `Daily Expense Report (${filteredLedger.length} entries)`
+                      : flowFilter === 'Product Expense'
+                        ? `Product Expense Report (${filteredLedger.length} entries)`
+                        : flowFilter === 'Service Charge'
+                          ? `Service Charge Received Report (${filteredLedger.length} entries)`
+                          : `All Audit Flows Ledger (${filteredLedger.length} entries)`}
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {flowFilter === 'SC Statement'
+                ? 'Chronological statement showing every Service Charge collection (+), deposit (+), deduction (−), person name, and step-by-step remaining balance.'
+                : flowFilter === 'Office Fund Statement'
+                  ? 'Chronological statement showing every Office Fund deposit (+), date added, expense deduction (−), and running balance.'
+                  : flowFilter === 'Loan Fund Statement'
+                    ? 'Chronological statement showing every Loan Fund deposit (+), date added, expense deduction (−), and running balance.'
+                    : flowFilter === 'Daily Expense'
+                      ? `Showing only Daily Expense entries${sourceFilter !== 'All' ? ` funded from ${sourceFilter}` : ' across all funding sources (SC Pool, Office Fund, Employee Pocket, Loan Fund)'} — no service charge inflows.`
+                      : flowFilter === 'Product Expense'
+                        ? `Showing only Product Expense entries${sourceFilter !== 'All' ? ` funded from ${sourceFilter}` : ' across all funding sources'} — no service charge inflows.`
+                        : flowFilter === 'Service Charge'
+                          ? 'Showing only Service Charge collections from completed customer connections.'
+                          : `Showing all funding sources including Office Fund, Loan Fund & Employee Pocket (Due)${sourceFilter !== 'All' ? ` · Filtered: ${sourceFilter}` : ''}.`}
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Statement report view"
+            className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl text-xs"
+          >
+            {(
+              [
+                { id: 'SC Statement', label: 'SC Statement' },
+                { id: 'Office Fund Statement', label: 'Office Fund' },
+                { id: 'Loan Fund Statement', label: 'Loan Fund' },
+                { id: 'Daily Expense', label: 'Daily Expense' },
+                { id: 'Product Expense', label: 'Product Expense' },
+                { id: 'Service Charge', label: 'SC Received' },
+                { id: 'All', label: 'All Funds' },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={flowFilter === tab.id}
+                onClick={() => {
+                  setFlowFilter(tab.id);
+                  if (
+                    tab.id === 'SC Statement' ||
+                    tab.id === 'Office Fund Statement' ||
+                    tab.id === 'Loan Fund Statement' ||
+                    tab.id === 'Service Charge'
+                  ) {
+                    setSourceFilter('All');
+                  }
+                }}
+                className={`px-2.5 py-1 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                  flowFilter === tab.id
+                    ? 'bg-white text-slate-900 shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                <th className="py-2.5 pr-3">Date</th>
+                <th className="py-2.5 pr-3">
+                  {isPureExpenseView ? 'Expense Type' : 'Type'}
+                </th>
+                <th className="py-2.5 pr-3">Person</th>
+                {!isPureServiceChargeView && !isSingleFundStatementView && (
+                  <th className="py-2.5 pr-3">Fund From</th>
+                )}
+                <th className="py-2.5 pr-3">Particulars</th>
+                {isStatementTableView ? (
+                  <>
+                    <th className="py-2.5 pr-3 text-right text-emerald-700">
+                      Added (+)
+                    </th>
+                    <th className="py-2.5 pr-3 text-right text-rose-700">
+                      Deducted (−)
+                    </th>
+                    <th className="py-2.5 pr-3 text-right text-slate-900">
+                      Balance
+                    </th>
+                    <th className="py-2.5 text-right">Action</th>
+                  </>
+                ) : (
+                  <th className="py-2.5 pr-3 text-right">Amount</th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {/* Opening Balance Carry-Forward row for bounded periods */}
+              {isStatementTableView &&
+                activeOpeningBalance !== 0 &&
+                sourceFilter === 'All' && (
+                  <tr className="bg-blue-50/60">
+                    <td className="py-2.5 pr-3 text-xs font-semibold text-blue-800 whitespace-nowrap">
+                      Opening
+                    </td>
+                    <td className="py-2.5 pr-3 text-xs font-semibold text-blue-800 whitespace-nowrap">
+                      Brought Forward
+                    </td>
+                    <td className="py-2.5 pr-3 text-xs text-blue-700 whitespace-nowrap">
+                      —
+                    </td>
+                    {!isSingleFundStatementView && (
+                      <td className="py-2.5 pr-3 text-xs font-semibold text-blue-700 whitespace-nowrap">
+                        {activeFundName}
+                      </td>
+                    )}
+                    <td className="py-2.5 pr-3 text-xs font-semibold text-blue-900">
+                      Opening {activeFundName} Balance before selected period
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-mono text-xs text-slate-400">
+                      —
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-mono text-xs text-slate-400">
+                      —
+                    </td>
+                    <td className="py-2.5 pr-3 text-right font-mono text-xs font-extrabold text-blue-900 tabular-nums whitespace-nowrap">
+                      {formatBdt(activeOpeningBalance)}
+                    </td>
+                    <td className="py-2.5 text-right text-[11px] text-blue-600">
+                      Opening
+                    </td>
+                  </tr>
+                )}
+
+              {filteredLedger.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={
+                      isStatementTableView
+                        ? isSingleFundStatementView
+                          ? 8
+                          : 9
+                        : isPureServiceChargeView
+                          ? 5
+                          : 6
+                    }
+                    className="py-10 text-center text-xs text-slate-500"
+                  >
+                    No entries match the selected filters.
+                  </td>
+                </tr>
+              ) : (
+                filteredLedger.map((row) => {
+                  const isTransfer = row.id.startsWith('out-tr-');
+                  const rawTrId = isTransfer
+                    ? row.id.replace('out-tr-', '')
+                    : null;
+                  const isFundDepositRow = row.id.startsWith('in-fund-');
+                  const rawFundDepositId = isFundDepositRow
+                    ? row.id.replace('in-fund-', '')
+                    : null;
+                  const showNumericRunningBalance =
+                    isSingleFundStatementView ||
+                    row.fundingSource === 'Service Charge Pool' ||
+                    row.fundingSource === 'Office Fund' ||
+                    row.fundingSource === 'Loan Fund';
+                  const prevBal = row.previousBalance ?? 0;
+                  const isEmployeePocket =
+                    row.fundingSource === 'Employee Pocket';
+                  const isOffice = isOfficeFundSource(row.fundingSource);
+                  const fundLabel =
+                    row.fundFromLabel ||
+                    formatFundingSourceLabel(row.fundingSource, row.fundedByName);
+
+                  return (
+                    <tr
+                      key={row.id}
+                      data-testid={`statement-row-${row.id}`}
+                      className="hover:bg-slate-50/70"
+                    >
+                      <td className="py-3 pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
+                        {formatDisplayDate(row.date)}
+                      </td>
+                      <td className="py-3 pr-3 text-xs whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center gap-1 font-semibold ${
+                            row.direction === 'inflow'
+                              ? 'text-emerald-700'
+                              : row.sourceType === 'Product Expense'
+                                ? 'text-amber-700'
+                                : 'text-blue-700'
+                          }`}
+                        >
+                          {row.direction === 'inflow' ? (
+                            <ArrowDownLeft
+                              className="w-3.5 h-3.5"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <ArrowUpRight
+                              className="w-3.5 h-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {row.sourceType}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-3 text-xs whitespace-nowrap">
+                        <span className="font-semibold text-slate-800">
+                          {row.personName || 'Office Staff'}
+                        </span>
+                      </td>
+                      {!isPureServiceChargeView && !isSingleFundStatementView && (
+                        <td className="py-3 pr-3 text-xs whitespace-nowrap">
+                          <span
+                            className={`font-semibold ${
+                              row.fundingSource === 'Service Charge Pool'
+                                ? 'text-blue-700'
+                                : isEmployeePocket
+                                  ? 'text-violet-700'
+                                  : isOffice
+                                    ? 'text-sky-700'
+                                    : row.fundingSource === 'Loan Fund'
+                                      ? 'text-purple-700'
+                                      : 'text-slate-700'
+                            }`}
+                          >
+                            {fundLabel}
+                          </span>
+                        </td>
+                      )}
+                      <td className="py-3 pr-3 text-xs">
+                        <p className="font-semibold text-slate-900">
+                          {row.title}
+                        </p>
+                        <p className="text-slate-500">{row.subtitle}</p>
+                      </td>
+
+                      {isStatementTableView ? (
+                        <>
+                          <td className="py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                            {row.direction === 'inflow' ? (
+                              <span className="text-emerald-700">
+                                +{formatBdt(row.amount)}
+                              </span>
+                            ) : (
+                              <span className="text-slate-300">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                            {row.direction === 'outflow' ? (
+                              <span className="text-rose-700">
+                                -{formatBdt(row.amount)}
+                              </span>
+                            ) : (
+                              <span className="text-slate-300">—</span>
+                            )}
+                          </td>
+                          <td className="py-3 pr-3 text-right font-mono tabular-nums whitespace-nowrap">
+                            {showNumericRunningBalance ? (
+                              <div>
+                                <p
+                                  className={`text-xs font-extrabold ${
+                                    row.runningBalance >= 0
+                                      ? 'text-slate-900'
+                                      : 'text-rose-700'
+                                  }`}
+                                >
+                                  {formatBdt(row.runningBalance)}
+                                </p>
+                                {(prevBal !== 0 ||
+                                  row.direction === 'outflow') && (
+                                  <p className="text-[10px] text-slate-400 font-medium">
+                                    {formatBdt(prevBal)}{' '}
+                                    {row.direction === 'inflow' ? '+' : '−'}{' '}
+                                    {formatBdt(row.amount)}
+                                  </p>
+                                )}
+                              </div>
+                            ) : isEmployeePocket ? (
+                              <span className="text-[11px] font-semibold text-violet-700 font-sans">
+                                Due · {row.fundedByName || row.personName}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-slate-500 font-sans">
+                                {row.fundingSource || 'Other Fund'}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 text-right">
+                            {rawTrId ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  deleteServiceChargeTransfer(rawTrId)
+                                }
+                                aria-label={`Remove transfer ${row.title}`}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                              >
+                                <Trash2
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            ) : rawFundDepositId ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  deleteFundDeposit(rawFundDepositId)
+                                }
+                                aria-label={`Remove fund deposit ${row.title}`}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                              >
+                                <Trash2
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-slate-400">
+                                Auto-synced
+                              </span>
+                            )}
+                          </td>
+                        </>
+                      ) : (
+                        <td
+                          className={`py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap ${
+                            row.direction === 'inflow'
+                              ? 'text-emerald-700'
+                              : 'text-slate-900'
+                          }`}
+                        >
+                          {formatBdt(row.amount)}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+
+            {/* Footer Totals / Closing Balance */}
+            {isStatementTableView &&
+              (filteredLedger.length > 0 || activeOpeningBalance !== 0) && (
+                <tfoot>
+                  <tr className="border-t-2 border-slate-200 bg-slate-50/85 text-xs font-bold text-slate-900">
+                    <td
+                      colSpan={isSingleFundStatementView ? 4 : 5}
+                      className="py-3 pr-3"
+                    >
+                      {isSingleFundStatementView
+                        ? `Closing ${activeFundName} Balance`
+                        : sourceFilter === 'All'
+                          ? 'Closing Service Charge Balance'
+                          : `Total ${sourceFilter} (${filteredLedger.length} entries)`}
+                    </td>
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
+                      +{formatBdt(filteredAmountSummary.totalInflow)}
+                    </td>
+                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
+                      -
+                      {formatBdt(
+                        isScStatementView
+                          ? filteredAmountSummary.totalScOutflow
+                          : filteredAmountSummary.totalOutflow,
+                      )}
+                    </td>
+                    <td
+                      data-testid="statement-closing-balance"
+                      className={`py-3 pr-3 text-right font-mono text-sm font-extrabold tabular-nums whitespace-nowrap ${
+                        sourceFilter !== 'All' && !isSingleFundStatementView
+                          ? 'text-slate-900'
+                          : activeClosingBalance >= 0
+                            ? 'text-slate-900'
+                            : 'text-rose-700'
+                      }`}
+                    >
+                      {sourceFilter !== 'All' && !isSingleFundStatementView
+                        ? formatBdt(filteredAmountSummary.totalOutflow)
+                        : formatBdt(activeClosingBalance)}
+                    </td>
+                    <td className="py-3 text-right text-[11px] text-slate-500">
+                      {sourceFilter !== 'All' && !isSingleFundStatementView
+                        ? 'Total'
+                        : 'Closing'}
+                    </td>
+                  </tr>
+                </tfoot>
+              )}
+
+            {!isStatementTableView && filteredLedger.length > 0 && (
+              <tfoot>
+                <tr className="border-t-2 border-slate-200 bg-slate-50/75 text-xs font-bold text-slate-900">
+                  <td
+                    colSpan={isPureServiceChargeView ? 4 : 5}
+                    className="py-3 pr-3"
+                  >
+                    {flowFilter === 'Daily Expense'
+                      ? `Total Daily Expense (${filteredLedger.length} entries)`
+                      : flowFilter === 'Product Expense'
+                        ? `Total Product Expense (${filteredLedger.length} entries)`
+                        : `Total Service Charge Received (${filteredLedger.length} entries)`}
+                  </td>
+                  <td
+                    className={`py-3 pr-3 text-right font-mono tabular-nums whitespace-nowrap ${
+                      isPureServiceChargeView
+                        ? 'text-emerald-700'
+                        : 'text-slate-900'
+                    }`}
+                  >
+                    {isPureServiceChargeView
+                      ? formatBdt(filteredAmountSummary.totalInflow)
+                      : formatBdt(filteredAmountSummary.totalOutflow)}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </div>
+      </section>
+
+      {/* Provide from Service Charge Modal */}
+      {showTransferModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="transfer-modal-title"
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="glass-modal rounded-2xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2
+                  id="transfer-modal-title"
+                  className="text-base font-bold text-slate-900"
+                >
+                  Provide From Service Charge Pool
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Available pool balance:{' '}
+                  <span className="font-mono font-bold text-slate-900">
+                    {formatBdt(allTimeScBalance)}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTransferModal(false)}
+                aria-label="Close transfer modal"
+                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {trError && (
+              <p className="mb-3 p-2.5 rounded-lg bg-rose-50 text-xs text-rose-700">
+                {trError}
+              </p>
+            )}
+
+            <form
+              onSubmit={handleTransferSubmit}
+              className="space-y-3.5 text-xs"
+            >
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="tr-dest"
+                    className="block font-semibold text-slate-700 mb-1"
+                  >
+                    Destination
+                  </label>
+                  <select
+                    id="tr-dest"
+                    value={trDestination}
+                    onChange={(e) => {
+                      const val = e.target.value as
+                        | 'Daily Expense'
+                        | 'Product Stock';
+                      setTrDestination(val);
+                      setTrCategory(
+                        val === 'Daily Expense'
+                          ? DAILY_EXPENSE_CATEGORIES[0]
+                          : PRODUCT_EXPENSE_CATEGORIES[0],
+                      );
+                    }}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  >
+                    <option value="Daily Expense">Daily Expense</option>
+                    <option value="Product Stock">Product Stock</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="tr-amount"
+                    className="block font-semibold text-slate-700 mb-1"
+                  >
+                    Amount (৳) *
+                  </label>
+                  <input
+                    id="tr-amount"
+                    type="number"
+                    min="1"
+                    max={Math.max(1, allTimeScBalance)}
+                    placeholder="e.g. 400"
+                    value={trAmount}
+                    onChange={(e) => setTrAmount(e.target.value)}
+                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="tr-cat"
+                    className="block font-semibold text-slate-700 mb-1"
+                  >
+                    Category
+                  </label>
+                  <select
+                    id="tr-cat"
+                    value={trCategory}
+                    onChange={(e) => setTrCategory(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  >
+                    {(trDestination === 'Daily Expense'
+                      ? DAILY_EXPENSE_CATEGORIES
+                      : PRODUCT_EXPENSE_CATEGORIES
+                    ).map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="tr-date"
+                    className="block font-semibold text-slate-700 mb-1"
+                  >
+                    Date
+                  </label>
+                  <GlassDateInput
+                    id="tr-date"
+                    value={trDate}
+                    onChange={setTrDate}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="tr-desc"
+                  className="block font-semibold text-slate-700 mb-1"
+                >
+                  Description *
+                </label>
+                <input
+                  id="tr-desc"
+                  type="text"
+                  placeholder="e.g. Provided cash from service charge for daily transport"
+                  value={trDescription}
+                  onChange={(e) => setTrDescription(e.target.value)}
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowTransferModal(false)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                >
+                  Confirm Flow Transfer
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

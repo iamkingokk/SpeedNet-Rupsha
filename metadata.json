@@ -1,0 +1,8 @@
+{
+  "name": "SpeedNet Rupsha — ISP Operations & Financial Suite",
+  "description": "Small ISP management software with optical fiber connection registration, customer & schedule management, product distribution ledger, cost & profit PDF invoicing, and financial expense & loan auditing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
