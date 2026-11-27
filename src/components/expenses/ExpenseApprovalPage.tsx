@@ -708,8 +708,8 @@ export const ExpenseApprovalPage: React.FC = () => {
                   {/* Row 3: Clean Action Dock */}
                   {isPending ? (
                     <div className="flex flex-wrap items-end justify-between gap-3 pt-3.5 border-t border-white/10">
-                      <div className="flex flex-wrap items-end gap-2.5 flex-1 min-w-[260px]">
-                        <div className="flex-1 min-w-[200px] max-w-xs">
+                      <div className="flex flex-wrap items-end gap-2.5 flex-1 w-full sm:w-auto sm:min-w-[260px]">
+                        <div className="flex-1 w-full sm:w-auto sm:min-w-[200px] sm:max-w-xs">
                           <label
                             htmlFor={`fund-src-${entry.id}`}
                             className="block text-[11px] font-medium text-slate-400 mb-1"
@@ -751,7 +751,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                         </div>
 
                         {selectedFunding === 'Employee Pocket' && (
-                          <div className="flex-1 min-w-[190px] max-w-xs">
+                          <div className="flex-1 w-full sm:w-auto sm:min-w-[190px] sm:max-w-xs">
                             <label
                               htmlFor={`payer-emp-${entry.id}`}
                               className="block text-[11px] font-medium text-violet-300 mb-1"

@@ -19,11 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useIspStore } from '../../context/IspStoreContext';
-import {
-  DAILY_EXPENSE_CATEGORIES,
-  PRODUCT_EXPENSE_CATEGORIES,
-  TODAY_ISO,
-} from '../../data/seedData';
+import { TODAY_ISO } from '../../data/seedData';
 import type { AuditFlowItem, ExpensePeriod, FundingSource } from '../../types/isp';
 import {
   calculateExpenseAuditFlow,
@@ -50,6 +46,7 @@ export const ExpenseAuditReport: React.FC = () => {
     expenses,
     transfers,
     fundDeposits,
+    expenseCategories,
     addServiceChargeTransfer,
     deleteServiceChargeTransfer,
     deleteFundDeposit,
@@ -72,7 +69,7 @@ export const ExpenseAuditReport: React.FC = () => {
     'Daily Expense' | 'Product Stock'
   >('Daily Expense');
   const [trCategory, setTrCategory] = useState<string>(
-    DAILY_EXPENSE_CATEGORIES[0],
+    () => expenseCategories.daily[0] ?? 'Misc Field Expense',
   );
   const [trDescription, setTrDescription] = useState<string>('');
   const [trError, setTrError] = useState<string | null>(null);
@@ -893,45 +890,98 @@ export const ExpenseAuditReport: React.FC = () => {
       </div>
 
       {/* Statement / Filtered Report Table */}
-      <section className="glass-panel rounded-2xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">
-              {flowFilter === 'SC Statement'
-                ? `Service Charge Running Statement (${filteredLedger.length} transactions)`
-                : flowFilter === 'Office Fund Statement'
-                  ? `Office Fund Running Statement (${filteredLedger.length} transactions)`
-                  : flowFilter === 'Loan Fund Statement'
-                    ? `Loan Fund Running Statement (${filteredLedger.length} transactions)`
-                    : flowFilter === 'Daily Expense'
-                      ? `Daily Expense Report (${filteredLedger.length} entries)`
-                      : flowFilter === 'Product Expense'
-                        ? `Product Expense Report (${filteredLedger.length} entries)`
-                        : flowFilter === 'Service Charge'
-                          ? `Service Charge Received Report (${filteredLedger.length} entries)`
-                          : `All Audit Flows Ledger (${filteredLedger.length} entries)`}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {flowFilter === 'SC Statement'
-                ? 'Chronological statement showing every Service Charge collection (+), deposit (+), deduction (−), person name, and step-by-step remaining balance.'
-                : flowFilter === 'Office Fund Statement'
-                  ? 'Chronological statement showing every Office Fund deposit (+), date added, expense deduction (−), and running balance.'
-                  : flowFilter === 'Loan Fund Statement'
-                    ? 'Chronological statement showing every Loan Fund deposit (+), date added, expense deduction (−), and running balance.'
-                    : flowFilter === 'Daily Expense'
-                      ? `Showing only Daily Expense entries${sourceFilter !== 'All' ? ` funded from ${sourceFilter}` : ' across all funding sources (SC Pool, Office Fund, Employee Pocket, Loan Fund)'} — no service charge inflows.`
-                      : flowFilter === 'Product Expense'
-                        ? `Showing only Product Expense entries${sourceFilter !== 'All' ? ` funded from ${sourceFilter}` : ' across all funding sources'} — no service charge inflows.`
-                        : flowFilter === 'Service Charge'
-                          ? 'Showing only Service Charge collections from completed customer connections.'
-                          : `Showing all funding sources including Office Fund, Loan Fund & Employee Pocket (Due)${sourceFilter !== 'All' ? ` · Filtered: ${sourceFilter}` : ''}.`}
-            </p>
+      <section className="glass-panel rounded-2xl p-5 space-y-4">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-slate-900">
+                  {flowFilter === 'SC Statement'
+                    ? 'Service Charge Running Statement'
+                    : flowFilter === 'Office Fund Statement'
+                      ? 'Office Fund Running Statement'
+                      : flowFilter === 'Loan Fund Statement'
+                        ? 'Loan Fund Running Statement'
+                        : flowFilter === 'Daily Expense'
+                          ? 'Daily Expense Report'
+                          : flowFilter === 'Product Expense'
+                            ? 'Product Expense Report'
+                            : flowFilter === 'Service Charge'
+                              ? 'Service Charge Received Report'
+                              : 'All Audit Flows Ledger'}
+                </h2>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 tabular-nums whitespace-nowrap">
+                  {filteredLedger.length}{' '}
+                  {isSingleFundStatementView
+                    ? filteredLedger.length === 1
+                      ? 'transaction'
+                      : 'transactions'
+                    : filteredLedger.length === 1
+                      ? 'entry'
+                      : 'entries'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                {flowFilter === 'SC Statement'
+                  ? 'Chronological statement showing every Service Charge collection (+), deposit (+), deduction (−), person name, and step-by-step remaining balance.'
+                  : flowFilter === 'Office Fund Statement'
+                    ? 'Chronological statement showing every Office Fund deposit (+), date added, expense deduction (−), and running balance.'
+                    : flowFilter === 'Loan Fund Statement'
+                      ? 'Chronological statement showing every Loan Fund deposit (+), date added, expense deduction (−), and running balance.'
+                      : flowFilter === 'Daily Expense'
+                        ? `Showing only Daily Expense entries${sourceFilter !== 'All' ? ` funded from ${sourceFilter}` : ' across all funding sources (SC Pool, Office Fund, Employee Pocket, Loan Fund)'} — no service charge inflows.`
+                        : flowFilter === 'Product Expense'
+                          ? `Showing only Product Expense entries${sourceFilter !== 'All' ? ` funded from ${sourceFilter}` : ' across all funding sources'} — no service charge inflows.`
+                          : flowFilter === 'Service Charge'
+                            ? 'Showing only Service Charge collections from completed customer connections.'
+                            : `Showing all funding sources including Office Fund, Loan Fund & Employee Pocket (Due)${sourceFilter !== 'All' ? ` · Filtered: ${sourceFilter}` : ''}.`}
+              </p>
+            </div>
+
+            {isStatementTableView &&
+              (filteredLedger.length > 0 || activeOpeningBalance !== 0) && (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50/90 border border-emerald-200/80 text-emerald-700 font-mono font-semibold tabular-nums whitespace-nowrap">
+                    <span className="font-sans text-[11px] font-medium">
+                      Added:
+                    </span>
+                    +{formatBdt(filteredAmountSummary.totalInflow)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50/90 border border-rose-200/80 text-rose-700 font-mono font-semibold tabular-nums whitespace-nowrap">
+                    <span className="font-sans text-[11px] font-medium">
+                      Deducted:
+                    </span>
+                    -
+                    {formatBdt(
+                      isScStatementView
+                        ? filteredAmountSummary.totalScOutflow
+                        : filteredAmountSummary.totalOutflow,
+                    )}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono font-bold tabular-nums whitespace-nowrap ${
+                      activeClosingBalance >= 0
+                        ? 'bg-slate-100/90 border-slate-200/80 text-slate-900'
+                        : 'bg-rose-50/90 border-rose-200/80 text-rose-700'
+                    }`}
+                  >
+                    <span className="font-sans text-[11px] font-semibold text-slate-600">
+                      {sourceFilter !== 'All' && !isSingleFundStatementView
+                        ? 'Total:'
+                        : 'Closing:'}
+                    </span>
+                    {sourceFilter !== 'All' && !isSingleFundStatementView
+                      ? formatBdt(filteredAmountSummary.totalOutflow)
+                      : formatBdt(activeClosingBalance)}
+                  </span>
+                </div>
+              )}
           </div>
 
           <div
             role="tablist"
             aria-label="Statement report view"
-            className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl text-xs"
+            className="inline-flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl text-xs"
           >
             {(
               [
@@ -960,7 +1010,7 @@ export const ExpenseAuditReport: React.FC = () => {
                     setSourceFilter('All');
                   }
                 }}
-                className={`px-2.5 py-1 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   flowFilter === tab.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -972,34 +1022,38 @@ export const ExpenseAuditReport: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white/60">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                <th className="py-2.5 pr-3">Date</th>
-                <th className="py-2.5 pr-3">
+              <tr className="bg-slate-50/90 border-b border-slate-200 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="pl-3.5 pr-2 py-2.5 whitespace-nowrap">Date</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">
                   {isPureExpenseView ? 'Expense Type' : 'Type'}
                 </th>
-                <th className="py-2.5 pr-3">Person</th>
+                <th className="px-2 py-2.5 whitespace-nowrap">Person</th>
                 {!isPureServiceChargeView && !isSingleFundStatementView && (
-                  <th className="py-2.5 pr-3">Fund From</th>
+                  <th className="px-2 py-2.5 whitespace-nowrap">Fund From</th>
                 )}
-                <th className="py-2.5 pr-3">Particulars</th>
+                <th className="px-2 py-2.5">Particulars</th>
                 {isStatementTableView ? (
                   <>
-                    <th className="py-2.5 pr-3 text-right text-emerald-700">
+                    <th className="px-2 py-2.5 text-right text-emerald-700 whitespace-nowrap">
                       Added (+)
                     </th>
-                    <th className="py-2.5 pr-3 text-right text-rose-700">
+                    <th className="px-2 py-2.5 text-right text-rose-700 whitespace-nowrap">
                       Deducted (−)
                     </th>
-                    <th className="py-2.5 pr-3 text-right text-slate-900">
+                    <th className="px-2 py-2.5 text-right text-slate-900 whitespace-nowrap">
                       Balance
                     </th>
-                    <th className="py-2.5 text-right">Action</th>
+                    <th className="pl-2 pr-3.5 py-2.5 text-right whitespace-nowrap">
+                      Action
+                    </th>
                   </>
                 ) : (
-                  <th className="py-2.5 pr-3 text-right">Amount</th>
+                  <th className="pl-2 pr-3.5 py-2.5 text-right whitespace-nowrap">
+                    Amount
+                  </th>
                 )}
               </tr>
             </thead>
@@ -1008,34 +1062,34 @@ export const ExpenseAuditReport: React.FC = () => {
               {isStatementTableView &&
                 activeOpeningBalance !== 0 &&
                 sourceFilter === 'All' && (
-                  <tr className="bg-blue-50/60">
-                    <td className="py-2.5 pr-3 text-xs font-semibold text-blue-800 whitespace-nowrap">
+                  <tr className="bg-blue-50/60 align-middle">
+                    <td className="pl-3.5 pr-2 py-2.5 text-xs font-semibold text-blue-800 whitespace-nowrap">
                       Opening
                     </td>
-                    <td className="py-2.5 pr-3 text-xs font-semibold text-blue-800 whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-xs font-semibold text-blue-800 whitespace-nowrap">
                       Brought Forward
                     </td>
-                    <td className="py-2.5 pr-3 text-xs text-blue-700 whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-xs text-blue-700 whitespace-nowrap">
                       —
                     </td>
                     {!isSingleFundStatementView && (
-                      <td className="py-2.5 pr-3 text-xs font-semibold text-blue-700 whitespace-nowrap">
+                      <td className="px-2 py-2.5 text-xs font-semibold text-blue-700 whitespace-nowrap">
                         {activeFundName}
                       </td>
                     )}
-                    <td className="py-2.5 pr-3 text-xs font-semibold text-blue-900">
+                    <td className="px-2 py-2.5 text-xs font-semibold text-blue-900">
                       Opening {activeFundName} Balance before selected period
                     </td>
-                    <td className="py-2.5 pr-3 text-right font-mono text-xs text-slate-400">
+                    <td className="px-2 py-2.5 text-right font-mono text-xs text-slate-400 whitespace-nowrap">
                       —
                     </td>
-                    <td className="py-2.5 pr-3 text-right font-mono text-xs text-slate-400">
+                    <td className="px-2 py-2.5 text-right font-mono text-xs text-slate-400 whitespace-nowrap">
                       —
                     </td>
-                    <td className="py-2.5 pr-3 text-right font-mono text-xs font-extrabold text-blue-900 tabular-nums whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-right font-mono text-xs font-extrabold text-blue-900 tabular-nums whitespace-nowrap">
                       {formatBdt(activeOpeningBalance)}
                     </td>
-                    <td className="py-2.5 text-right text-[11px] text-blue-600">
+                    <td className="pl-2 pr-3.5 py-2.5 text-right text-[11px] font-semibold text-blue-600 whitespace-nowrap">
                       Opening
                     </td>
                   </tr>
@@ -1053,7 +1107,7 @@ export const ExpenseAuditReport: React.FC = () => {
                           ? 5
                           : 6
                     }
-                    className="py-10 text-center text-xs text-slate-500"
+                    className="px-4 py-10 text-center text-xs text-slate-500"
                   >
                     No entries match the selected filters.
                   </td>
@@ -1085,44 +1139,44 @@ export const ExpenseAuditReport: React.FC = () => {
                     <tr
                       key={row.id}
                       data-testid={`statement-row-${row.id}`}
-                      className="hover:bg-slate-50/70"
+                      className="hover:bg-blue-50/35 transition-colors align-middle"
                     >
-                      <td className="py-3 pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
+                      <td className="pl-3.5 pr-2 py-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap align-middle">
                         {formatDisplayDate(row.date)}
                       </td>
-                      <td className="py-3 pr-3 text-xs whitespace-nowrap">
+                      <td className="px-2 py-3 text-xs whitespace-nowrap align-middle">
                         <span
-                          className={`inline-flex items-center gap-1 font-semibold ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                             row.direction === 'inflow'
-                              ? 'text-emerald-700'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
                               : row.sourceType === 'Product Expense'
-                                ? 'text-amber-700'
-                                : 'text-blue-700'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200/70'
+                                : 'bg-blue-50 text-blue-700 border-blue-200/70'
                           }`}
                         >
                           {row.direction === 'inflow' ? (
                             <ArrowDownLeft
-                              className="w-3.5 h-3.5"
+                              className="w-3 h-3 shrink-0"
                               aria-hidden="true"
                             />
                           ) : (
                             <ArrowUpRight
-                              className="w-3.5 h-3.5"
+                              className="w-3 h-3 shrink-0"
                               aria-hidden="true"
                             />
                           )}
                           {row.sourceType}
                         </span>
                       </td>
-                      <td className="py-3 pr-3 text-xs whitespace-nowrap">
-                        <span className="font-semibold text-slate-800">
+                      <td className="px-2 py-3 text-xs align-middle">
+                        <span className="font-semibold text-slate-800 leading-snug">
                           {row.personName || 'Office Staff'}
                         </span>
                       </td>
                       {!isPureServiceChargeView && !isSingleFundStatementView && (
-                        <td className="py-3 pr-3 text-xs whitespace-nowrap">
+                        <td className="px-2 py-3 text-xs align-middle">
                           <span
-                            className={`font-semibold ${
+                            className={`font-semibold leading-snug ${
                               row.fundingSource === 'Service Charge Pool'
                                 ? 'text-blue-700'
                                 : isEmployeePocket
@@ -1138,16 +1192,18 @@ export const ExpenseAuditReport: React.FC = () => {
                           </span>
                         </td>
                       )}
-                      <td className="py-3 pr-3 text-xs">
-                        <p className="font-semibold text-slate-900">
+                      <td className="px-2 py-3 text-xs align-middle">
+                        <p className="font-semibold text-slate-900 leading-snug">
                           {row.title}
                         </p>
-                        <p className="text-slate-500">{row.subtitle}</p>
+                        <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                          {row.subtitle}
+                        </p>
                       </td>
 
                       {isStatementTableView ? (
                         <>
-                          <td className="py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                          <td className="px-2 py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle">
                             {row.direction === 'inflow' ? (
                               <span className="text-emerald-700">
                                 +{formatBdt(row.amount)}
@@ -1156,7 +1212,7 @@ export const ExpenseAuditReport: React.FC = () => {
                               <span className="text-slate-300">—</span>
                             )}
                           </td>
-                          <td className="py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                          <td className="px-2 py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle">
                             {row.direction === 'outflow' ? (
                               <span className="text-rose-700">
                                 -{formatBdt(row.amount)}
@@ -1165,11 +1221,11 @@ export const ExpenseAuditReport: React.FC = () => {
                               <span className="text-slate-300">—</span>
                             )}
                           </td>
-                          <td className="py-3 pr-3 text-right font-mono tabular-nums whitespace-nowrap">
+                          <td className="px-2 py-3 text-right font-mono tabular-nums whitespace-nowrap align-middle">
                             {showNumericRunningBalance ? (
-                              <div>
+                              <div className="inline-flex flex-col items-end">
                                 <p
-                                  className={`text-xs font-extrabold ${
+                                  className={`text-xs font-extrabold whitespace-nowrap ${
                                     row.runningBalance >= 0
                                       ? 'text-slate-900'
                                       : 'text-rose-700'
@@ -1179,7 +1235,7 @@ export const ExpenseAuditReport: React.FC = () => {
                                 </p>
                                 {(prevBal !== 0 ||
                                   row.direction === 'outflow') && (
-                                  <p className="text-[10px] text-slate-400 font-medium">
+                                  <p className="text-[10px] text-slate-400 font-medium whitespace-nowrap mt-0.5">
                                     {formatBdt(prevBal)}{' '}
                                     {row.direction === 'inflow' ? '+' : '−'}{' '}
                                     {formatBdt(row.amount)}
@@ -1187,16 +1243,16 @@ export const ExpenseAuditReport: React.FC = () => {
                                 )}
                               </div>
                             ) : isEmployeePocket ? (
-                              <span className="text-[11px] font-semibold text-violet-700 font-sans">
+                              <span className="text-[11px] font-semibold text-violet-700 font-sans whitespace-nowrap">
                                 Due · {row.fundedByName || row.personName}
                               </span>
                             ) : (
-                              <span className="text-[11px] text-slate-500 font-sans">
+                              <span className="text-[11px] text-slate-500 font-sans whitespace-nowrap">
                                 {row.fundingSource || 'Other Fund'}
                               </span>
                             )}
                           </td>
-                          <td className="py-3 text-right">
+                          <td className="pl-2 pr-3.5 py-3 text-right whitespace-nowrap align-middle">
                             {rawTrId ? (
                               <button
                                 type="button"
@@ -1226,7 +1282,7 @@ export const ExpenseAuditReport: React.FC = () => {
                                 />
                               </button>
                             ) : (
-                              <span className="text-[11px] text-slate-400">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium text-slate-500 bg-slate-100/80 border border-slate-200/70 whitespace-nowrap">
                                 Auto-synced
                               </span>
                             )}
@@ -1234,7 +1290,7 @@ export const ExpenseAuditReport: React.FC = () => {
                         </>
                       ) : (
                         <td
-                          className={`py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap ${
+                          className={`pl-2 pr-3.5 py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle ${
                             row.direction === 'inflow'
                               ? 'text-emerald-700'
                               : 'text-slate-900'
@@ -1253,10 +1309,10 @@ export const ExpenseAuditReport: React.FC = () => {
             {isStatementTableView &&
               (filteredLedger.length > 0 || activeOpeningBalance !== 0) && (
                 <tfoot>
-                  <tr className="border-t-2 border-slate-200 bg-slate-50/85 text-xs font-bold text-slate-900">
+                  <tr className="border-t-2 border-slate-200 bg-slate-50/95 text-xs font-bold text-slate-900">
                     <td
                       colSpan={isSingleFundStatementView ? 4 : 5}
-                      className="py-3 pr-3"
+                      className="pl-3.5 pr-2 py-3 whitespace-nowrap"
                     >
                       {isSingleFundStatementView
                         ? `Closing ${activeFundName} Balance`
@@ -1264,10 +1320,10 @@ export const ExpenseAuditReport: React.FC = () => {
                           ? 'Closing Service Charge Balance'
                           : `Total ${sourceFilter} (${filteredLedger.length} entries)`}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
+                    <td className="px-2 py-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
                       +{formatBdt(filteredAmountSummary.totalInflow)}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
+                    <td className="px-2 py-3 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
                       -
                       {formatBdt(
                         isScStatementView
@@ -1277,7 +1333,7 @@ export const ExpenseAuditReport: React.FC = () => {
                     </td>
                     <td
                       data-testid="statement-closing-balance"
-                      className={`py-3 pr-3 text-right font-mono text-sm font-extrabold tabular-nums whitespace-nowrap ${
+                      className={`px-2 py-3 text-right font-mono text-sm font-extrabold tabular-nums whitespace-nowrap ${
                         sourceFilter !== 'All' && !isSingleFundStatementView
                           ? 'text-slate-900'
                           : activeClosingBalance >= 0
@@ -1289,10 +1345,12 @@ export const ExpenseAuditReport: React.FC = () => {
                         ? formatBdt(filteredAmountSummary.totalOutflow)
                         : formatBdt(activeClosingBalance)}
                     </td>
-                    <td className="py-3 text-right text-[11px] text-slate-500">
-                      {sourceFilter !== 'All' && !isSingleFundStatementView
-                        ? 'Total'
-                        : 'Closing'}
+                    <td className="pl-2 pr-3.5 py-3 text-right whitespace-nowrap">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/75 text-slate-700">
+                        {sourceFilter !== 'All' && !isSingleFundStatementView
+                          ? 'Total'
+                          : 'Closing'}
+                      </span>
                     </td>
                   </tr>
                 </tfoot>
@@ -1300,10 +1358,10 @@ export const ExpenseAuditReport: React.FC = () => {
 
             {!isStatementTableView && filteredLedger.length > 0 && (
               <tfoot>
-                <tr className="border-t-2 border-slate-200 bg-slate-50/75 text-xs font-bold text-slate-900">
+                <tr className="border-t-2 border-slate-200 bg-slate-50/95 text-xs font-bold text-slate-900">
                   <td
                     colSpan={isPureServiceChargeView ? 4 : 5}
-                    className="py-3 pr-3"
+                    className="pl-3.5 pr-2 py-3 whitespace-nowrap"
                   >
                     {flowFilter === 'Daily Expense'
                       ? `Total Daily Expense (${filteredLedger.length} entries)`
@@ -1312,7 +1370,7 @@ export const ExpenseAuditReport: React.FC = () => {
                         : `Total Service Charge Received (${filteredLedger.length} entries)`}
                   </td>
                   <td
-                    className={`py-3 pr-3 text-right font-mono tabular-nums whitespace-nowrap ${
+                    className={`pl-2 pr-3.5 py-3 text-right font-mono tabular-nums whitespace-nowrap ${
                       isPureServiceChargeView
                         ? 'text-emerald-700'
                         : 'text-slate-900'
@@ -1391,8 +1449,8 @@ export const ExpenseAuditReport: React.FC = () => {
                       setTrDestination(val);
                       setTrCategory(
                         val === 'Daily Expense'
-                          ? DAILY_EXPENSE_CATEGORIES[0]
-                          : PRODUCT_EXPENSE_CATEGORIES[0],
+                          ? (expenseCategories.daily[0] ?? '')
+                          : (expenseCategories.product[0] ?? ''),
                       );
                     }}
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
@@ -1437,8 +1495,8 @@ export const ExpenseAuditReport: React.FC = () => {
                     className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
                   >
                     {(trDestination === 'Daily Expense'
-                      ? DAILY_EXPENSE_CATEGORIES
-                      : PRODUCT_EXPENSE_CATEGORIES
+                      ? expenseCategories.daily
+                      : expenseCategories.product
                     ).map((cat) => (
                       <option key={cat} value={cat}>
                         {cat}

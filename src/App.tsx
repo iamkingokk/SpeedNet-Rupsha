@@ -22,10 +22,11 @@ import { ExpenseApprovalPage } from './components/expenses/ExpenseApprovalPage';
 import { ProductDailyExpense } from './components/expenses/ProductDailyExpense';
 import { BusinessLoanManager } from './components/expenses/BusinessLoanManager';
 import { ExpenseAuditReport } from './components/expenses/ExpenseAuditReport';
+import { ExpenseCategoryPage } from './components/expenses/ExpenseCategoryPage';
 import { FundManagementPage } from './components/expenses/FundManagementPage';
 import { EmployeeManagementPage } from './components/employees/EmployeeManagementPage';
 import { RoleManagementPage } from './components/employees/RoleManagementPage';
-import { GoogleSheetsSyncModal } from './components/common/GoogleSheetsSyncModal';
+import { AppsScriptDbModal } from './components/common/AppsScriptDbModal';
 import type { SystemModuleKey, UserSection } from './types/isp';
 
 const SECTION_MODULE_MAP: Record<UserSection, SystemModuleKey> = {
@@ -41,6 +42,7 @@ const SECTION_MODULE_MAP: Record<UserSection, SystemModuleKey> = {
   'expenses-ledger': 'expenseReport',
   'business-loan': 'businessLoan',
   'audit-report': 'expenseAudit',
+  'expense-category': 'expenseCategory',
   'employee-management': 'employeeManagement',
   'role-management': 'roleManagement',
 };
@@ -72,7 +74,7 @@ const IspWorkspace: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen flex flex-col text-slate-900">
+    <div className="min-h-[100dvh] flex flex-col text-slate-900">
       {!showPortalLogin && <TopModuleBar />}
 
       {showPortalLogin && <PortalLoginPage />}
@@ -82,9 +84,9 @@ const IspWorkspace: React.FC = () => {
       {activeModule === 'expense-entry' && <ExpenseEntryPage />}
 
       {activeModule === 'users' && isPortalAuthenticated && (
-        <div className="print-form-wrapper flex-1 flex flex-col lg:flex-row gap-5 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
+        <div className="print-form-wrapper flex-1 flex flex-col lg:flex-row gap-3 lg:gap-5 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-5">
           <OperationsSidebar />
-          <main className="flex-1 min-w-0 pb-8 print:pb-0">
+          <main className="flex-1 min-w-0 pb-6 sm:pb-8 print:pb-0">
             {!hasAccess ? (
               <section className="glass-panel rounded-3xl p-10 text-center max-w-lg mx-auto mt-10 space-y-3">
                 <span className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-700 flex items-center justify-center mx-auto">
@@ -126,6 +128,7 @@ const IspWorkspace: React.FC = () => {
                 {userSection === 'expenses-ledger' && <ProductDailyExpense />}
                 {userSection === 'business-loan' && <BusinessLoanManager />}
                 {userSection === 'audit-report' && <ExpenseAuditReport />}
+                {userSection === 'expense-category' && <ExpenseCategoryPage />}
                 {userSection === 'employee-management' && (
                   <EmployeeManagementPage />
                 )}
@@ -136,7 +139,7 @@ const IspWorkspace: React.FC = () => {
         </div>
       )}
 
-      <GoogleSheetsSyncModal />
+      <AppsScriptDbModal />
     </div>
   );
 };

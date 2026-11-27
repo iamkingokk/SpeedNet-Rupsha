@@ -206,13 +206,13 @@ export const StatusManager: React.FC = () => {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                <th className="py-2.5 pr-3">Work Order &amp; Customer</th>
-                <th className="py-2.5 pr-3">Package</th>
-                <th className="py-2.5 pr-3">Connection Date</th>
-                <th className="py-2.5 pr-3 text-right">Service Fee</th>
-                <th className="py-2.5 pr-3">Materials</th>
-                <th className="py-2.5 pr-3">Status</th>
-                <th className="py-2.5 text-right">Actions</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Work Order &amp; Customer</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Package</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Connection Date</th>
+                <th className="py-2.5 pr-4 text-right whitespace-nowrap">Service Fee</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Materials</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Status</th>
+                <th className="py-2.5 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -230,7 +230,7 @@ export const StatusManager: React.FC = () => {
                   const matCost = distributedMap.get(c.id);
                   return (
                     <tr key={c.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 pr-3">
+                      <td className="py-3 pr-4 whitespace-nowrap">
                         <p className="font-semibold text-slate-900">
                           {c.fullName}
                         </p>
@@ -238,7 +238,7 @@ export const StatusManager: React.FC = () => {
                           {c.workOrderId} · {c.whatsappNumber}
                         </p>
                       </td>
-                      <td className="py-3 pr-3 text-xs">
+                      <td className="py-3 pr-4 text-xs whitespace-nowrap">
                         <p className="font-semibold text-blue-700">
                           {c.packageName}
                         </p>
@@ -246,7 +246,7 @@ export const StatusManager: React.FC = () => {
                           {formatBdt(c.monthlyBill)}/mo
                         </p>
                       </td>
-                      <td className="py-3 pr-3">
+                      <td className="py-3 pr-4 whitespace-nowrap">
                         <GlassDateInput
                           size="sm"
                           disabled={!canEditStatus}
@@ -262,19 +262,19 @@ export const StatusManager: React.FC = () => {
                           }}
                         />
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono text-xs font-semibold text-slate-800 tabular-nums">
+                      <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-slate-800 tabular-nums whitespace-nowrap">
                         {formatBdt(c.serviceCharge)}
                       </td>
-                      <td className="py-3 pr-3 text-xs">
+                      <td className="py-3 pr-4 text-xs whitespace-nowrap">
                         {matCost !== undefined ? (
-                          <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+                          <span className="font-mono font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
                             Issued ({formatBdt(matCost)})
                           </span>
                         ) : (
-                          <span className="text-slate-500">Not issued</span>
+                          <span className="text-slate-500 whitespace-nowrap">Not issued</span>
                         )}
                       </td>
-                      <td className="py-3 pr-3">
+                      <td className="py-3 pr-4 whitespace-nowrap">
                         <select
                           aria-label={`Change status for ${c.fullName}`}
                           disabled={!canEditStatus}
