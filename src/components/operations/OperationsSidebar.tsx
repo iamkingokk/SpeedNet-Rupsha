@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Activity,
   CalendarClock,
@@ -16,9 +16,11 @@ import {
   Receipt,
   RotateCcw,
   ShieldCheck,
+  Tags,
   Users,
   Wallet,
   Wrench,
+  X,
 } from 'lucide-react';
 import { useIspStore } from '../../context/IspStoreContext';
 import type { SystemModuleKey, UserSection } from '../../types/isp';
@@ -44,10 +46,27 @@ export const OperationsSidebar: React.FC = () => {
     activeRole,
     canAccessModule,
     logoutFromUserManagement,
-    sheetsConfig,
-    setSheetsModalOpen,
+    appsScriptConfig,
+    setAppsScriptModalOpen,
+    mobileNavOpen,
+    setMobileNavOpen,
+    autoSyncState,
     resetDemoData,
   } = useIspStore();
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [mobileNavOpen, setMobileNavOpen]);
 
   const pendingCount = customers.filter((c) => c.status === 'Pending').length;
   const processingCount = customers.filter(
@@ -131,6 +150,12 @@ export const OperationsSidebar: React.FC = () => {
       icon: FileCheck2,
       moduleKey: 'expenseAudit',
     },
+    {
+      id: 'expense-category',
+      label: 'Expense Category',
+      icon: Tags,
+      moduleKey: 'expenseCategory',
+    },
   ];
 
   const bankingGroupItems: SidebarItem[] = [
@@ -167,6 +192,11 @@ export const OperationsSidebar: React.FC = () => {
 
   const canSyncSheets = canAccessModule('googleSheetsSync');
 
+  const handleSelectSection = (id: UserSection) => {
+    setUserSection(id);
+    setMobileNavOpen(false);
+  };
+
   const renderNavButton = (item: SidebarItem) => {
     const Icon = item.icon;
     const active = userSection === item.id;
@@ -176,7 +206,7 @@ export const OperationsSidebar: React.FC = () => {
       <button
         key={item.id}
         type="button"
-        onClick={() => setUserSection(item.id)}
+        onClick={() => handleSelectSection(item.id)}
         aria-current={active ? 'page' : undefined}
         className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
           active
@@ -210,16 +240,28 @@ export const OperationsSidebar: React.FC = () => {
     );
   };
 
-  return (
-    <aside className="w-full lg:w-[274px] glass-sidebar text-slate-100 rounded-2xl shrink-0 flex flex-col justify-between lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-print">
+  const renderSidebarBody = (isMobileDrawer = false) => (
+    <>
       <div className="p-4">
-        <div className="px-2.5 pb-3.5 mb-3.5 border-b border-white/12">
-          <p className="text-sm font-bold text-white tracking-tight">
-            SpeedNet Rupsha
-          </p>
-          <p className="text-[11px] text-sky-200/80 mt-0.5 truncate">
-            {activeEmployee.fullName} · {activeRole.name}
-          </p>
+        <div className="px-2.5 pb-3.5 mb-3.5 border-b border-white/12 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-white tracking-tight">
+              SpeedNet Rupsha
+            </p>
+            <p className="text-[11px] text-sky-200/80 mt-0.5 truncate">
+              {activeEmployee.fullName} · {activeRole.name}
+            </p>
+          </div>
+          {isMobileDrawer && (
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close navigation drawer"
+              className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         <nav aria-label="Operations sections" className="space-y-4">
@@ -274,13 +316,21 @@ export const OperationsSidebar: React.FC = () => {
           </div>
         </nav>
 
-        {/* Quick Forms + Google Sheets Sync */}
+        {/* Quick Forms + Apps Script Database */}
         <div className="mt-4 pt-3.5 border-t border-white/12 space-y-1">
           <button
             type="button"
             disabled={!canSyncSheets}
-            onClick={() => canSyncSheets && setSheetsModalOpen(true)}
-            data-testid="sidebar-google-sheets-btn"
+            onClick={() => {
+              if (!canSyncSheets) return;
+              setMobileNavOpen(false);
+              setAppsScriptModalOpen(true);
+            }}
+            data-testid={
+              isMobileDrawer
+                ? 'mobile-apps-script-db-btn'
+                : 'sidebar-apps-script-db-btn'
+            }
             className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
               canSyncSheets
                 ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/25 text-emerald-200 cursor-pointer'
@@ -293,13 +343,19 @@ export const OperationsSidebar: React.FC = () => {
                   canSyncSheets ? 'text-emerald-300' : 'text-slate-400/60'
                 }`}
               />
-              <span className="truncate">Google Sheets Sync</span>
+              <span className="truncate">Apps Script DB</span>
             </span>
             {!canSyncSheets ? (
               <Lock className="w-3.5 h-3.5 text-slate-400/70 shrink-0" />
             ) : (
               <span className="text-[10px] font-mono text-emerald-300 shrink-0">
-                {sheetsConfig.spreadsheetId ? 'Linked' : 'Connect'}
+                {autoSyncState === 'syncing'
+                  ? 'Syncing'
+                  : appsScriptConfig.webAppUrl
+                    ? appsScriptConfig.autoSync
+                      ? 'Auto'
+                      : 'Linked'
+                    : 'Connect'}
               </span>
             )}
           </button>
@@ -327,8 +383,13 @@ export const OperationsSidebar: React.FC = () => {
       <div className="p-3.5 border-t border-white/12 space-y-1.5">
         <button
           type="button"
-          onClick={logoutFromUserManagement}
-          data-testid="sidebar-logout-btn"
+          onClick={() => {
+            setMobileNavOpen(false);
+            logoutFromUserManagement();
+          }}
+          data-testid={
+            isMobileDrawer ? 'mobile-logout-btn' : 'sidebar-logout-btn'
+          }
           className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-200 hover:text-white bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 transition-colors cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
@@ -337,13 +398,43 @@ export const OperationsSidebar: React.FC = () => {
 
         <button
           type="button"
-          onClick={resetDemoData}
+          onClick={() => {
+            setMobileNavOpen(false);
+            resetDemoData();
+          }}
           className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-300/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Reset Demo Data</span>
         </button>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Mobile Slide-Over Drawer (opened via top bar menu button) */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
+        >
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+            onClick={() => setMobileNavOpen(false)}
+          />
+          <aside className="relative z-10 w-[290px] max-w-[85vw] h-full glass-sidebar text-slate-100 flex flex-col justify-between overflow-y-auto shadow-2xl">
+            {renderSidebarBody(true)}
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden lg:flex lg:w-[274px] glass-sidebar text-slate-100 rounded-2xl shrink-0 flex-col justify-between lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto no-print">
+        {renderSidebarBody(false)}
+      </aside>
+    </>
   );
 };

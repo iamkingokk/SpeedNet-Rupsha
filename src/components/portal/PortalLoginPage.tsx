@@ -53,7 +53,7 @@ export const PortalLoginPage: React.FC = () => {
   const quickAccounts = employees.filter((e) => e.status === 'Active').slice(0, 4);
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 py-8 lg:py-12">
+    <div className="min-h-[100dvh] flex items-center justify-center px-3 sm:px-6 py-5 sm:py-8 lg:py-12">
       <div className="w-full max-w-[1200px] grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
         {/* Left Column: Brand + 3 Gateway Modules */}
         <section className="lg:col-span-7 flex flex-col justify-between gap-6">
@@ -162,7 +162,7 @@ export const PortalLoginPage: React.FC = () => {
                       User Management
                     </h2>
                     <p className="text-xs text-slate-600 mt-1">
-                      Customer Operations · Store &amp; Product Ledger · Expense Approval &amp; Loans · Employees &amp; Roles · Google Sheets Sync
+                      Customer Operations · Store &amp; Product Ledger · Expense Approval &amp; Loans · Employees &amp; Roles · Apps Script DB
                     </p>
                   </div>
                 </div>
@@ -182,7 +182,7 @@ export const PortalLoginPage: React.FC = () => {
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5">
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-              Google Sheets Auto-Sync Enabled
+              Apps Script Sheet Database Ready
             </span>
           </div>
         </section>

@@ -39,17 +39,17 @@ export const RegistrationPage: React.FC = () => {
   const [alternateNumber, setAlternateNumber] = useState('');
   const [address, setAddress] = useState('');
 
-  // Section 02: Package & Billing duration
+  // Section 02: Package & Billing duration (fixed 1 month)
   const [selectedPkgId, setSelectedPkgId] = useState<string>(
     INTERNET_PACKAGES[0].id,
   );
-  const [billingMonths, setBillingMonths] = useState<1 | 2 | 3>(1);
+  const billingMonths = 1 as const;
 
   // Section 03: Date & Service Charge
-  const [connectionDate, setConnectionDate] = useState<string>(TODAY_ISO);
-  const [serviceCharge, setServiceCharge] = useState<string>('1200');
-  const [reference, setReference] = useState<string>('');
   const [applicationDate] = useState<string>(TODAY_ISO);
+  const [connectionDate, setConnectionDate] = useState<string>(TODAY_ISO);
+  const [serviceCharge, setServiceCharge] = useState<string>('1000');
+  const [reference, setReference] = useState<string>('');
 
   // Section 04: Additional Fiber Meter, TJ & Patch Cord (Optional)
   const [fiberTypeId, setFiberTypeId] = useState<string>(
@@ -171,9 +171,8 @@ export const RegistrationPage: React.FC = () => {
     setAlternateNumber('');
     setAddress('');
     setSelectedPkgId(INTERNET_PACKAGES[0].id);
-    setBillingMonths(1);
     setConnectionDate(TODAY_ISO);
-    setServiceCharge('1200');
+    setServiceCharge('1000');
     setReference('');
     setFiberTypeId(catalog.fiberOptions[0]?.id ?? 'fiber-2c');
     setDirectFiberMeters('');
@@ -188,10 +187,10 @@ export const RegistrationPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] pb-16">
-      <div className="max-w-[960px] mx-auto px-4 sm:px-6 pt-6">
+    <main className="min-h-[calc(100vh-4rem)] pb-6">
+      <div className="max-w-[960px] mx-auto px-4 sm:px-6 pt-3">
         {/* Portal Sub-Header Contact Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-white/60">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2.5 border-b border-white/60">
           <div className="font-bengali">
             <p className="text-xs font-bold tracking-wide text-blue-800">
               SPEEDNET RUPSHA · নতুন ইন্টারনেট সংযোগ পোর্টাল
@@ -200,7 +199,7 @@ export const RegistrationPage: React.FC = () => {
               ১০০% অপটিক্যাল ফাইবার ব্রডব্যান্ড · রূপসা, খুলনা
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-700 tabular-nums">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700 tabular-nums">
             <span className="inline-flex items-center gap-1.5">
               <Phone className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
               <span className="font-bengali text-slate-500">হটলাইন:</span>
@@ -225,36 +224,36 @@ export const RegistrationPage: React.FC = () => {
         </div>
 
         {/* Translucent Glossy Glass Hero Banner */}
-        <section className="rounded-3xl glass-hero text-white px-6 sm:px-9 py-8 mb-6">
-          <p className="font-bengali text-xs font-medium text-sky-200 mb-3">
+        <section className="rounded-3xl glass-hero text-white px-5 sm:px-7 py-4 sm:py-5 mb-3.5">
+          <p className="font-bengali text-xs font-medium text-sky-200 mb-1.5">
             ১০০% অপটিক্যাল ফাইবার সংযোগ · রূপসা
           </p>
-          <h1 className="font-bengali text-2xl sm:text-4xl font-bold leading-snug tracking-tight max-w-2xl [text-wrap:balance]">
+          <h1 className="font-bengali text-2xl sm:text-3xl font-bold leading-snug tracking-tight max-w-2xl [text-wrap:balance]">
             বাসা বা অফিসের জন্য নিন{' '}
             <span className="text-sky-300">আল্ট্রা-ফাস্ট ফাইবার ইন্টারনেট</span>
           </h1>
-          <p className="font-bengali text-sm sm:text-base text-slate-200/90 mt-3 max-w-2xl leading-relaxed">
+          <p className="font-bengali text-xs sm:text-sm text-slate-200/90 mt-1.5 max-w-2xl leading-relaxed">
             কোনো ঝামেলা ছাড়াই অনলাইনে ফরম পূরণ করুন। আমাদের টেকনিশিয়ান টিম ২৪
             ঘণ্টার মধ্যে সরাসরি সংযোগ স্থাপন করে দিবে।
           </p>
-          <div className="mt-6 pt-5 border-t border-white/15 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs sm:text-sm text-sky-100 font-bengali">
+          <div className="mt-3 pt-3 border-t border-white/15 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-sky-100 font-bengali">
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2
-                className="w-4 h-4 text-sky-300 shrink-0"
+                className="w-3.5 h-3.5 text-sky-300 shrink-0"
                 aria-hidden="true"
               />
               ২৪ ঘণ্টার মধ্যে সংযোগ
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2
-                className="w-4 h-4 text-sky-300 shrink-0"
+                className="w-3.5 h-3.5 text-sky-300 shrink-0"
                 aria-hidden="true"
               />
               বাফারলেস 4K স্ট্রিমিং
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2
-                className="w-4 h-4 text-sky-300 shrink-0"
+                className="w-3.5 h-3.5 text-sky-300 shrink-0"
                 aria-hidden="true"
               />
               সার্বক্ষণিক হেল্পলাইন সাপোর্ট
@@ -266,7 +265,7 @@ export const RegistrationPage: React.FC = () => {
         {submittedCustomer && (
           <section
             aria-live="polite"
-            className="mb-6 rounded-2xl glass-panel border-emerald-300/80 bg-emerald-50/70 p-6"
+            className="mb-3.5 rounded-2xl glass-panel border-emerald-300/80 bg-emerald-50/70 p-4 sm:p-5"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
@@ -314,32 +313,32 @@ export const RegistrationPage: React.FC = () => {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="glass-panel rounded-3xl p-6 sm:p-9 space-y-10"
+          className="glass-panel rounded-3xl p-4 sm:p-6 space-y-4"
         >
           {/* SECTION 01: Applicant Personal & Contact Info */}
           <section aria-labelledby="sec-01-title">
-            <div className="flex items-start gap-3.5 mb-5">
-              <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+            <div className="flex items-start gap-3 mb-3">
+              <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
                 01
               </span>
               <div>
                 <h2
                   id="sec-01-title"
-                  className="font-bengali text-lg font-bold text-slate-900"
+                  className="font-bengali text-base font-bold text-slate-900"
                 >
                   আবেদনকারীর ব্যক্তিগত ও যোগাযোগের তথ্য
                 </h2>
-                <p className="font-bengali text-xs text-slate-500 mt-0.5">
+                <p className="font-bengali text-xs text-slate-500">
                   গ্রাহকের সঠিক নাম ও সংযোগের পূর্ণাঙ্গ ঠিকানা প্রদান করুন
                 </p>
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
                 <label
                   htmlFor="reg-fullname"
-                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                 >
                   গ্রাহকের পূর্ণ নাম <span className="text-red-600">*</span>
                 </label>
@@ -354,7 +353,7 @@ export const RegistrationPage: React.FC = () => {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="যেমন: তানভীর আহমেদ (e.g. Tanvir Ahmed)"
-                    className={`w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors ${
+                    className={`w-full pl-10 pr-4 py-2 text-sm rounded-xl border bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors ${
                       errors.fullName ? 'border-red-400' : 'border-slate-200'
                     }`}
                   />
@@ -364,11 +363,11 @@ export const RegistrationPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="reg-whatsapp"
-                    className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                    className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                   >
                     হোয়াটসঅ্যাপ নম্বর <span className="text-red-600">*</span>
                   </label>
@@ -383,7 +382,7 @@ export const RegistrationPage: React.FC = () => {
                       value={whatsappNumber}
                       onChange={(e) => setWhatsappNumber(e.target.value)}
                       placeholder="01XXXXXXXXX"
-                      className={`w-full pl-10 pr-4 py-2.5 text-sm font-mono rounded-xl border bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors ${
+                      className={`w-full pl-10 pr-4 py-2 text-sm font-mono rounded-xl border bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors ${
                         errors.whatsappNumber
                           ? 'border-red-400'
                           : 'border-slate-200'
@@ -403,7 +402,7 @@ export const RegistrationPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="reg-alt-phone"
-                    className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                    className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                   >
                     বিকল্প জরুরি নম্বর{' '}
                     <span className="text-xs font-normal text-slate-400">
@@ -421,7 +420,7 @@ export const RegistrationPage: React.FC = () => {
                       value={alternateNumber}
                       onChange={(e) => setAlternateNumber(e.target.value)}
                       placeholder="অন্য কোনো সচল মোবাইল নম্বর"
-                      className="w-full pl-10 pr-4 py-2.5 text-sm font-mono rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
+                      className="w-full pl-10 pr-4 py-2 text-sm font-mono rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors"
                     />
                   </div>
                 </div>
@@ -430,14 +429,14 @@ export const RegistrationPage: React.FC = () => {
               <div>
                 <label
                   htmlFor="reg-address"
-                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                 >
                   সংযোগের পূর্ণাঙ্গ ঠিকানা ও এলাকা{' '}
                   <span className="text-red-600">*</span>
                 </label>
                 <div className="relative">
                   <MapPin
-                    className="w-4 h-4 text-rose-500 absolute left-3.5 top-3.5 pointer-events-none"
+                    className="w-4 h-4 text-rose-500 absolute left-3.5 top-3 pointer-events-none"
                     aria-hidden="true"
                   />
                   <textarea
@@ -446,7 +445,7 @@ export const RegistrationPage: React.FC = () => {
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="বাড়ি নম্বর, রোড, লেন বা এলাকার সুনির্দিষ্ট ল্যান্ডমার্ক (যেমন: রূপসা বাসস্ট্যান্ড সংলগ্ন)"
-                    className={`w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors ${
+                    className={`w-full pl-10 pr-4 py-2 text-sm rounded-xl border bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors ${
                       errors.address ? 'border-red-400' : 'border-slate-200'
                     }`}
                   />
@@ -458,23 +457,24 @@ export const RegistrationPage: React.FC = () => {
             </div>
           </section>
 
-          <hr className="border-slate-100" />
-
           {/* SECTION 02: Internet Package Selection */}
-          <section aria-labelledby="sec-02-title">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-              <div className="flex items-start gap-3.5">
-                <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+          <section
+            aria-labelledby="sec-02-title"
+            className="pt-4 border-t border-slate-200/70"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex items-start gap-3">
+                <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
                   02
                 </span>
                 <div>
                   <h2
                     id="sec-02-title"
-                    className="font-bengali text-lg font-bold text-slate-900"
+                    className="font-bengali text-base font-bold text-slate-900"
                   >
                     ইন্টারনেট প্যাকেজ নির্বাচন করুন
                   </h2>
-                  <p className="font-bengali text-xs text-slate-500 mt-0.5">
+                  <p className="font-bengali text-xs text-slate-500">
                     আপনার প্রয়োজন অনুযায়ী পছন্দসই গতির প্যাকেজ সিলেক্ট করুন
                   </p>
                 </div>
@@ -487,7 +487,7 @@ export const RegistrationPage: React.FC = () => {
             <div
               role="radiogroup"
               aria-label="Internet packages"
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
             >
               {INTERNET_PACKAGES.map((pkg) => {
                 const isSelected = pkg.id === selectedPkgId;
@@ -498,13 +498,13 @@ export const RegistrationPage: React.FC = () => {
                     role="radio"
                     aria-checked={isSelected}
                     onClick={() => setSelectedPkgId(pkg.id)}
-                    className={`relative text-left p-4 rounded-2xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    className={`relative text-left p-3.5 rounded-2xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                       isSelected
                         ? 'border-blue-500/80 bg-blue-50/65 backdrop-blur-md ring-1 ring-blue-500/70 shadow-sm'
                         : 'glass-subpanel hover:bg-white/75'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs mb-1">
                       <span
                         className="font-semibold tracking-wide"
                         style={{ color: pkg.accentColor }}
@@ -519,10 +519,10 @@ export const RegistrationPage: React.FC = () => {
                     <p className="text-base font-bold text-slate-900">
                       {pkg.name}
                     </p>
-                    <p className="font-bengali text-xs text-slate-500 mt-1 min-h-[2.25rem]">
+                    <p className="font-bengali text-xs text-slate-500 mt-0.5 leading-snug">
                       {pkg.descriptionBn}
                     </p>
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between">
                       <p className="font-mono font-bold text-base text-slate-900 tabular-nums">
                         {formatBdt(pkg.monthlyPrice)}{' '}
                         <span className="font-bengali text-xs font-normal text-slate-500">
@@ -545,59 +545,82 @@ export const RegistrationPage: React.FC = () => {
               })}
             </div>
 
-            {/* Billing Duration */}
-            <div className="mt-5">
-              <p className="font-bengali text-xs font-semibold text-slate-700 mb-2">
+            {/* Billing Duration (Fixed 1 Month) */}
+            <div className="mt-3">
+              <p className="font-bengali text-xs font-semibold text-slate-700 mb-1.5">
                 বিলিং সময়কাল (মাস)
               </p>
-              <div className="grid grid-cols-3 gap-3">
-                {([1, 2, 3] as const).map((m) => {
-                  const active = billingMonths === m;
-                  const labelBn =
-                    m === 1 ? '১ মাস' : m === 2 ? '২ মাস' : '৩ মাস';
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setBillingMonths(m)}
-                      className={`py-2.5 px-4 rounded-xl text-sm font-bengali font-semibold border transition-all cursor-pointer ${
-                        active
-                          ? 'border-blue-500/80 bg-blue-50/75 text-blue-700 shadow-sm'
-                          : 'glass-subpanel text-slate-700 hover:bg-white/75'
-                      }`}
-                    >
-                      {labelBn}
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between py-2 px-3.5 rounded-xl text-sm font-bengali font-semibold border border-blue-500/80 bg-blue-50/75 text-blue-700 shadow-sm">
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  </span>
+                  ১ মাস
+                </span>
+                <span className="text-xs font-normal text-blue-600">
+                  মাসিক বিলিং চক্র
+                </span>
               </div>
             </div>
           </section>
 
-          <hr className="border-slate-100" />
-
-          {/* SECTION 03: Connection Date, Service Charge & Reference */}
-          <section aria-labelledby="sec-03-title">
-            <div className="flex items-start gap-3.5 mb-5">
-              <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+          {/* SECTION 03: Application Date, Connection Date, Service Charge & Reference */}
+          <section
+            aria-labelledby="sec-03-title"
+            className="pt-4 border-t border-slate-200/70"
+          >
+            <div className="flex items-start gap-3 mb-3">
+              <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
                 03
               </span>
               <div>
                 <h2
                   id="sec-03-title"
-                  className="font-bengali text-lg font-bold text-slate-900"
+                  className="font-bengali text-base font-bold text-slate-900"
                 >
                   সংযোগের তারিখ ও রেফারেন্স
                 </h2>
-                <p className="font-bengali text-xs text-slate-500 mt-0.5">
-                  সংযোগ নেওয়ার কাঙ্ক্ষিত তারিখ, সার্ভিস চার্জ ও রেফারেন্স তথ্য দিন
+                <p className="font-bengali text-xs text-slate-500">
+                  আবেদনের তারিখ, সংযোগ নেওয়ার তারিখ, সার্ভিস চার্জ ও রেফারেন্স তথ্য দিন
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* 1st: Application Date */}
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center justify-between gap-2 min-h-[22px] mb-1">
+                  <label
+                    htmlFor="reg-app-date"
+                    className="font-bengali text-sm font-semibold text-slate-800"
+                  >
+                    আবেদনের তারিখ
+                  </label>
+                </div>
+                <div className="relative">
+                  <Calendar
+                    className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="reg-app-date"
+                    type="text"
+                    readOnly
+                    value={formatDisplayDate(applicationDate)}
+                    className="w-full h-[38px] pl-10 pr-4 text-sm font-medium rounded-xl border border-slate-200 bg-slate-100/80 text-slate-700 cursor-not-allowed tabular-nums"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                  {formatReadableDate(applicationDate)}
+                </p>
+              </div>
+
+              {/* 2nd: Connection Date * */}
+              <div>
+                <div className="flex items-center justify-between gap-2 min-h-[22px] mb-1">
                   <label
                     htmlFor="reg-conn-date"
                     className="font-bengali text-sm font-semibold text-slate-800"
@@ -614,9 +637,9 @@ export const RegistrationPage: React.FC = () => {
                   onChange={setConnectionDate}
                   hasError={Boolean(errors.connectionDate)}
                   placeholder="dd-mm-yyyy"
-                  className="w-full py-2.5"
+                  className="w-full"
                 />
-                <p className="text-xs text-blue-700 mt-1.5 tabular-nums">
+                <p className="text-[11px] text-blue-700 mt-1 tabular-nums">
                   {formatReadableDate(connectionDate)}
                 </p>
                 {errors.connectionDate && (
@@ -626,8 +649,9 @@ export const RegistrationPage: React.FC = () => {
                 )}
               </div>
 
+              {/* 3rd: Service Charge (default 1000) */}
               <div>
-                <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center justify-between mb-1">
                   <label
                     htmlFor="reg-service-charge"
                     className="font-bengali text-sm font-semibold text-slate-800"
@@ -652,18 +676,19 @@ export const RegistrationPage: React.FC = () => {
                     min="0"
                     value={serviceCharge}
                     onChange={(e) => setServiceCharge(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 text-sm font-mono font-semibold rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 tabular-nums"
+                    className="w-full pl-9 pr-4 py-2 text-sm font-mono font-semibold rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 tabular-nums"
                   />
                 </div>
-                <p className="font-bengali text-[11px] text-slate-500 mt-1.5">
+                <p className="font-bengali text-[11px] text-slate-500 mt-1">
                   চার্জ তুলে দিতে চাইলে ০ লিখুন বা &apos;চার্জ তুলে দিন&apos; বাটনে চাপুন
                 </p>
               </div>
 
+              {/* 4th: Reference */}
               <div>
                 <label
                   htmlFor="reg-reference"
-                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                 >
                   রেফারেন্স{' '}
                   <span className="text-xs font-normal text-slate-400">
@@ -681,58 +706,34 @@ export const RegistrationPage: React.FC = () => {
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
                     placeholder="কার মাধ্যমে সংযোগ নিচ্ছেন (সরাসরি/বন্ধু)"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    className="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="reg-app-date"
-                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
-                >
-                  আবেদনের তারিখ
-                </label>
-                <div className="relative">
-                  <Calendar
-                    className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    id="reg-app-date"
-                    type="text"
-                    readOnly
-                    value={formatDisplayDate(applicationDate)}
-                    className="w-full pl-10 pr-4 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-slate-100/80 text-slate-700 cursor-not-allowed tabular-nums"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-500 mt-1.5">
-                  {formatReadableDate(applicationDate)}
-                </p>
               </div>
             </div>
           </section>
 
-          <hr className="border-slate-100" />
-
           {/* SECTION 04: Additional Fiber Meter, TJ & Patch Cord (User Requested!) */}
-          <section aria-labelledby="sec-04-title">
-            <div className="flex flex-wrap items-start justify-between gap-2 mb-5">
-              <div className="flex items-start gap-3.5">
-                <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+          <section
+            aria-labelledby="sec-04-title"
+            className="pt-4 border-t border-slate-200/70"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+              <div className="flex items-start gap-3">
+                <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
                   04
                 </span>
                 <div>
                   <h2
                     id="sec-04-title"
-                    className="font-bengali text-lg font-bold text-slate-900"
+                    className="font-bengali text-base font-bold text-slate-900"
                   >
                     ফাইবার মিটার, টিজে বক্স ও প্যাচ কর্ড বরাদ্দ{' '}
                     <span className="text-xs font-normal text-slate-500">
                       (ঐচ্ছিক — Pre-Allocation)
                     </span>
                   </h2>
-                  <p className="font-bengali text-xs text-slate-500 mt-0.5">
+                  <p className="font-bengali text-xs text-slate-500">
                     এখানে মালামালের তথ্য দিলে Product Distribution-এ অটো উঠে যাবে;
                     খালি রাখলে টেকনিশিয়ান পরে ম্যানুয়ালি এন্ট্রি করবেন।
                   </p>
@@ -746,8 +747,8 @@ export const RegistrationPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="rounded-2xl glass-subpanel p-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="rounded-2xl glass-subpanel p-3.5 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <label
                     htmlFor="reg-fiber-type"
@@ -832,9 +833,9 @@ export const RegistrationPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200/70">
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-slate-200/70">
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                  <div className="col-span-2 min-w-0">
                     <label
                       htmlFor="reg-tj-type"
                       className="block text-xs font-semibold text-slate-700 mb-1.5"
@@ -874,8 +875,8 @@ export const RegistrationPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                  <div className="col-span-2 min-w-0">
                     <label
                       htmlFor="reg-patch-type"
                       className="block text-xs font-semibold text-slate-700 mb-1.5"
@@ -919,8 +920,8 @@ export const RegistrationPage: React.FC = () => {
           </section>
 
           {/* Payable Bill Summary Box */}
-          <section className="rounded-2xl glass-summary p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-blue-200/70">
+          <section className="rounded-2xl glass-summary p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-blue-200/70">
               <div className="flex items-center gap-2 text-blue-900 font-bengali font-bold text-sm">
                 <Receipt className="w-4 h-4 text-blue-600" aria-hidden="true" />
                 প্রদেয় বিল হিসাব বিবরণী
@@ -930,7 +931,7 @@ export const RegistrationPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="py-3.5 space-y-2 text-sm">
+            <div className="py-2.5 space-y-1.5 text-sm">
               <div className="flex items-center justify-between text-slate-700">
                 <span className="font-bengali">
                   মাসিক প্যাকেজ বিল ({billingMonths} মাস):
@@ -967,7 +968,7 @@ export const RegistrationPage: React.FC = () => {
               )}
             </div>
 
-            <div className="pt-3.5 border-t border-blue-200/70 flex items-center justify-between gap-4">
+            <div className="pt-2.5 border-t border-blue-200/70 flex items-center justify-between gap-4">
               <div>
                 <p className="font-bengali text-base font-bold text-slate-900">
                   সর্বমোট প্রদেয় বিল:

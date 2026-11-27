@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_MATERIAL_CATALOG,
   normalizeRolePermissions,
   SEED_CUSTOMERS,
@@ -13,13 +14,15 @@ import {
   TODAY_ISO,
 } from '../data/seedData';
 import type {
+  AppsScriptDbConfig,
   BusinessLoan,
   ConnectionStatus,
   CrudAction,
   Customer,
+  ExpenseCategoryCatalog,
   ExpenseEntry,
+  ExpenseType,
   FundDeposit,
-  GoogleSheetsConfig,
   LoanRepayment,
   MainModule,
   MaterialCatalog,
@@ -32,6 +35,7 @@ import type {
   SystemModuleKey,
   UserSection,
 } from '../types/isp';
+import { pushDatabaseToAppsScript } from '../services/appsScriptDb';
 import { calculateProductDistributionCosts } from '../utils/calculations';
 
 const STORAGE_KEY = 'speednet_rupsha_isp_state_v1';
@@ -44,18 +48,46 @@ export interface PersistedIspState {
   transfers: ServiceChargeTransfer[];
   fundDeposits: FundDeposit[];
   catalog: MaterialCatalog;
+  expenseCategories: ExpenseCategoryCatalog;
   employees: PortalEmployee[];
   roles: PortalRole[];
   activeEmployeeId: string;
-  sheetsConfig: GoogleSheetsConfig;
+  appsScriptConfig: AppsScriptDbConfig;
 }
 
-const DEFAULT_SHEETS_CONFIG: GoogleSheetsConfig = {
-  spreadsheetId: null,
+const DEFAULT_APPS_SCRIPT_CONFIG: AppsScriptDbConfig = {
+  webAppUrl: null,
+  secretKey: null,
   spreadsheetTitle: null,
   spreadsheetUrl: null,
+  autoSync: false,
   lastSyncedAt: null,
 };
+
+function sanitizeCategoryList(raw: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(raw)) return [...fallback];
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const item of raw) {
+    const label = String(item ?? '').trim();
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      cleaned.push(label);
+    }
+  }
+  return cleaned.length > 0 ? cleaned : [...fallback];
+}
+
+function normalizeExpenseCategories(
+  raw?: Partial<ExpenseCategoryCatalog> | null,
+): ExpenseCategoryCatalog {
+  return {
+    daily: sanitizeCategoryList(raw?.daily, DEFAULT_EXPENSE_CATEGORIES.daily),
+    product: sanitizeCategoryList(raw?.product, DEFAULT_EXPENSE_CATEGORIES.product),
+  };
+}
 
 function normalizeLoans(rawLoans: unknown): BusinessLoan[] {
   if (!Array.isArray(rawLoans)) return [];
@@ -298,12 +330,13 @@ function loadInitialState(): PersistedIspState {
             ? parsed.fundDeposits
             : SEED_FUND_DEPOSITS,
           catalog: parsed.catalog,
+          expenseCategories: normalizeExpenseCategories(parsed.expenseCategories),
           employees,
           roles,
           activeEmployeeId,
-          sheetsConfig: {
-            ...DEFAULT_SHEETS_CONFIG,
-            ...(parsed.sheetsConfig || {}),
+          appsScriptConfig: {
+            ...DEFAULT_APPS_SCRIPT_CONFIG,
+            ...(parsed.appsScriptConfig || {}),
           },
         };
       }
@@ -319,10 +352,11 @@ function loadInitialState(): PersistedIspState {
     transfers: SEED_TRANSFERS,
     fundDeposits: SEED_FUND_DEPOSITS,
     catalog: DEFAULT_MATERIAL_CATALOG,
+    expenseCategories: DEFAULT_EXPENSE_CATEGORIES,
     employees: SEED_EMPLOYEES,
     roles: SEED_ROLES,
     activeEmployeeId: SEED_EMPLOYEES[0].id,
-    sheetsConfig: DEFAULT_SHEETS_CONFIG,
+    appsScriptConfig: DEFAULT_APPS_SCRIPT_CONFIG,
   };
 }
 
@@ -412,6 +446,7 @@ interface IspStoreContextValue {
   transfers: ServiceChargeTransfer[];
   fundDeposits: FundDeposit[];
   catalog: MaterialCatalog;
+  expenseCategories: ExpenseCategoryCatalog;
   employees: PortalEmployee[];
   roles: PortalRole[];
   activeEmployeeId: string;
@@ -425,9 +460,12 @@ interface IspStoreContextValue {
     password: string,
   ) => { ok: boolean; error?: string; employee?: PortalEmployee };
   logoutFromUserManagement: () => void;
-  sheetsConfig: GoogleSheetsConfig;
-  sheetsModalOpen: boolean;
-  setSheetsModalOpen: (open: boolean) => void;
+  appsScriptConfig: AppsScriptDbConfig;
+  appsScriptModalOpen: boolean;
+  setAppsScriptModalOpen: (open: boolean) => void;
+  mobileNavOpen: boolean;
+  setMobileNavOpen: (open: boolean) => void;
+  autoSyncState: 'idle' | 'syncing' | 'error';
 
   // Customer actions
   registerCustomer: (input: NewCustomerInput) => Customer;
@@ -442,6 +480,19 @@ interface IspStoreContextValue {
   saveProductDistribution: (input: NewDistributionInput) => ProductDistribution | null;
   deleteProductDistribution: (distId: string) => void;
   updateMaterialCatalog: (catalog: MaterialCatalog) => void;
+  addExpenseCategory: (
+    type: ExpenseType,
+    name: string,
+  ) => { ok: boolean; error?: string };
+  updateExpenseCategory: (
+    type: ExpenseType,
+    oldName: string,
+    newName: string,
+  ) => { ok: boolean; error?: string };
+  deleteExpenseCategory: (
+    type: ExpenseType,
+    name: string,
+  ) => { ok: boolean; error?: string };
 
   // Expense actions
   submitPendingExpense: (input: PendingExpenseInput) => ExpenseEntry;
@@ -492,9 +543,9 @@ interface IspStoreContextValue {
   updateRole: (id: string, patch: Partial<Omit<PortalRole, 'id'>>) => void;
   deleteRole: (id: string) => { ok: boolean; error?: string };
 
-  // Google Sheets sync actions
-  updateSheetsConfig: (patch: Partial<GoogleSheetsConfig>) => void;
-  replaceDatabaseFromSheets: (snapshot: Partial<PersistedIspState>) => void;
+  // Apps Script Database actions
+  updateAppsScriptConfig: (patch: Partial<AppsScriptDbConfig>) => void;
+  replaceDatabaseFromAppsScript: (snapshot: Partial<PersistedIspState>) => void;
 
   // Utility
   resetDemoData: () => void;
@@ -510,9 +561,14 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [selectedCustomerForDistribution, setSelectedCustomerForDistribution] = useState<
     string | null
   >(null);
-  const [sheetsModalOpen, setSheetsModalOpen] = useState(false);
+  const [appsScriptModalOpen, setAppsScriptModalOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [autoSyncState, setAutoSyncState] = useState<'idle' | 'syncing' | 'error'>('idle');
+  const skipNextAutoSyncRef = useRef(false);
+  const hasMountedAutoSyncRef = useRef(false);
 
   const setActiveModule = (mod: MainModule) => {
+    setMobileNavOpen(false);
     if (mod === 'users' && !isPortalAuthenticated) {
       setActiveModuleState('portal');
       return;
@@ -561,6 +617,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       { sec: 'expenses-ledger', key: 'expenseReport' },
       { sec: 'business-loan', key: 'businessLoan' },
       { sec: 'audit-report', key: 'expenseAudit' },
+      { sec: 'expense-category', key: 'expenseCategory' },
       { sec: 'employee-management', key: 'employeeManagement' },
       { sec: 'role-management', key: 'roleManagement' },
     ];
@@ -754,6 +811,94 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const updateMaterialCatalog = (catalog: MaterialCatalog) => {
     setState((prev) => ({ ...prev, catalog }));
+  };
+
+  const addExpenseCategory = (
+    type: ExpenseType,
+    name: string,
+  ): { ok: boolean; error?: string } => {
+    const clean = name.trim();
+    if (!clean) {
+      return { ok: false, error: 'Please enter a category name.' };
+    }
+    const key = type === 'Product' ? 'product' : 'daily';
+    const current = state.expenseCategories[key];
+    if (current.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+      return {
+        ok: false,
+        error: `"${clean}" already exists under ${type} Expense categories.`,
+      };
+    }
+    setState((prev) => ({
+      ...prev,
+      expenseCategories: {
+        ...prev.expenseCategories,
+        [key]: [...prev.expenseCategories[key], clean],
+      },
+    }));
+    return { ok: true };
+  };
+
+  const updateExpenseCategory = (
+    type: ExpenseType,
+    oldName: string,
+    newName: string,
+  ): { ok: boolean; error?: string } => {
+    const clean = newName.trim();
+    if (!clean) {
+      return { ok: false, error: 'Category name cannot be empty.' };
+    }
+    const key = type === 'Product' ? 'product' : 'daily';
+    const current = state.expenseCategories[key];
+    if (
+      clean.toLowerCase() !== oldName.toLowerCase() &&
+      current.some((c) => c.toLowerCase() === clean.toLowerCase())
+    ) {
+      return {
+        ok: false,
+        error: `"${clean}" already exists under ${type} Expense categories.`,
+      };
+    }
+    const transferDest = type === 'Product' ? 'Product Stock' : 'Daily Expense';
+    setState((prev) => ({
+      ...prev,
+      expenseCategories: {
+        ...prev.expenseCategories,
+        [key]: prev.expenseCategories[key].map((c) => (c === oldName ? clean : c)),
+      },
+      expenses: prev.expenses.map((exp) =>
+        exp.type === type && exp.category === oldName
+          ? { ...exp, category: clean }
+          : exp,
+      ),
+      transfers: prev.transfers.map((tr) =>
+        tr.destination === transferDest && tr.category === oldName
+          ? { ...tr, category: clean }
+          : tr,
+      ),
+    }));
+    return { ok: true };
+  };
+
+  const deleteExpenseCategory = (
+    type: ExpenseType,
+    name: string,
+  ): { ok: boolean; error?: string } => {
+    const key = type === 'Product' ? 'product' : 'daily';
+    if (state.expenseCategories[key].length <= 1) {
+      return {
+        ok: false,
+        error: `At least one ${type} Expense category must remain active.`,
+      };
+    }
+    setState((prev) => ({
+      ...prev,
+      expenseCategories: {
+        ...prev.expenseCategories,
+        [key]: prev.expenseCategories[key].filter((c) => c !== name),
+      },
+    }));
+    return { ok: true };
   };
 
   const submitPendingExpense = (input: PendingExpenseInput): ExpenseEntry => {
@@ -1191,17 +1336,18 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return { ok: true };
   };
 
-  const updateSheetsConfig = (patch: Partial<GoogleSheetsConfig>) => {
+  const updateAppsScriptConfig = (patch: Partial<AppsScriptDbConfig>) => {
     setState((prev) => ({
       ...prev,
-      sheetsConfig: {
-        ...prev.sheetsConfig,
+      appsScriptConfig: {
+        ...prev.appsScriptConfig,
         ...patch,
       },
     }));
   };
 
-  const replaceDatabaseFromSheets = (snapshot: Partial<PersistedIspState>) => {
+  const replaceDatabaseFromAppsScript = (snapshot: Partial<PersistedIspState>) => {
+    skipNextAutoSyncRef.current = true;
     setState((prev) => ({
       ...prev,
       customers:
@@ -1229,6 +1375,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? snapshot.fundDeposits
           : prev.fundDeposits,
       catalog: snapshot.catalog ? snapshot.catalog : prev.catalog,
+      expenseCategories: snapshot.expenseCategories
+        ? normalizeExpenseCategories(snapshot.expenseCategories)
+        : prev.expenseCategories,
       roles:
         Array.isArray(snapshot.roles) && snapshot.roles.length > 0
           ? snapshot.roles.map((r) => ({
@@ -1240,13 +1389,89 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         Array.isArray(snapshot.employees) && snapshot.employees.length > 0
           ? snapshot.employees
           : prev.employees,
-      sheetsConfig: {
-        ...prev.sheetsConfig,
-        ...(snapshot.sheetsConfig || {}),
+      activeEmployeeId:
+        snapshot.activeEmployeeId || prev.activeEmployeeId,
+      appsScriptConfig: {
+        ...prev.appsScriptConfig,
+        ...(snapshot.appsScriptConfig || {}),
         lastSyncedAt: new Date().toISOString(),
       },
     }));
   };
+
+  const dataSyncFingerprint = useMemo(
+    () =>
+      JSON.stringify({
+        customers: state.customers,
+        distributions: state.distributions,
+        expenses: state.expenses,
+        loans: state.loans,
+        transfers: state.transfers,
+        fundDeposits: state.fundDeposits,
+        catalog: state.catalog,
+        expenseCategories: state.expenseCategories,
+        employees: state.employees,
+        roles: state.roles,
+        activeEmployeeId: state.activeEmployeeId,
+      }),
+    [
+      state.customers,
+      state.distributions,
+      state.expenses,
+      state.loans,
+      state.transfers,
+      state.fundDeposits,
+      state.catalog,
+      state.expenseCategories,
+      state.employees,
+      state.roles,
+      state.activeEmployeeId,
+    ],
+  );
+
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
+
+  useEffect(() => {
+    if (!hasMountedAutoSyncRef.current) {
+      hasMountedAutoSyncRef.current = true;
+      return;
+    }
+    if (skipNextAutoSyncRef.current) {
+      skipNextAutoSyncRef.current = false;
+      return;
+    }
+    const cfg = latestStateRef.current.appsScriptConfig;
+    if (!cfg.autoSync || !cfg.webAppUrl) {
+      return;
+    }
+
+    const timer = window.setTimeout(async () => {
+      try {
+        setAutoSyncState('syncing');
+        const res = await pushDatabaseToAppsScript(
+          latestStateRef.current.appsScriptConfig,
+          latestStateRef.current,
+        );
+        setAutoSyncState('idle');
+        setState((prev) => ({
+          ...prev,
+          appsScriptConfig: {
+            ...prev.appsScriptConfig,
+            spreadsheetTitle:
+              res.spreadsheetTitle || prev.appsScriptConfig.spreadsheetTitle,
+            spreadsheetUrl:
+              res.spreadsheetUrl || prev.appsScriptConfig.spreadsheetUrl,
+            lastSyncedAt: res.syncedAt || new Date().toISOString(),
+          },
+        }));
+      } catch {
+        setAutoSyncState('error');
+      }
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
+  }, [dataSyncFingerprint]);
 
   const resetDemoData = () => {
     const fresh: PersistedIspState = {
@@ -1257,10 +1482,11 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       transfers: SEED_TRANSFERS,
       fundDeposits: SEED_FUND_DEPOSITS,
       catalog: DEFAULT_MATERIAL_CATALOG,
+      expenseCategories: DEFAULT_EXPENSE_CATEGORIES,
       employees: SEED_EMPLOYEES,
       roles: SEED_ROLES,
       activeEmployeeId: SEED_EMPLOYEES[0].id,
-      sheetsConfig: state.sheetsConfig,
+      appsScriptConfig: state.appsScriptConfig,
     };
     setState(fresh);
   };
@@ -1281,6 +1507,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       transfers: state.transfers,
       fundDeposits: state.fundDeposits,
       catalog: state.catalog,
+      expenseCategories: state.expenseCategories,
       employees: state.employees,
       roles: state.roles,
       activeEmployeeId: state.activeEmployeeId,
@@ -1291,15 +1518,21 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       isPortalAuthenticated,
       loginToUserManagement,
       logoutFromUserManagement,
-      sheetsConfig: state.sheetsConfig,
-      sheetsModalOpen,
-      setSheetsModalOpen,
+      appsScriptConfig: state.appsScriptConfig,
+      appsScriptModalOpen,
+      setAppsScriptModalOpen,
+      mobileNavOpen,
+      setMobileNavOpen,
+      autoSyncState,
       registerCustomer,
       updateCustomerStatusAndDate,
       deleteCustomer,
       saveProductDistribution,
       deleteProductDistribution,
       updateMaterialCatalog,
+      addExpenseCategory,
+      updateExpenseCategory,
+      deleteExpenseCategory,
       submitPendingExpense,
       addExpense,
       distributePendingExpense,
@@ -1320,8 +1553,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addRole,
       updateRole,
       deleteRole,
-      updateSheetsConfig,
-      replaceDatabaseFromSheets,
+      updateAppsScriptConfig,
+      replaceDatabaseFromAppsScript,
       resetDemoData,
     }),
     [
@@ -1332,7 +1565,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       activeEmployee,
       activeRole,
       isPortalAuthenticated,
-      sheetsModalOpen,
+      appsScriptModalOpen,
+      mobileNavOpen,
+      autoSyncState,
     ],
   );
 

@@ -1,6 +1,7 @@
 import type {
   BusinessLoan,
   Customer,
+  ExpenseCategoryCatalog,
   ExpenseEntry,
   FundDeposit,
   InternetPackage,
@@ -119,6 +120,11 @@ export const DAILY_EXPENSE_CATEGORIES = [
   'Misc Field Expense',
 ];
 
+export const DEFAULT_EXPENSE_CATEGORIES: ExpenseCategoryCatalog = {
+  daily: DAILY_EXPENSE_CATEGORIES,
+  product: PRODUCT_EXPENSE_CATEGORIES,
+};
+
 export interface SystemModuleMeta {
   key: SystemModuleKey;
   label: string;
@@ -206,6 +212,12 @@ export const SYSTEM_MODULES: SystemModuleMeta[] = [
     description: 'Audit service charge inflows, outflows & remaining pool balance',
   },
   {
+    key: 'expenseCategory',
+    label: 'Expense Category',
+    group: 'Expense Management',
+    description: 'Add, rename and organize daily & product expense categories',
+  },
+  {
     key: 'employeeManagement',
     label: 'Employee Management',
     group: 'Employee & Access',
@@ -219,9 +231,9 @@ export const SYSTEM_MODULES: SystemModuleMeta[] = [
   },
   {
     key: 'googleSheetsSync',
-    label: 'Google Sheets Sync',
+    label: 'Apps Script Database',
     group: 'Database',
-    description: 'Connect Google account, auto-create spreadsheets & sync records',
+    description: 'Connect Google Apps Script Web App URL & sync every section to separate Google Sheet tabs',
   },
 ];
 
@@ -251,6 +263,7 @@ export function createEmptyRolePermissions(): RoleModulePermissions {
     expenseReport: crud(false),
     businessLoan: crud(false),
     expenseAudit: crud(false),
+    expenseCategory: crud(false),
     employeeManagement: crud(false),
     roleManagement: crud(false),
     googleSheetsSync: crud(false),
@@ -271,6 +284,7 @@ export function createFullRolePermissions(): RoleModulePermissions {
     expenseReport: crud(true, true, true, true),
     businessLoan: crud(true, true, true, true),
     expenseAudit: crud(true, true, true, true),
+    expenseCategory: crud(true, true, true, true),
     employeeManagement: crud(true, true, true, true),
     roleManagement: crud(true, true, true, true),
     googleSheetsSync: crud(true, true, true, true),
@@ -299,6 +313,18 @@ export function normalizeRolePermissions(
     const inherited = raw.statusManager ?? raw.customerOverview;
     if (inherited?.view) {
       base.completedConnections = crud(
+        true,
+        Boolean(inherited.add),
+        Boolean(inherited.edit),
+        Boolean(inherited.delete),
+      );
+    }
+  }
+  // Backfill newly introduced Expense Category module for legacy saved roles
+  if (!raw.expenseCategory) {
+    const inherited = raw.expenseReport ?? raw.expenseApproval;
+    if (inherited?.view) {
+      base.expenseCategory = crud(
         true,
         Boolean(inherited.add),
         Boolean(inherited.edit),
@@ -336,6 +362,7 @@ export const SEED_ROLES: PortalRole[] = [
       expenseReport: crud(true, true, false, false),
       businessLoan: crud(false),
       expenseAudit: crud(true, false, false, false),
+      expenseCategory: crud(true, true, false, false),
       employeeManagement: crud(true, false, false, false),
       roleManagement: crud(false),
       googleSheetsSync: crud(true, true, false, false),
@@ -359,6 +386,7 @@ export const SEED_ROLES: PortalRole[] = [
       expenseReport: crud(true, true, true, true),
       businessLoan: crud(true, true, true, true),
       expenseAudit: crud(true, true, false, false),
+      expenseCategory: crud(true, true, true, true),
       employeeManagement: crud(false),
       roleManagement: crud(false),
       googleSheetsSync: crud(true, true, false, false),
@@ -382,6 +410,7 @@ export const SEED_ROLES: PortalRole[] = [
       expenseReport: crud(true, false, false, false),
       businessLoan: crud(false),
       expenseAudit: crud(false),
+      expenseCategory: crud(false),
       employeeManagement: crud(false),
       roleManagement: crud(false),
       googleSheetsSync: crud(false),
@@ -405,6 +434,7 @@ export const SEED_ROLES: PortalRole[] = [
       expenseReport: crud(false),
       businessLoan: crud(false),
       expenseAudit: crud(false),
+      expenseCategory: crud(false),
       employeeManagement: crud(false),
       roleManagement: crud(false),
       googleSheetsSync: crud(false),

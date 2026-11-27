@@ -14,11 +14,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useIspStore } from '../../context/IspStoreContext';
-import {
-  DAILY_EXPENSE_CATEGORIES,
-  PRODUCT_EXPENSE_CATEGORIES,
-  TODAY_ISO,
-} from '../../data/seedData';
+import { TODAY_ISO } from '../../data/seedData';
 import type { ExpenseEntry, ExpenseType } from '../../types/isp';
 import { formatBdt } from '../../utils/calculations';
 import { formatDisplayDate, formatNumericDate } from '../../utils/dateFormat';
@@ -34,9 +30,8 @@ const PAYMENT_METHODS: ExpenseEntry['paymentMethod'][] = [
 export const ExpenseEntryPage: React.FC = () => {
   const {
     employees,
+    expenseCategories,
     submitPendingExpense,
-    setActiveModule,
-    setUserSection,
   } = useIspStore();
 
   const activeStaffMembers = employees.filter((e) => e.status === 'Active');
@@ -47,7 +42,9 @@ export const ExpenseEntryPage: React.FC = () => {
 
   // Section 02: Type & Category
   const [expenseType, setExpenseType] = useState<ExpenseType>('Daily');
-  const [category, setCategory] = useState<string>(DAILY_EXPENSE_CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(
+    () => expenseCategories.daily[0] ?? 'Misc Field Expense',
+  );
 
   // Section 03: Amount, Method & Particulars
   const [amount, setAmount] = useState<string>('');
@@ -66,8 +63,12 @@ export const ExpenseEntryPage: React.FC = () => {
 
   const categories =
     expenseType === 'Product'
-      ? PRODUCT_EXPENSE_CATEGORIES
-      : DAILY_EXPENSE_CATEGORIES;
+      ? expenseCategories.product
+      : expenseCategories.daily;
+
+  const effectiveCategory = categories.includes(category)
+    ? category
+    : (categories[0] ?? '');
 
   const numericAmount = Number(amount) > 0 ? Number(amount) : 0;
 
@@ -75,8 +76,8 @@ export const ExpenseEntryPage: React.FC = () => {
     setExpenseType(nextType);
     setCategory(
       nextType === 'Product'
-        ? PRODUCT_EXPENSE_CATEGORIES[0]
-        : DAILY_EXPENSE_CATEGORIES[0],
+        ? (expenseCategories.product[0] ?? '')
+        : (expenseCategories.daily[0] ?? ''),
     );
   };
 
@@ -110,7 +111,7 @@ export const ExpenseEntryPage: React.FC = () => {
     const created = submitPendingExpense({
       date: expenseDate,
       type: expenseType,
-      category,
+      category: effectiveCategory,
       description: description.trim(),
       amount: parsedAmt,
       paymentMethod,
@@ -119,6 +120,9 @@ export const ExpenseEntryPage: React.FC = () => {
     });
 
     setSubmittedEntry(created);
+    setAmount('');
+    setReference('');
+    setDescription('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -126,7 +130,7 @@ export const ExpenseEntryPage: React.FC = () => {
     setSelectedStaffId('');
     setExpenseDate(TODAY_ISO);
     setExpenseType('Daily');
-    setCategory(DAILY_EXPENSE_CATEGORIES[0]);
+    setCategory(expenseCategories.daily[0] ?? '');
     setAmount('');
     setPaymentMethod('Cash');
     setReference('');
@@ -136,20 +140,20 @@ export const ExpenseEntryPage: React.FC = () => {
   };
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] pb-16">
-      <div className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-6">
+    <main className="min-h-[calc(100vh-4rem)] pb-6">
+      <div className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-3">
         {/* Refined Glossy Hero Banner */}
-        <section className="rounded-3xl glass-hero text-white px-6 sm:px-10 py-8 sm:py-9 mb-6 relative overflow-hidden">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <section className="rounded-3xl glass-hero text-white px-5 sm:px-7 py-4 sm:py-5 mb-4 relative overflow-hidden">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-2xl">
-              <p className="font-bengali text-xs font-semibold text-sky-200 tracking-wide mb-2.5">
+              <p className="font-bengali text-xs font-semibold text-sky-200 tracking-wide mb-1.5">
                 SPEEDNET RUPSHA · এক্সপেন্স রিকুয়েস্ট পোর্টাল
               </p>
-              <h1 className="font-bengali text-2xl sm:text-4xl font-bold leading-snug tracking-tight [text-wrap:balance]">
+              <h1 className="font-bengali text-2xl sm:text-3xl font-bold leading-snug tracking-tight [text-wrap:balance]">
                 দৈনিক ও প্রোডাক্ট{' '}
                 <span className="text-sky-300">খরচের ডিজিটাল ভাউচার</span>
               </h1>
-              <p className="font-bengali text-sm sm:text-base text-slate-200/90 mt-3 leading-relaxed">
+              <p className="font-bengali text-xs sm:text-sm text-slate-200/90 mt-1.5 leading-relaxed">
                 স্টাফ সিলেক্ট করে খরচের তথ্য জমা দিন। ফান্ডিং সোর্স এবং ফান্ড
                 ডিস্ট্রিবিউশন এই পেজ থেকে লকড থাকবে—আবেদনটি সরাসরি{' '}
                 <strong className="text-white">Expense Approval</strong>-এ পেন্ডিং
@@ -158,31 +162,31 @@ export const ExpenseEntryPage: React.FC = () => {
             </div>
 
             {/* Clean 3-step Flow Summary inside Hero */}
-            <div className="grid grid-cols-3 gap-2.5 lg:w-[390px] shrink-0 text-xs">
-              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3">
-                <p className="font-mono text-[11px] text-sky-300 font-bold">
+            <div className="grid grid-cols-3 gap-2 lg:w-[370px] shrink-0 text-xs">
+              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
+                <p className="font-mono text-[10.5px] text-sky-300 font-bold">
                   STEP 01
                 </p>
-                <p className="font-semibold text-white mt-1">Staff Entry</p>
-                <p className="text-[11px] text-slate-300 mt-0.5">
+                <p className="font-semibold text-white mt-0.5">Staff Entry</p>
+                <p className="text-[11px] text-slate-300">
                   Submit voucher
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3">
-                <p className="font-mono text-[11px] text-amber-300 font-bold">
+              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
+                <p className="font-mono text-[10.5px] text-amber-300 font-bold">
                   STEP 02
                 </p>
-                <p className="font-semibold text-white mt-1">Pending Queue</p>
-                <p className="text-[11px] text-slate-300 mt-0.5">
+                <p className="font-semibold text-white mt-0.5">Pending Queue</p>
+                <p className="text-[11px] text-slate-300">
                   Admin review
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3">
-                <p className="font-mono text-[11px] text-emerald-300 font-bold">
+              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
+                <p className="font-mono text-[10.5px] text-emerald-300 font-bold">
                   STEP 03
                 </p>
-                <p className="font-semibold text-white mt-1">Distribute</p>
-                <p className="text-[11px] text-slate-300 mt-0.5">
+                <p className="font-semibold text-white mt-0.5">Distribute</p>
+                <p className="text-[11px] text-slate-300">
                   Assign funding
                 </p>
               </div>
@@ -195,50 +199,37 @@ export const ExpenseEntryPage: React.FC = () => {
           <section
             aria-live="polite"
             data-testid="expense-submit-confirmation"
-            className="mb-6 rounded-2xl glass-panel border-emerald-300/80 bg-emerald-50/75 p-6"
+            className="mb-4 rounded-2xl glass-panel border-emerald-300/80 bg-emerald-50/75 p-4 sm:p-5"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
                 <CheckCircle2
-                  className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5"
+                  className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
                 <div>
-                  <h2 className="text-base font-bold text-slate-900 font-bengali">
-                    খরচের আবেদন সফলভাবে Pending তালিকায় জমা হয়েছে! (
-                    {submittedEntry.requestId})
+                  <h2 className="text-sm sm:text-base font-bold text-slate-900 font-bengali">
+                    খরচের আবেদন সফলভাবে জমা হয়েছে! ({submittedEntry.requestId})
                   </h2>
-                  <p className="text-sm text-slate-700 mt-1">
-                    <strong>{submittedEntry.submittedBy}</strong> requested{' '}
+                  <p className="text-xs sm:text-sm text-slate-700 mt-0.5">
+                    <strong>{submittedEntry.submittedBy}</strong> —{' '}
                     <span className="font-mono font-bold text-slate-900 tabular-nums">
                       {formatBdt(submittedEntry.amount)}
                     </span>{' '}
-                    for <strong>{submittedEntry.category}</strong> (
-                    {formatDisplayDate(submittedEntry.date)}). Sent to{' '}
+                    ({submittedEntry.category},{' '}
+                    {formatDisplayDate(submittedEntry.date)}) সরাসরি{' '}
                     <strong className="text-amber-800">Expense Approval</strong>{' '}
-                    for funding source assignment &amp; disbursement.
+                    তালিকায় জমা হয়েছে।
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveModule('users');
-                    setUserSection('expense-approval');
-                  }}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  Open Expense Approval
-                </button>
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="px-4 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  New Entry
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={resetForm}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                New Entry
+              </button>
             </div>
           </section>
         )}
@@ -247,20 +238,20 @@ export const ExpenseEntryPage: React.FC = () => {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
         >
           {/* LEFT 7 COLS: Main Frosted Glass Expense Entry Form */}
-          <fieldset className="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-8 space-y-8 min-w-0 border-0">
+          <fieldset className="lg:col-span-7 glass-panel rounded-3xl p-4 sm:p-6 space-y-4 min-w-0 border-0">
             {/* STEP 01: Staff Dropdown & Expense Date */}
             <section aria-labelledby="exp-sec-01-title">
-              <div className="flex items-center gap-3 mb-5">
-                <span className="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 mb-3">
+                <span className="w-7 h-7 rounded-xl bg-blue-600/10 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
                   01
                 </span>
                 <div>
                   <h2
                     id="exp-sec-01-title"
-                    className="font-bengali text-base sm:text-lg font-bold text-slate-900"
+                    className="font-bengali text-base font-bold text-slate-900"
                   >
                     স্টাফ নির্বাচন ও খরচের তারিখ
                   </h2>
@@ -270,15 +261,17 @@ export const ExpenseEntryPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                 <div>
-                  <label
-                    htmlFor="exp-form-staff"
-                    className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
-                  >
-                    স্টাফের নাম (Staff Name){' '}
-                    <span className="text-rose-600">*</span>
-                  </label>
+                  <div className="flex items-center justify-between gap-2 min-h-[22px] mb-1.5">
+                    <label
+                      htmlFor="exp-form-staff"
+                      className="font-bengali text-sm font-semibold text-slate-800"
+                    >
+                      স্টাফের নাম (Staff Name){' '}
+                      <span className="text-rose-600">*</span>
+                    </label>
+                  </div>
                   <div className="relative">
                     <UserCheck
                       className="w-4 h-4 text-blue-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -288,7 +281,7 @@ export const ExpenseEntryPage: React.FC = () => {
                       id="exp-form-staff"
                       value={selectedStaffId}
                       onChange={(e) => setSelectedStaffId(e.target.value)}
-                      className={`w-full pl-10 pr-4 py-2.5 text-sm font-medium rounded-xl glass-input cursor-pointer ${
+                      className={`w-full h-[38px] pl-10 pr-4 text-sm font-medium rounded-xl glass-input cursor-pointer ${
                         errors.staff ? 'border-rose-400' : ''
                       }`}
                     >
@@ -306,7 +299,7 @@ export const ExpenseEntryPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center justify-between gap-2 min-h-[22px] mb-1.5">
                     <label
                       htmlFor="exp-form-date"
                       className="font-bengali text-sm font-semibold text-slate-800"
@@ -323,7 +316,7 @@ export const ExpenseEntryPage: React.FC = () => {
                     onChange={setExpenseDate}
                     hasError={Boolean(errors.expenseDate)}
                     placeholder="dd-mm-yyyy"
-                    className="w-full py-2.5"
+                    className="w-full"
                   />
                   {errors.expenseDate && (
                     <p className="text-xs text-rose-600 mt-1">
@@ -334,18 +327,19 @@ export const ExpenseEntryPage: React.FC = () => {
               </div>
             </section>
 
-            <hr className="border-white/70" />
-
             {/* STEP 02: Expense Type & Category */}
-            <section aria-labelledby="exp-sec-02-title">
-              <div className="flex items-center gap-3 mb-5">
-                <span className="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+            <section
+              aria-labelledby="exp-sec-02-title"
+              className="pt-4 border-t border-white/70"
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <span className="w-7 h-7 rounded-xl bg-blue-600/10 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
                   02
                 </span>
                 <div>
                   <h2
                     id="exp-sec-02-title"
-                    className="font-bengali text-base sm:text-lg font-bold text-slate-900"
+                    className="font-bengali text-base font-bold text-slate-900"
                   >
                     খরচের ধরন ও ক্যাটাগরি
                   </h2>
@@ -358,7 +352,7 @@ export const ExpenseEntryPage: React.FC = () => {
               <div
                 role="radiogroup"
                 aria-label="Expense type"
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3"
               >
                 {(
                   [
@@ -393,15 +387,15 @@ export const ExpenseEntryPage: React.FC = () => {
                       role="radio"
                       aria-checked={isSelected}
                       onClick={() => handleTypeSelect(option.type)}
-                      className={`text-left p-4 rounded-2xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                      className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                         isSelected
                           ? `${option.activeRing} backdrop-blur-md shadow-sm`
                           : 'glass-subpanel hover:bg-white/75'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <div className="flex items-center justify-between gap-2 mb-2">
                         <span
-                          className={`w-9 h-9 rounded-xl flex items-center justify-center ${option.iconBg}`}
+                          className={`w-8 h-8 rounded-xl flex items-center justify-center ${option.iconBg}`}
                         >
                           <Icon className="w-4 h-4" aria-hidden="true" />
                         </span>
@@ -424,7 +418,7 @@ export const ExpenseEntryPage: React.FC = () => {
                       <p className="font-bengali text-xs font-semibold text-slate-700 mt-0.5">
                         {option.titleBn}
                       </p>
-                      <p className="text-[11px] text-slate-500 mt-1">
+                      <p className="text-[11px] text-slate-500 mt-0.5">
                         {option.desc}
                       </p>
                     </button>
@@ -435,15 +429,15 @@ export const ExpenseEntryPage: React.FC = () => {
               <div>
                 <label
                   htmlFor="exp-form-category"
-                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                  className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                 >
                   ক্যাটাগরি (Category) <span className="text-rose-600">*</span>
                 </label>
                 <select
                   id="exp-form-category"
-                  value={category}
+                  value={effectiveCategory}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-4 py-2.5 text-sm font-medium rounded-xl glass-input cursor-pointer"
+                  className="w-full px-4 py-2 text-sm font-medium rounded-xl glass-input cursor-pointer"
                 >
                   {categories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -454,18 +448,19 @@ export const ExpenseEntryPage: React.FC = () => {
               </div>
             </section>
 
-            <hr className="border-white/70" />
-
             {/* STEP 03: Amount, Payment Preference & Description */}
-            <section aria-labelledby="exp-sec-03-title">
-              <div className="flex items-center gap-3 mb-5">
-                <span className="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+            <section
+              aria-labelledby="exp-sec-03-title"
+              className="pt-4 border-t border-white/70"
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <span className="w-7 h-7 rounded-xl bg-blue-600/10 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
                   03
                 </span>
                 <div>
                   <h2
                     id="exp-sec-03-title"
-                    className="font-bengali text-base sm:text-lg font-bold text-slate-900"
+                    className="font-bengali text-base font-bold text-slate-900"
                   >
                     খরচের পরিমাণ ও বিবরণ
                   </h2>
@@ -475,12 +470,12 @@ export const ExpenseEntryPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label
                       htmlFor="exp-form-amount"
-                      className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                      className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                     >
                       খরচের পরিমাণ (৳ BDT){' '}
                       <span className="text-rose-600">*</span>
@@ -497,7 +492,7 @@ export const ExpenseEntryPage: React.FC = () => {
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
                         placeholder="0"
-                        className={`w-full pl-9 pr-4 py-2.5 text-base font-mono font-bold rounded-xl glass-input tabular-nums ${
+                        className={`w-full pl-9 pr-4 py-2 text-base font-mono font-bold rounded-xl glass-input tabular-nums ${
                           errors.amount ? 'border-rose-400' : ''
                         }`}
                       />
@@ -512,7 +507,7 @@ export const ExpenseEntryPage: React.FC = () => {
                   <div>
                     <label
                       htmlFor="exp-form-ref"
-                      className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                      className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                     >
                       ভাউচার / মেমো রেফারেন্স{' '}
                       <span className="text-xs font-normal text-slate-400">
@@ -530,17 +525,17 @@ export const ExpenseEntryPage: React.FC = () => {
                         value={reference}
                         onChange={(e) => setReference(e.target.value)}
                         placeholder="e.g. VOC-1126"
-                        className="w-full pl-10 pr-4 py-2.5 text-sm font-mono rounded-xl glass-input"
+                        className="w-full pl-10 pr-4 py-2 text-sm font-mono rounded-xl glass-input"
                       />
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <p className="font-bengali text-sm font-semibold text-slate-800 mb-2">
+                  <p className="font-bengali text-sm font-semibold text-slate-800 mb-1.5">
                     পেমেন্ট মাধ্যম (Preferred Payment Method)
                   </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {PAYMENT_METHODS.map((method) => {
                       const active = paymentMethod === method;
                       return (
@@ -548,7 +543,7 @@ export const ExpenseEntryPage: React.FC = () => {
                           key={method}
                           type="button"
                           onClick={() => setPaymentMethod(method)}
-                          className={`py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                          className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                             active
                               ? 'border-blue-500/80 bg-blue-50/80 text-blue-700 shadow-sm'
                               : 'glass-subpanel text-slate-700 hover:bg-white/75'
@@ -564,18 +559,18 @@ export const ExpenseEntryPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="exp-form-desc"
-                    className="block font-bengali text-sm font-semibold text-slate-800 mb-1.5"
+                    className="block font-bengali text-sm font-semibold text-slate-800 mb-1"
                   >
                     খরচের বিস্তারিত বিবরণ (Description){' '}
                     <span className="text-rose-600">*</span>
                   </label>
                   <textarea
                     id="exp-form-desc"
-                    rows={3}
+                    rows={2}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="যেমন: রূপসা বাজার জোনে নতুন সংযোগ ও ফল্ট রিপেয়ারের জন্য টেকনিশিয়ানের বাইক ফুয়েল"
-                    className={`w-full px-4 py-2.5 text-sm rounded-xl glass-input ${
+                    className={`w-full px-4 py-2 text-sm rounded-xl glass-input ${
                       errors.description ? 'border-rose-400' : ''
                     }`}
                   />
@@ -590,10 +585,10 @@ export const ExpenseEntryPage: React.FC = () => {
           </fieldset>
 
           {/* RIGHT 5 COLS: Sticky Live Digital Voucher Preview + Locked Governance + Submit */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-20 space-y-5">
-            <div className="glass-panel rounded-3xl p-6 space-y-5">
+          <aside className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+            <div className="glass-panel rounded-3xl p-4 sm:p-5 space-y-4">
               {/* Voucher Top Strip */}
-              <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200/70">
+              <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200/70">
                 <div>
                   <p className="text-[11px] font-bold tracking-wider uppercase text-blue-700">
                     Live Voucher Preview
@@ -609,24 +604,24 @@ export const ExpenseEntryPage: React.FC = () => {
               </div>
 
               {/* Highlighted Requested Amount Display */}
-              <div className="rounded-2xl glass-summary p-5 text-center">
+              <div className="rounded-2xl glass-summary p-4 text-center">
                 <p className="font-bengali text-xs font-semibold text-blue-900/80">
                   আবেদনকৃত খরচের পরিমাণ (Requested Amount)
                 </p>
                 <p
                   data-testid="voucher-preview-amount"
-                  className="font-mono text-3xl sm:text-4xl font-extrabold text-blue-700 mt-1.5 tabular-nums"
+                  className="font-mono text-3xl sm:text-4xl font-extrabold text-blue-700 mt-1 tabular-nums"
                 >
                   {formatBdt(numericAmount)}
                 </p>
-                <p className="text-[11px] text-slate-600 mt-1.5 tabular-nums">
+                <p className="text-[11px] text-slate-600 mt-1 tabular-nums">
                   {formatNumericDate(expenseDate)} ·{' '}
                   {formatDisplayDate(expenseDate)}
                 </p>
               </div>
 
               {/* Structured Key-Value Summary Rows */}
-              <dl className="space-y-3 text-xs">
+              <dl className="space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-3">
                   <dt className="text-slate-500 flex items-center gap-1.5">
                     <UserCheck className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />

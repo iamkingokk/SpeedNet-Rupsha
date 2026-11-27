@@ -15,11 +15,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useIspStore } from '../../context/IspStoreContext';
-import {
-  DAILY_EXPENSE_CATEGORIES,
-  PRODUCT_EXPENSE_CATEGORIES,
-  TODAY_ISO,
-} from '../../data/seedData';
+import { TODAY_ISO } from '../../data/seedData';
 import type {
   ExpensePeriod,
   ExpenseStatus,
@@ -46,6 +42,7 @@ export const ProductDailyExpense: React.FC = () => {
     fundDeposits,
     employees,
     activeEmployee,
+    expenseCategories,
     addExpense,
     reopenExpenseToPending,
     deleteExpense,
@@ -90,7 +87,7 @@ export const ProductDailyExpense: React.FC = () => {
   const [newDate, setNewDate] = useState<string>(TODAY_ISO);
   const [newType, setNewType] = useState<ExpenseType>('Daily');
   const [newCategory, setNewCategory] = useState<string>(
-    DAILY_EXPENSE_CATEGORIES[0],
+    () => expenseCategories.daily[0] ?? 'Misc Field Expense',
   );
   const [newDescription, setNewDescription] = useState<string>('');
   const [newAmount, setNewAmount] = useState<string>('');
@@ -180,17 +177,25 @@ export const ProductDailyExpense: React.FC = () => {
   }, [periodTypeCategoryMatched]);
 
   const allCategoriesForFilter = useMemo(() => {
-    if (typeFilter === 'Product') return PRODUCT_EXPENSE_CATEGORIES;
-    if (typeFilter === 'Daily') return DAILY_EXPENSE_CATEGORIES;
-    return [...PRODUCT_EXPENSE_CATEGORIES, ...DAILY_EXPENSE_CATEGORIES];
-  }, [typeFilter]);
+    if (typeFilter === 'Product') return expenseCategories.product;
+    if (typeFilter === 'Daily') return expenseCategories.daily;
+    return Array.from(
+      new Set([...expenseCategories.product, ...expenseCategories.daily]),
+    );
+  }, [typeFilter, expenseCategories]);
+
+  const activeFormCategories =
+    newType === 'Product' ? expenseCategories.product : expenseCategories.daily;
+  const effectiveNewCategory = activeFormCategories.includes(newCategory)
+    ? newCategory
+    : (activeFormCategories[0] ?? '');
 
   const handleTypeChangeInForm = (nextType: ExpenseType) => {
     setNewType(nextType);
     setNewCategory(
       nextType === 'Product'
-        ? PRODUCT_EXPENSE_CATEGORIES[0]
-        : DAILY_EXPENSE_CATEGORIES[0],
+        ? (expenseCategories.product[0] ?? '')
+        : (expenseCategories.daily[0] ?? ''),
     );
   };
 
@@ -242,7 +247,7 @@ export const ProductDailyExpense: React.FC = () => {
     addExpense({
       date: newDate || TODAY_ISO,
       type: newType,
-      category: newCategory,
+      category: effectiveNewCategory,
       description: newDescription.trim(),
       amount: numericAmount,
       fundingSource: effectiveFunding,
@@ -442,14 +447,11 @@ export const ProductDailyExpense: React.FC = () => {
                 </label>
                 <select
                   id="exp-category"
-                  value={newCategory}
+                  value={effectiveNewCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
                 >
-                  {(newType === 'Product'
-                    ? PRODUCT_EXPENSE_CATEGORIES
-                    : DAILY_EXPENSE_CATEGORIES
-                  ).map((cat) => (
+                  {activeFormCategories.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
                     </option>

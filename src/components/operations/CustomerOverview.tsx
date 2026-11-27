@@ -247,12 +247,12 @@ export const CustomerOverview: React.FC = () => {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                    <th className="py-2.5 pr-3">#</th>
-                    <th className="py-2.5 pr-3">Customer</th>
-                    <th className="py-2.5 pr-3">Package</th>
-                    <th className="py-2.5 pr-3">Status</th>
-                    <th className="py-2.5 pr-3">Connection Date</th>
-                    <th className="py-2.5 text-right">Action</th>
+                    <th className="py-2.5 pr-3 whitespace-nowrap">#</th>
+                    <th className="py-2.5 pr-3 whitespace-nowrap">Customer</th>
+                    <th className="py-2.5 pr-3 whitespace-nowrap">Package</th>
+                    <th className="py-2.5 pr-3 whitespace-nowrap">Status</th>
+                    <th className="py-2.5 pr-3 whitespace-nowrap">Connection Date</th>
+                    <th className="py-2.5 text-right whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
@@ -266,7 +266,7 @@ export const CustomerOverview: React.FC = () => {
                         <td className="py-3 pr-3 font-mono text-xs text-slate-400">
                           {idx + 1}
                         </td>
-                        <td className="py-3 pr-3">
+                        <td className="py-3 pr-3 whitespace-nowrap">
                           <p className="font-semibold text-slate-900">
                             {c.fullName}
                           </p>
@@ -568,13 +568,13 @@ export const CustomerOverview: React.FC = () => {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                <th className="py-2.5 pr-3">Customer Name</th>
-                <th className="py-2.5 pr-3">WhatsApp Number</th>
-                <th className="py-2.5 pr-3">Selected Package</th>
-                <th className="py-2.5 pr-3">Connection Date</th>
-                <th className="py-2.5 pr-3 text-right">Monthly Bill</th>
-                <th className="py-2.5 pr-3 text-right">Service Charge</th>
-                <th className="py-2.5 text-right">Status</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Customer Name</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">WhatsApp Number</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Selected Package</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Connection Date</th>
+                <th className="py-2.5 pr-4 text-right whitespace-nowrap">Monthly Bill</th>
+                <th className="py-2.5 pr-4 text-right whitespace-nowrap">Service Charge</th>
+                <th className="py-2.5 text-right whitespace-nowrap">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -590,25 +590,25 @@ export const CustomerOverview: React.FC = () => {
               ) : (
                 pendingAndCancelled.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 pr-3 font-semibold text-slate-900">
+                    <td className="py-3 pr-4 font-semibold text-slate-900 whitespace-nowrap">
                       {c.fullName}
                     </td>
-                    <td className="py-3 pr-3 font-mono text-xs text-slate-600 tabular-nums">
+                    <td className="py-3 pr-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
                       {c.whatsappNumber}
                     </td>
-                    <td className="py-3 pr-3 text-xs font-semibold text-blue-700">
+                    <td className="py-3 pr-4 text-xs font-semibold text-blue-700 whitespace-nowrap">
                       {c.packageName}
                     </td>
-                    <td className="py-3 pr-3 text-xs text-slate-700 font-medium tabular-nums whitespace-nowrap">
+                    <td className="py-3 pr-4 text-xs text-slate-700 font-medium tabular-nums whitespace-nowrap">
                       {formatDisplayDate(c.connectionDate)}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                    <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                       {formatBdt(c.monthlyBill)}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs text-slate-700 tabular-nums">
+                    <td className="py-3 pr-4 text-right font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
                       {formatBdt(c.serviceCharge)}
                     </td>
-                    <td className="py-3 text-right text-xs font-semibold">
+                    <td className="py-3 text-right text-xs font-semibold whitespace-nowrap">
                       <span
                         className={
                           c.status === 'Pending'

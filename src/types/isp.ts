@@ -15,6 +15,7 @@ export type UserSection =
   | 'expenses-ledger'
   | 'business-loan'
   | 'audit-report'
+  | 'expense-category'
   | 'employee-management'
   | 'role-management';
 
@@ -40,9 +41,15 @@ export type SystemModuleKey =
   | 'expenseReport'
   | 'businessLoan'
   | 'expenseAudit'
+  | 'expenseCategory'
   | 'employeeManagement'
   | 'roleManagement'
   | 'googleSheetsSync';
+
+export interface ExpenseCategoryCatalog {
+  daily: string[];
+  product: string[];
+}
 
 export type RoleModulePermissions = Record<SystemModuleKey, ModuleCrudPermission>;
 
@@ -69,10 +76,12 @@ export interface PortalEmployee {
   createdAt: string; // YYYY-MM-DD
 }
 
-export interface GoogleSheetsConfig {
-  spreadsheetId: string | null;
-  spreadsheetTitle: string | null;
-  spreadsheetUrl: string | null;
+export interface AppsScriptDbConfig {
+  webAppUrl: string | null;
+  secretKey?: string | null;
+  spreadsheetUrl?: string | null;
+  spreadsheetTitle?: string | null;
+  autoSync: boolean;
   lastSyncedAt: string | null;
 }
 

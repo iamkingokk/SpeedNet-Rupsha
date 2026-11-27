@@ -749,14 +749,14 @@ export const ProductLedger: React.FC = () => {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                <th className="py-2.5 pr-3">Customer Profile</th>
-                <th className="py-2.5 pr-3">Fiber / Reading</th>
-                <th className="py-2.5 pr-3">Patch Cord &amp; TJ</th>
-                <th className="py-2.5 pr-3 text-right">Product Cost</th>
-                <th className="py-2.5 pr-3 text-right">Service Charge</th>
-                <th className="py-2.5 pr-3 text-right">Profit / Loss</th>
-                <th className="py-2.5 pr-3">Date</th>
-                <th className="py-2.5 text-right">Slip</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Customer Profile</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Fiber / Reading</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Patch Cord &amp; TJ</th>
+                <th className="py-2.5 pr-4 text-right whitespace-nowrap">Product Cost</th>
+                <th className="py-2.5 pr-4 text-right whitespace-nowrap">Service Charge</th>
+                <th className="py-2.5 pr-4 text-right whitespace-nowrap">Profit / Loss</th>
+                <th className="py-2.5 pr-4 whitespace-nowrap">Date</th>
+                <th className="py-2.5 text-right whitespace-nowrap">Slip</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -801,13 +801,13 @@ export const ProductLedger: React.FC = () => {
                           : 'None'}
                       </p>
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs font-semibold text-amber-800 tabular-nums">
+                    <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-amber-800 tabular-nums whitespace-nowrap">
                       {formatBdt(d.totalMaterialCost, true)}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                    <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                       {formatBdt(d.serviceChargeCollected, true)}
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums">
+                    <td className="py-3 pr-4 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
                       <span
                         className={
                           d.netProfitLoss >= 0
