@@ -14,7 +14,6 @@ import {
   LogOut,
   PackagePlus,
   Receipt,
-  RotateCcw,
   ShieldCheck,
   Tags,
   Users,
@@ -51,7 +50,6 @@ export const OperationsSidebar: React.FC = () => {
     mobileNavOpen,
     setMobileNavOpen,
     autoSyncState,
-    resetDemoData,
   } = useIspStore();
 
   useEffect(() => {
@@ -394,18 +392,6 @@ export const OperationsSidebar: React.FC = () => {
         >
           <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Logout</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setMobileNavOpen(false);
-            resetDemoData();
-          }}
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-300/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-        >
-          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Reset Demo Data</span>
         </button>
       </div>
     </>
