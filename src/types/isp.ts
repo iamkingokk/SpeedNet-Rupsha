@@ -17,7 +17,8 @@ export type UserSection =
   | 'audit-report'
   | 'expense-category'
   | 'employee-management'
-  | 'role-management';
+  | 'role-management'
+  | 'discord-webhooks';
 
 export type CrudAction = 'view' | 'add' | 'edit' | 'delete';
 
@@ -44,7 +45,8 @@ export type SystemModuleKey =
   | 'expenseCategory'
   | 'employeeManagement'
   | 'roleManagement'
-  | 'googleSheetsSync';
+  | 'googleSheetsSync'
+  | 'discordWebhooks';
 
 export interface ExpenseCategoryCatalog {
   daily: string[];
@@ -83,6 +85,36 @@ export interface AppsScriptDbConfig {
   spreadsheetTitle?: string | null;
   autoSync: boolean;
   lastSyncedAt: string | null;
+}
+
+export type DiscordEventKey =
+  | 'newConnection'
+  | 'connectionCompleted'
+  | 'expenseRequest'
+  | 'expenseApproved';
+
+export interface DiscordChannelConfig {
+  url: string;
+  enabled: boolean;
+  lastSentAt: string | null;
+  lastStatus: 'ok' | 'error' | null;
+  lastError: string | null;
+}
+
+export interface DiscordWebhookConfig {
+  newConnection: DiscordChannelConfig;
+  connectionCompleted: DiscordChannelConfig;
+  expenseRequest: DiscordChannelConfig;
+  expenseApproved: DiscordChannelConfig;
+}
+
+export interface DiscordDeliveryLog {
+  id: string;
+  eventKey: DiscordEventKey;
+  timestamp: string; // ISO instant timestamp
+  title: string;
+  status: 'sent' | 'failed';
+  detail?: string;
 }
 
 export interface InternetPackage {

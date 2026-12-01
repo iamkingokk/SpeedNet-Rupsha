@@ -19,6 +19,9 @@ import type {
   ConnectionStatus,
   CrudAction,
   Customer,
+  DiscordDeliveryLog,
+  DiscordEventKey,
+  DiscordWebhookConfig,
   ExpenseCategoryCatalog,
   ExpenseEntry,
   ExpenseType,
@@ -36,6 +39,20 @@ import type {
   UserSection,
 } from '../types/isp';
 import { pushDatabaseToAppsScript } from '../services/appsScriptDb';
+import {
+  buildConnectionCompletedEmbed,
+  buildExpenseApprovedEmbed,
+  buildExpenseRequestEmbed,
+  buildNewConnectionEmbed,
+  buildTestWebhookEmbed,
+  createDefaultDiscordWebhookConfig,
+  createEmptyDiscordChannelConfig,
+  DISCORD_CHANNEL_META,
+  normalizeDiscordWebhookConfig,
+  sendDiscordWebhook,
+  validateDiscordWebhookUrl,
+  type DiscordWebhookPayload,
+} from '../services/discordWebhook';
 import { calculateProductDistributionCosts } from '../utils/calculations';
 
 const STORAGE_KEY = 'speednet_rupsha_isp_state_v1';
@@ -53,7 +70,12 @@ export interface PersistedIspState {
   roles: PortalRole[];
   activeEmployeeId: string;
   appsScriptConfig: AppsScriptDbConfig;
+  discordConfig?: DiscordWebhookConfig;
 }
+
+type InternalIspState = PersistedIspState & {
+  discordConfig: DiscordWebhookConfig;
+};
 
 const DEFAULT_APPS_SCRIPT_CONFIG: AppsScriptDbConfig = {
   webAppUrl: null,
@@ -255,7 +277,7 @@ function removeExpenseFromEmployeePocketLoan(
   return next;
 }
 
-function loadInitialState(): PersistedIspState {
+function loadInitialState(): InternalIspState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -338,6 +360,7 @@ function loadInitialState(): PersistedIspState {
             ...DEFAULT_APPS_SCRIPT_CONFIG,
             ...(parsed.appsScriptConfig || {}),
           },
+          discordConfig: normalizeDiscordWebhookConfig(parsed.discordConfig),
         };
       }
     }
@@ -357,6 +380,7 @@ function loadInitialState(): PersistedIspState {
     roles: SEED_ROLES,
     activeEmployeeId: SEED_EMPLOYEES[0].id,
     appsScriptConfig: DEFAULT_APPS_SCRIPT_CONFIG,
+    discordConfig: createDefaultDiscordWebhookConfig(),
   };
 }
 
@@ -463,6 +487,8 @@ interface IspStoreContextValue {
   appsScriptConfig: AppsScriptDbConfig;
   appsScriptModalOpen: boolean;
   setAppsScriptModalOpen: (open: boolean) => void;
+  discordConfig: DiscordWebhookConfig;
+  discordLogs: DiscordDeliveryLog[];
   mobileNavOpen: boolean;
   setMobileNavOpen: (open: boolean) => void;
   autoSyncState: 'idle' | 'syncing' | 'error';
@@ -547,6 +573,20 @@ interface IspStoreContextValue {
   updateAppsScriptConfig: (patch: Partial<AppsScriptDbConfig>) => void;
   replaceDatabaseFromAppsScript: (snapshot: Partial<PersistedIspState>) => void;
 
+  // Discord Webhook actions
+  saveDiscordChannelUrl: (
+    eventKey: DiscordEventKey,
+    rawUrl: string,
+    enabled?: boolean,
+  ) => { ok: boolean; error?: string };
+  toggleDiscordChannel: (eventKey: DiscordEventKey, enabled: boolean) => void;
+  disconnectDiscordChannel: (eventKey: DiscordEventKey) => void;
+  testDiscordChannel: (
+    eventKey: DiscordEventKey,
+    overrideUrl?: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
+  clearDiscordLogs: () => void;
+
   // Utility
   resetDemoData: () => void;
 }
@@ -554,7 +594,7 @@ interface IspStoreContextValue {
 const IspStoreContext = createContext<IspStoreContextValue | null>(null);
 
 export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedIspState>(() => loadInitialState());
+  const [state, setState] = useState<InternalIspState>(() => loadInitialState());
   const [activeModule, setActiveModuleState] = useState<MainModule>('portal');
   const [isPortalAuthenticated, setIsPortalAuthenticated] = useState<boolean>(false);
   const [userSection, setUserSection] = useState<UserSection>('overview');
@@ -564,6 +604,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [appsScriptModalOpen, setAppsScriptModalOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [autoSyncState, setAutoSyncState] = useState<'idle' | 'syncing' | 'error'>('idle');
+  const [discordLogs, setDiscordLogs] = useState<DiscordDeliveryLog[]>([]);
   const skipNextAutoSyncRef = useRef(false);
   const hasMountedAutoSyncRef = useRef(false);
 
@@ -620,6 +661,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       { sec: 'expense-category', key: 'expenseCategory' },
       { sec: 'employee-management', key: 'employeeManagement' },
       { sec: 'role-management', key: 'roleManagement' },
+      { sec: 'discord-webhooks', key: 'discordWebhooks' },
     ];
     const firstAllowed =
       orderedSections.find((item) => perms[item.key]?.view)?.sec ?? 'overview';
@@ -679,6 +721,57 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSelectedCustomerForDistribution(null);
   };
 
+  const recordDiscordDelivery = (
+    eventKey: DiscordEventKey,
+    title: string,
+    result: { ok: boolean; status?: number; error?: string },
+    sentAtIso: string,
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      discordConfig: {
+        ...prev.discordConfig,
+        [eventKey]: {
+          ...prev.discordConfig[eventKey],
+          lastSentAt: result.ok
+            ? sentAtIso
+            : prev.discordConfig[eventKey].lastSentAt,
+          lastStatus: result.ok ? 'ok' : 'error',
+          lastError: result.ok ? null : result.error || 'Delivery failed',
+        },
+      },
+    }));
+
+    setDiscordLogs((prev) => [
+      {
+        id: `dlog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        eventKey,
+        timestamp: sentAtIso,
+        title,
+        status: result.ok ? 'sent' : 'failed',
+        detail: result.ok
+          ? `Delivered instantly (HTTP ${result.status ?? 204})`
+          : result.error || 'Delivery failed',
+      },
+      ...prev.slice(0, 39),
+    ]);
+  };
+
+  const dispatchDiscordEvent = (
+    eventKey: DiscordEventKey,
+    payload: DiscordWebhookPayload,
+    summaryTitle: string,
+  ) => {
+    const channel = latestStateRef.current.discordConfig[eventKey];
+    if (!channel || !channel.enabled || !channel.url) return;
+    const targetUrl = channel.url;
+    const sentAtIso = new Date().toISOString();
+
+    void sendDiscordWebhook(targetUrl, payload).then((result) => {
+      recordDiscordDelivery(eventKey, summaryTitle, result, sentAtIso);
+    });
+  };
+
   const registerCustomer = (input: NewCustomerInput): Customer => {
     const nextNum = 261101 + state.customers.length;
     const newCustomer: Customer = {
@@ -692,6 +785,13 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       customers: [newCustomer, ...prev.customers],
     }));
+
+    dispatchDiscordEvent(
+      'newConnection',
+      buildNewConnectionEmbed(newCustomer),
+      `New Connection · ${newCustomer.workOrderId} (${newCustomer.fullName})`,
+    );
+
     return newCustomer;
   };
 
@@ -700,6 +800,28 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     status: ConnectionStatus,
     connectionDate: string,
   ) => {
+    const existing = latestStateRef.current.customers.find(
+      (c) => c.id === customerId,
+    );
+    const shouldNotifyCompleted =
+      Boolean(existing) &&
+      existing!.status !== 'Completed' &&
+      status === 'Completed';
+    const completedCustomer: Customer | null =
+      shouldNotifyCompleted && existing
+        ? {
+            ...existing,
+            status: 'Completed',
+            connectionDate,
+            completedAt: existing.completedAt || connectionDate || TODAY_ISO,
+          }
+        : null;
+    const matchingDistribution = completedCustomer
+      ? latestStateRef.current.distributions.find(
+          (d) => d.customerId === completedCustomer.id,
+        ) ?? null
+      : null;
+
     setState((prev) => ({
       ...prev,
       customers: prev.customers.map((c) => {
@@ -717,6 +839,14 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         };
       }),
     }));
+
+    if (completedCustomer) {
+      dispatchDiscordEvent(
+        'connectionCompleted',
+        buildConnectionCompletedEmbed(completedCustomer, matchingDistribution),
+        `Connection Completed · ${completedCustomer.workOrderId} (${completedCustomer.fullName})`,
+      );
+    }
   };
 
   const deleteCustomer = (customerId: string) => {
@@ -778,6 +908,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       notes: input.notes,
     };
 
+    const shouldNotifyCompleted =
+      Boolean(input.markCustomerCompleted) && customer.status !== 'Completed';
+
     setState((prev) => {
       const filtered = prev.distributions.filter((d) => d.customerId !== customer.id);
       const updatedCustomers = input.markCustomerCompleted
@@ -798,6 +931,20 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         distributions: [record, ...filtered],
       };
     });
+
+    if (shouldNotifyCompleted) {
+      const completedCustomer: Customer = {
+        ...customer,
+        status: 'Completed',
+        completedAt: input.distributedAt || TODAY_ISO,
+        serviceCharge: input.serviceChargeCollected,
+      };
+      dispatchDiscordEvent(
+        'connectionCompleted',
+        buildConnectionCompletedEmbed(completedCustomer, record),
+        `Connection Completed · ${completedCustomer.workOrderId} (${completedCustomer.fullName})`,
+      );
+    }
 
     return record;
   };
@@ -923,6 +1070,13 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       expenses: [newEntry, ...prev.expenses],
     }));
+
+    dispatchDiscordEvent(
+      'expenseRequest',
+      buildExpenseRequestEmbed(newEntry),
+      `Expense Request · ${newEntry.requestId} (৳ ${newEntry.amount.toLocaleString('en-BD')})`,
+    );
+
     return newEntry;
   };
 
@@ -932,39 +1086,40 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       'id' | 'requestId' | 'status' | 'distributedAt' | 'linkedLoanId'
     >,
   ) => {
-    setState((prev) => {
-      const nextNum = 261101 + prev.expenses.length;
-      const fundingSource = entry.fundingSource ?? 'Office Fund';
-      const expenseId = `exp-${Date.now()}`;
-      const matchedEmp = entry.fundedByEmployeeId
-        ? prev.employees.find((emp) => emp.id === entry.fundedByEmployeeId)
+    const currentSnapshot = latestStateRef.current;
+    const nextNum = 261101 + currentSnapshot.expenses.length;
+    const fundingSource = entry.fundingSource ?? 'Office Fund';
+    const expenseId = `exp-${Date.now()}`;
+    const matchedEmp = entry.fundedByEmployeeId
+      ? currentSnapshot.employees.find((emp) => emp.id === entry.fundedByEmployeeId)
+      : undefined;
+    const resolvedFundedByName =
+      fundingSource === 'Employee Pocket'
+        ? entry.fundedByName?.trim() ||
+          matchedEmp?.fullName ||
+          entry.submittedBy ||
+          activeEmployee.fullName
         : undefined;
-      const resolvedFundedByName =
-        fundingSource === 'Employee Pocket'
-          ? entry.fundedByName?.trim() ||
-            matchedEmp?.fullName ||
-            entry.submittedBy ||
-            activeEmployee.fullName
-          : undefined;
-      const resolvedFundedById =
-        fundingSource === 'Employee Pocket'
-          ? entry.fundedByEmployeeId || matchedEmp?.id
-          : undefined;
+    const resolvedFundedById =
+      fundingSource === 'Employee Pocket'
+        ? entry.fundedByEmployeeId || matchedEmp?.id
+        : undefined;
 
+    const baseEntry: ExpenseEntry = {
+      ...entry,
+      id: expenseId,
+      requestId: `EXP-${nextNum}`,
+      status: 'Distributed',
+      fundingSource,
+      fundedByEmployeeId: resolvedFundedById,
+      fundedByName: resolvedFundedByName,
+      submittedBy: entry.submittedBy || activeEmployee.fullName,
+      distributedAt: entry.date || TODAY_ISO,
+    };
+
+    setState((prev) => {
       let nextLoans = prev.loans;
       let linkedLoanId: string | undefined;
-
-      const baseEntry: ExpenseEntry = {
-        ...entry,
-        id: expenseId,
-        requestId: `EXP-${nextNum}`,
-        status: 'Distributed',
-        fundingSource,
-        fundedByEmployeeId: resolvedFundedById,
-        fundedByName: resolvedFundedByName,
-        submittedBy: entry.submittedBy || activeEmployee.fullName,
-        distributedAt: entry.date || TODAY_ISO,
-      };
 
       if (fundingSource === 'Employee Pocket' && resolvedFundedByName) {
         const result = upsertEmployeePocketDueLoan(
@@ -983,6 +1138,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         loans: nextLoans,
       };
     });
+
+    dispatchDiscordEvent(
+      'expenseApproved',
+      buildExpenseApprovedEmbed(baseEntry, activeEmployee.fullName),
+      `Expense Approved · ${baseEntry.requestId} (৳ ${baseEntry.amount.toLocaleString('en-BD')})`,
+    );
   };
 
   const distributePendingExpense = (
@@ -992,6 +1153,23 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     fundedByEmployeeId?: string,
     fundedByName?: string,
   ) => {
+    const currentSnapshot = latestStateRef.current;
+    const preTarget = currentSnapshot.expenses.find((e) => e.id === id);
+    const preMatchedEmp = fundedByEmployeeId
+      ? currentSnapshot.employees.find((emp) => emp.id === fundedByEmployeeId)
+      : undefined;
+    const preResolvedFundedByName =
+      fundingSource === 'Employee Pocket'
+        ? fundedByName?.trim() ||
+          preMatchedEmp?.fullName ||
+          preTarget?.submittedBy ||
+          activeEmployee.fullName
+        : undefined;
+    const preResolvedFundedById =
+      fundingSource === 'Employee Pocket'
+        ? fundedByEmployeeId || preMatchedEmp?.id
+        : undefined;
+
     setState((prev) => {
       const target = prev.expenses.find((e) => e.id === id);
       if (!target) return prev;
@@ -1044,6 +1222,23 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         loans: nextLoans,
       };
     });
+
+    if (preTarget) {
+      const approvedEntry: ExpenseEntry = {
+        ...preTarget,
+        status: 'Distributed',
+        fundingSource,
+        fundedByEmployeeId: preResolvedFundedById,
+        fundedByName: preResolvedFundedByName,
+        paymentMethod: paymentMethod ?? preTarget.paymentMethod,
+        distributedAt: TODAY_ISO,
+      };
+      dispatchDiscordEvent(
+        'expenseApproved',
+        buildExpenseApprovedEmbed(approvedEntry, activeEmployee.fullName),
+        `Expense Approved · ${approvedEntry.requestId || approvedEntry.id} (৳ ${approvedEntry.amount.toLocaleString('en-BD')})`,
+      );
+    }
   };
 
   const rejectPendingExpense = (id: string) => {
@@ -1473,8 +1668,106 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => window.clearTimeout(timer);
   }, [dataSyncFingerprint]);
 
+  const saveDiscordChannelUrl = (
+    eventKey: DiscordEventKey,
+    rawUrl: string,
+    enabled = true,
+  ): { ok: boolean; error?: string } => {
+    const validation = validateDiscordWebhookUrl(rawUrl);
+    if (!validation.valid || !validation.normalizedUrl) {
+      return {
+        ok: false,
+        error: validation.error || 'Please enter a valid Discord Webhook URL.',
+      };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      discordConfig: {
+        ...prev.discordConfig,
+        [eventKey]: {
+          ...prev.discordConfig[eventKey],
+          url: validation.normalizedUrl!,
+          enabled,
+          lastError: null,
+        },
+      },
+    }));
+
+    return { ok: true };
+  };
+
+  const toggleDiscordChannel = (
+    eventKey: DiscordEventKey,
+    enabled: boolean,
+  ) => {
+    setState((prev) => {
+      const current = prev.discordConfig[eventKey];
+      if (!current.url) return prev;
+      return {
+        ...prev,
+        discordConfig: {
+          ...prev.discordConfig,
+          [eventKey]: {
+            ...current,
+            enabled,
+          },
+        },
+      };
+    });
+  };
+
+  const disconnectDiscordChannel = (eventKey: DiscordEventKey) => {
+    setState((prev) => ({
+      ...prev,
+      discordConfig: {
+        ...prev.discordConfig,
+        [eventKey]: createEmptyDiscordChannelConfig(),
+      },
+    }));
+  };
+
+  const testDiscordChannel = async (
+    eventKey: DiscordEventKey,
+    overrideUrl?: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const candidate =
+      overrideUrl !== undefined
+        ? overrideUrl
+        : latestStateRef.current.discordConfig[eventKey].url;
+    const validation = validateDiscordWebhookUrl(candidate);
+    if (!validation.valid || !validation.normalizedUrl) {
+      return {
+        ok: false,
+        error: validation.error || 'Please paste a valid Discord Webhook URL first.',
+      };
+    }
+
+    const now = new Date();
+    const sentAtIso = now.toISOString();
+    const result = await sendDiscordWebhook(
+      validation.normalizedUrl,
+      buildTestWebhookEmbed(eventKey, now),
+    );
+    const channelTitle =
+      DISCORD_CHANNEL_META.find((m) => m.key === eventKey)?.title || eventKey;
+    recordDiscordDelivery(
+      eventKey,
+      `Connection Test · ${channelTitle}`,
+      result,
+      sentAtIso,
+    );
+    return result.ok
+      ? { ok: true }
+      : { ok: false, error: result.error || 'Test message delivery failed.' };
+  };
+
+  const clearDiscordLogs = () => {
+    setDiscordLogs([]);
+  };
+
   const resetDemoData = () => {
-    const fresh: PersistedIspState = {
+    const fresh: InternalIspState = {
       customers: SEED_CUSTOMERS,
       distributions: SEED_DISTRIBUTIONS,
       expenses: SEED_EXPENSES,
@@ -1487,6 +1780,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       roles: SEED_ROLES,
       activeEmployeeId: SEED_EMPLOYEES[0].id,
       appsScriptConfig: state.appsScriptConfig,
+      discordConfig: state.discordConfig,
     };
     setState(fresh);
   };
@@ -1521,6 +1815,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       appsScriptConfig: state.appsScriptConfig,
       appsScriptModalOpen,
       setAppsScriptModalOpen,
+      discordConfig: state.discordConfig,
+      discordLogs,
       mobileNavOpen,
       setMobileNavOpen,
       autoSyncState,
@@ -1555,6 +1851,11 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       deleteRole,
       updateAppsScriptConfig,
       replaceDatabaseFromAppsScript,
+      saveDiscordChannelUrl,
+      toggleDiscordChannel,
+      disconnectDiscordChannel,
+      testDiscordChannel,
+      clearDiscordLogs,
       resetDemoData,
     }),
     [
@@ -1566,6 +1867,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       activeRole,
       isPortalAuthenticated,
       appsScriptModalOpen,
+      discordLogs,
       mobileNavOpen,
       autoSyncState,
     ],

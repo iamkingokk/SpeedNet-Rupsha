@@ -27,6 +27,7 @@ import { FundManagementPage } from './components/expenses/FundManagementPage';
 import { EmployeeManagementPage } from './components/employees/EmployeeManagementPage';
 import { RoleManagementPage } from './components/employees/RoleManagementPage';
 import { AppsScriptDbModal } from './components/common/AppsScriptDbModal';
+import { DiscordWebhookPage } from './components/common/DiscordWebhookPage';
 import type { SystemModuleKey, UserSection } from './types/isp';
 
 const SECTION_MODULE_MAP: Record<UserSection, SystemModuleKey> = {
@@ -45,6 +46,7 @@ const SECTION_MODULE_MAP: Record<UserSection, SystemModuleKey> = {
   'expense-category': 'expenseCategory',
   'employee-management': 'employeeManagement',
   'role-management': 'roleManagement',
+  'discord-webhooks': 'discordWebhooks',
 };
 
 const IspWorkspace: React.FC = () => {
@@ -133,6 +135,7 @@ const IspWorkspace: React.FC = () => {
                   <EmployeeManagementPage />
                 )}
                 {userSection === 'role-management' && <RoleManagementPage />}
+                {userSection === 'discord-webhooks' && <DiscordWebhookPage />}
               </>
             )}
           </main>

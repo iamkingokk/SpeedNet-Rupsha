@@ -18,6 +18,7 @@ import {
   Tags,
   Users,
   Wallet,
+  Webhook,
   Wrench,
   X,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ export const OperationsSidebar: React.FC = () => {
     logoutFromUserManagement,
     appsScriptConfig,
     setAppsScriptModalOpen,
+    discordConfig,
     mobileNavOpen,
     setMobileNavOpen,
     autoSyncState,
@@ -189,6 +191,13 @@ export const OperationsSidebar: React.FC = () => {
   ];
 
   const canSyncSheets = canAccessModule('googleSheetsSync');
+  const canManageDiscord = canAccessModule('discordWebhooks');
+  const activeDiscordCount = [
+    discordConfig.newConnection,
+    discordConfig.connectionCompleted,
+    discordConfig.expenseRequest,
+    discordConfig.expenseApproved,
+  ].filter((ch) => Boolean(ch.url) && ch.enabled).length;
 
   const handleSelectSection = (id: UserSection) => {
     setUserSection(id);
@@ -354,6 +363,52 @@ export const OperationsSidebar: React.FC = () => {
                       ? 'Auto'
                       : 'Linked'
                     : 'Connect'}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectSection('discord-webhooks')}
+            aria-current={userSection === 'discord-webhooks' ? 'page' : undefined}
+            data-testid={
+              isMobileDrawer
+                ? 'mobile-discord-webhook-btn'
+                : 'sidebar-discord-webhook-btn'
+            }
+            className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
+              userSection === 'discord-webhooks'
+                ? 'glass-btn-primary border-blue-400/40 text-white cursor-pointer'
+                : canManageDiscord
+                  ? 'bg-indigo-500/15 hover:bg-indigo-500/25 border-indigo-400/25 text-indigo-200 cursor-pointer'
+                  : 'bg-white/5 border-white/10 text-slate-400/60 hover:bg-white/10 cursor-pointer'
+            }`}
+          >
+            <span className="flex items-center gap-2 truncate">
+              <Webhook
+                className={`w-4 h-4 shrink-0 ${
+                  userSection === 'discord-webhooks'
+                    ? 'text-white'
+                    : canManageDiscord
+                      ? 'text-indigo-300'
+                      : 'text-slate-400/60'
+                }`}
+              />
+              <span className="truncate">Discord Webhook</span>
+            </span>
+            {!canManageDiscord ? (
+              <Lock className="w-3.5 h-3.5 text-slate-400/70 shrink-0" />
+            ) : (
+              <span
+                className={`text-[10px] font-mono tabular-nums shrink-0 ${
+                  userSection === 'discord-webhooks'
+                    ? 'text-blue-100'
+                    : activeDiscordCount > 0
+                      ? 'text-emerald-300'
+                      : 'text-indigo-200/80'
+                }`}
+              >
+                {activeDiscordCount > 0 ? `${activeDiscordCount}/4 Live` : '0/4'}
               </span>
             )}
           </button>

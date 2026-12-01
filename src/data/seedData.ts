@@ -235,6 +235,12 @@ export const SYSTEM_MODULES: SystemModuleMeta[] = [
     group: 'Database',
     description: 'Connect Google Apps Script Web App URL & sync every section to separate Google Sheet tabs',
   },
+  {
+    key: 'discordWebhooks',
+    label: 'Discord Webhook',
+    group: 'Database',
+    description: 'Connect 4 separate Discord Webhook URLs for instant connection & expense alerts',
+  },
 ];
 
 const crud = (
@@ -267,6 +273,7 @@ export function createEmptyRolePermissions(): RoleModulePermissions {
     employeeManagement: crud(false),
     roleManagement: crud(false),
     googleSheetsSync: crud(false),
+    discordWebhooks: crud(false),
   };
 }
 
@@ -288,6 +295,7 @@ export function createFullRolePermissions(): RoleModulePermissions {
     employeeManagement: crud(true, true, true, true),
     roleManagement: crud(true, true, true, true),
     googleSheetsSync: crud(true, true, true, true),
+    discordWebhooks: crud(true, true, true, true),
   };
 }
 
@@ -332,6 +340,18 @@ export function normalizeRolePermissions(
       );
     }
   }
+  // Backfill newly introduced Discord Webhook module for legacy saved roles
+  if (!raw.discordWebhooks) {
+    const inherited = raw.googleSheetsSync;
+    if (inherited?.view) {
+      base.discordWebhooks = crud(
+        true,
+        Boolean(inherited.add),
+        Boolean(inherited.edit),
+        Boolean(inherited.delete),
+      );
+    }
+  }
   return base;
 }
 
@@ -366,6 +386,7 @@ export const SEED_ROLES: PortalRole[] = [
       employeeManagement: crud(true, false, false, false),
       roleManagement: crud(false),
       googleSheetsSync: crud(true, true, false, false),
+      discordWebhooks: crud(true, true, true, false),
     },
   },
   {
@@ -390,6 +411,7 @@ export const SEED_ROLES: PortalRole[] = [
       employeeManagement: crud(false),
       roleManagement: crud(false),
       googleSheetsSync: crud(true, true, false, false),
+      discordWebhooks: crud(true, false, false, false),
     },
   },
   {
@@ -414,6 +436,7 @@ export const SEED_ROLES: PortalRole[] = [
       employeeManagement: crud(false),
       roleManagement: crud(false),
       googleSheetsSync: crud(false),
+      discordWebhooks: crud(false),
     },
   },
   {
@@ -438,6 +461,7 @@ export const SEED_ROLES: PortalRole[] = [
       employeeManagement: crud(false),
       roleManagement: crud(false),
       googleSheetsSync: crud(false),
+      discordWebhooks: crud(false),
     },
   },
 ];
