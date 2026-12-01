@@ -17,9 +17,12 @@ import {
   UserCheck,
   UserPlus,
   Webhook,
+  X,
+  Zap,
 } from 'lucide-react';
 import { useIspStore } from '../../context/IspStoreContext';
 import {
+  buildPreviewPayloadForChannel,
   DISCORD_CHANNEL_META,
   formatInstantDhakaTime,
   type DiscordChannelMeta,
@@ -57,6 +60,11 @@ export const DiscordWebhookPage: React.FC = () => {
   const {
     discordConfig,
     discordLogs,
+    customers,
+    distributions,
+    expenses,
+    catalog,
+    activeEmployee,
     saveDiscordChannelUrl,
     toggleDiscordChannel,
     disconnectDiscordChannel,
@@ -88,6 +96,18 @@ export const DiscordWebhookPage: React.FC = () => {
     Partial<Record<DiscordEventKey, ChannelFeedback>>
   >({});
   const [showGuide, setShowGuide] = useState(false);
+  const [previewChannel, setPreviewChannel] = useState<DiscordEventKey | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!previewChannel) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewChannel(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewChannel]);
 
   useEffect(() => {
     setDraftUrls({
@@ -200,6 +220,28 @@ export const DiscordWebhookPage: React.FC = () => {
   const getChannelTitle = (key: DiscordEventKey) =>
     DISCORD_CHANNEL_META.find((m) => m.key === key)?.title || key;
 
+  const previewPayload = useMemo(() => {
+    if (!previewChannel) return null;
+    return buildPreviewPayloadForChannel(previewChannel, {
+      customers,
+      distributions,
+      expenses,
+      catalog,
+      approverName: activeEmployee?.fullName,
+    });
+  }, [
+    previewChannel,
+    customers,
+    distributions,
+    expenses,
+    catalog,
+    activeEmployee?.fullName,
+  ]);
+
+  const previewMeta = previewChannel
+    ? DISCORD_CHANNEL_META.find((m) => m.key === previewChannel) ?? null
+    : null;
+
   return (
     <div className="space-y-5">
       {/* Header Panel */}
@@ -225,6 +267,15 @@ export const DiscordWebhookPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPreviewChannel('newConnection')}
+              data-testid="discord-open-preview-btn"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white glass-btn-primary cursor-pointer whitespace-nowrap"
+            >
+              <Eye className="w-4 h-4" aria-hidden="true" />
+              Message Preview
+            </button>
             <button
               type="button"
               onClick={() => setShowGuide((v) => !v)}
@@ -527,6 +578,16 @@ export const DiscordWebhookPage: React.FC = () => {
                     {isTesting ? 'Sending...' : 'Send Test'}
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => setPreviewChannel(meta.key)}
+                    data-testid={`discord-preview-${meta.key}`}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                    Preview
+                  </button>
+
                   {isSaved && canEdit && (
                     <button
                       type="button"
@@ -626,6 +687,327 @@ export const DiscordWebhookPage: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* Discord Message Preview Modal */}
+      {previewChannel && previewPayload && previewMeta && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="discord-preview-modal-title"
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPreviewChannel(null);
+          }}
+        >
+          <div className="glass-modal rounded-3xl w-full max-w-2xl p-5 sm:p-6 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+            {/* Modal Header */}
+            <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-slate-200/70">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
+                  Live Discord Embed Preview
+                </p>
+                <h2
+                  id="discord-preview-modal-title"
+                  className="text-lg font-bold text-slate-900 mt-0.5"
+                >
+                  How Your Discord Message Looks
+                </h2>
+                <p className="font-bengali text-xs text-slate-500 mt-0.5">
+                  নিচে প্রতিটি চ্যানেল সিলেক্ট করে দেখুন ডিসকর্ডে ঠিক কীভাবে মেসেজটি যাবে
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewChannel(null)}
+                aria-label="Close Discord message preview"
+                className="p-1.5 text-slate-400 hover:text-slate-800 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Channel Switcher Tabs */}
+            <div
+              role="tablist"
+              aria-label="Discord preview channels"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+            >
+              {(
+                [
+                  { key: 'newConnection', label: 'New Connection' },
+                  { key: 'connectionCompleted', label: 'Connection Complete' },
+                  { key: 'expenseRequest', label: 'Expense Request' },
+                  { key: 'expenseApproved', label: 'Expense Approved' },
+                ] as const
+              ).map((item) => {
+                const active = item.key === previewChannel;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    data-testid={`discord-preview-tab-${item.key}`}
+                    onClick={() => setPreviewChannel(item.key)}
+                    className={`px-3 py-2 rounded-xl text-xs font-semibold text-center cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'glass-btn-primary text-white'
+                        : 'bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Realistic Discord Channel Dark Message Canvas */}
+            <div
+              data-testid="discord-preview-canvas"
+              className="rounded-2xl bg-[#313338] text-[#dbdee1] p-4 sm:p-5 border border-slate-800"
+            >
+              <div className="flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-white/10 text-xs text-[#949ba4]">
+                <span className="font-mono font-semibold text-[#f2f3f5]">
+                  #
+                  {previewChannel === 'newConnection'
+                    ? 'new-connection'
+                    : previewChannel === 'connectionCompleted'
+                      ? 'connection-complete'
+                      : previewChannel === 'expenseRequest'
+                        ? 'expense-approval'
+                        : 'expense-approved'}
+                </span>
+                <span className="text-[11px]">Instant Webhook Delivery</span>
+              </div>
+
+              <div className="flex items-start gap-3">
+                {/* Bot Avatar */}
+                <div className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                  <Zap className="w-5 h-5" aria-hidden="true" />
+                </div>
+
+                {/* Bot Message Content */}
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-sm font-semibold text-white">
+                      {previewPayload.username}
+                    </span>
+                    <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded bg-[#5865f2] text-white leading-none">
+                      APP
+                    </span>
+                    <span className="text-[11px] text-[#949ba4] ml-0.5">
+                      Today at{' '}
+                      {new Intl.DateTimeFormat('en-US', {
+                        timeZone: 'Asia/Dhaka',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        hour12: true,
+                      }).format(new Date())}
+                    </span>
+                  </div>
+
+                  {/* Discord Embed Card */}
+                  {previewPayload.embeds.map((embed, idx) => {
+                    const accentHex = `#${embed.color.toString(16).padStart(6, '0')}`;
+
+                    // Group fields into visual rows matching Discord layout:
+                    // consecutive inline runs split into rows of 3 (or 2 when exactly 2 inline fields sit together),
+                    // and inline:false renders as its own full-width row.
+                    const fieldRows: { cols: 1 | 2 | 3; items: typeof embed.fields }[] = [];
+                    let cursor = 0;
+                    while (cursor < embed.fields.length) {
+                      const current = embed.fields[cursor];
+                      if (!current.inline) {
+                        fieldRows.push({ cols: 1, items: [current] });
+                        cursor += 1;
+                        continue;
+                      }
+                      const inlineRun: typeof embed.fields = [];
+                      while (cursor < embed.fields.length && embed.fields[cursor].inline) {
+                        inlineRun.push(embed.fields[cursor]);
+                        cursor += 1;
+                      }
+                      for (let i = 0; i < inlineRun.length; i += 3) {
+                        const slice = inlineRun.slice(i, i + 3);
+                        const cols: 1 | 2 | 3 =
+                          slice.length === 1 ? 1 : slice.length === 2 ? 2 : 3;
+                        fieldRows.push({ cols, items: slice });
+                      }
+                    }
+
+                    const getFieldStyle = (name: string, rawVal: string) => {
+                      const cleanVal = rawVal.replace(/\*\*/g, '').replace(/`/g, '');
+                      if (name === 'Profit / Loss') {
+                        if (cleanVal.includes('Profit')) {
+                          return {
+                            card: 'bg-emerald-500/12 border-emerald-500/35',
+                            label: 'text-emerald-300',
+                            value: 'text-emerald-300 font-bold',
+                          };
+                        }
+                        if (cleanVal.includes('Loss')) {
+                          return {
+                            card: 'bg-rose-500/12 border-rose-500/35',
+                            label: 'text-rose-300',
+                            value: 'text-rose-300 font-bold',
+                          };
+                        }
+                      }
+                      if (name === 'Service Charge (Receivable)' || name === 'Service Charge') {
+                        return {
+                          card: 'bg-sky-500/10 border-sky-400/25',
+                          label: 'text-sky-300',
+                          value: 'text-sky-200 font-bold',
+                        };
+                      }
+                      if (name === 'Total Product Cost') {
+                        return {
+                          card: 'bg-amber-500/10 border-amber-400/25',
+                          label: 'text-amber-300',
+                          value: 'text-amber-200 font-bold',
+                        };
+                      }
+                      if (name === 'Amount') {
+                        const isApproved = cleanVal.includes('🟢');
+                        return {
+                          card: isApproved
+                            ? 'bg-emerald-500/12 border-emerald-400/30'
+                            : 'bg-amber-500/12 border-amber-400/30',
+                          label: isApproved ? 'text-emerald-300' : 'text-amber-300',
+                          value: isApproved
+                            ? 'text-emerald-300 font-bold'
+                            : 'text-amber-200 font-bold',
+                        };
+                      }
+                      if (name === 'Status') {
+                        const isPending = cleanVal.includes('Pending');
+                        return {
+                          card: isPending
+                            ? 'bg-amber-500/10 border-amber-400/25'
+                            : 'bg-emerald-500/10 border-emerald-400/25',
+                          label: isPending ? 'text-amber-300' : 'text-emerald-300',
+                          value: isPending
+                            ? 'text-amber-200 font-semibold'
+                            : 'text-emerald-300 font-semibold',
+                        };
+                      }
+                      if (name === 'Fund From' || name === 'Category') {
+                        return {
+                          card: 'bg-violet-500/10 border-violet-400/25',
+                          label: 'text-violet-300',
+                          value: 'text-violet-100 font-semibold',
+                        };
+                      }
+                      if (name === 'Package') {
+                        return {
+                          card: 'bg-blue-500/10 border-blue-400/25',
+                          label: 'text-blue-300',
+                          value: 'text-blue-200 font-semibold',
+                        };
+                      }
+                      if (name === 'Work Order' || name === 'Request ID') {
+                        return {
+                          card: 'bg-indigo-500/10 border-indigo-400/25',
+                          label: 'text-indigo-300',
+                          value: 'text-indigo-200 font-mono font-semibold',
+                        };
+                      }
+                      return {
+                        card: 'bg-[#1e1f22]/75 border-white/[0.07]',
+                        label: 'text-[#949ba4]',
+                        value: 'text-[#f2f3f5] font-medium',
+                      };
+                    };
+
+                    const formatFieldDisplay = (rawVal: string) =>
+                      rawVal.replace(/\*\*/g, '').replace(/`/g, '');
+
+                    return (
+                      <div
+                        key={idx}
+                        style={{ borderLeftColor: accentHex }}
+                        className="rounded-lg bg-[#2b2d31] border-l-4 p-4 space-y-3 w-full"
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-white leading-snug">
+                            {embed.title}
+                          </p>
+                          {embed.description && (
+                            <p className="text-xs text-[#b5bac1] mt-1 leading-snug">
+                              {formatFieldDisplay(embed.description)}
+                            </p>
+                          )}
+                        </div>
+
+                        {fieldRows.length > 0 && (
+                          <div className="space-y-1.5">
+                            {fieldRows.map((row, rIdx) => (
+                              <div
+                                key={rIdx}
+                                className={`grid gap-1.5 ${
+                                  row.cols === 3
+                                    ? 'grid-cols-1 sm:grid-cols-3'
+                                    : row.cols === 2
+                                      ? 'grid-cols-1 sm:grid-cols-2'
+                                      : 'grid-cols-1'
+                                }`}
+                              >
+                                {row.items.map((field, fIdx) => {
+                                  const displayVal = formatFieldDisplay(field.value);
+                                  const styles = getFieldStyle(field.name, field.value);
+                                  return (
+                                    <div
+                                      key={fIdx}
+                                      data-testid="discord-preview-field"
+                                      className={`rounded-lg border px-2.5 py-1.5 min-w-0 ${styles.card}`}
+                                    >
+                                      <p
+                                        className={`text-[10px] font-bold uppercase tracking-wider leading-none whitespace-nowrap truncate ${styles.label}`}
+                                        title={field.name}
+                                      >
+                                        {field.name}
+                                      </p>
+                                      <p
+                                        className={`text-xs mt-1 leading-tight whitespace-nowrap truncate ${styles.value}`}
+                                        title={displayVal}
+                                      >
+                                        {displayVal}
+                                      </p>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Embed Footer */}
+                        <div className="pt-2 border-t border-white/10 text-[11px] text-[#949ba4]">
+                          {embed.footer.text} • {formatInstantDhakaTime()}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+              <p className="text-[11px] text-slate-500 leading-relaxed">
+                Preview shows the exact layout Discord receives using live workspace data.
+              </p>
+              <button
+                type="button"
+                onClick={() => setPreviewChannel(null)}
+                className="px-4 py-2 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer shrink-0 whitespace-nowrap"
+              >
+                Close Preview
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

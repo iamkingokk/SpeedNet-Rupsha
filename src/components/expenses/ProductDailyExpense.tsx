@@ -27,6 +27,7 @@ import {
   calculateLiveFundBalances,
   filterExpensesByPeriod,
   formatBdt,
+  formatExpenseFundingLabel,
   formatFundingSourceLabel,
 } from '../../utils/calculations';
 import { formatDisplayDate } from '../../utils/dateFormat';
@@ -292,7 +293,7 @@ export const ProductDailyExpense: React.FC = () => {
         e.category,
         e.fundedByName || e.submittedBy || '',
         e.description,
-        formatFundingSourceLabel(e.fundingSource, e.fundedByName),
+        formatExpenseFundingLabel(e),
         e.paymentMethod,
         e.reference || '',
         e.amount,
@@ -957,15 +958,14 @@ export const ProductDailyExpense: React.FC = () => {
                         <p className="text-slate-500 mt-0.5">
                           <span
                             className={
-                              e.fundingSource === 'Employee Pocket'
-                                ? 'font-semibold text-violet-700'
-                                : undefined
+                              e.fundingSplits && e.fundingSplits.length > 1
+                                ? 'font-semibold text-indigo-700'
+                                : e.fundingSource === 'Employee Pocket'
+                                  ? 'font-semibold text-violet-700'
+                                  : undefined
                             }
                           >
-                            {formatFundingSourceLabel(
-                              e.fundingSource,
-                              e.fundedByName,
-                            )}
+                            {formatExpenseFundingLabel(e)}
                           </span>{' '}
                           · {e.paymentMethod}
                           {e.submittedBy ? ` · ${e.submittedBy}` : ''}

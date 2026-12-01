@@ -7,11 +7,13 @@ import {
   Landmark,
   Lock,
   Package,
+  Plus,
   Receipt,
   RotateCcw,
   Search,
   ShieldCheck,
   Sparkles,
+  Split,
   Trash2,
   Wallet,
   XCircle,
@@ -22,13 +24,23 @@ import type {
   ExpenseStatus,
   ExpenseType,
   FundingSource,
+  FundingSplit,
 } from '../../types/isp';
 import {
   calculateLiveFundBalances,
   formatBdt,
+  formatExpenseFundingLabel,
   formatFundingSourceLabel,
 } from '../../utils/calculations';
 import { formatDisplayDate } from '../../utils/dateFormat';
+
+interface SplitDraftRow {
+  id: string;
+  source: FundingSource;
+  amount: string;
+  paymentMethod: ExpenseEntry['paymentMethod'];
+  employeeId: string;
+}
 
 export const ExpenseApprovalPage: React.FC = () => {
   const {
@@ -58,6 +70,10 @@ export const ExpenseApprovalPage: React.FC = () => {
   >({});
   const [rowMethodChoices, setRowMethodChoices] = useState<
     Record<string, ExpenseEntry['paymentMethod']>
+  >({});
+  const [splitModeByRow, setSplitModeByRow] = useState<Record<string, boolean>>({});
+  const [splitRowsByExpense, setSplitRowsByExpense] = useState<
+    Record<string, SplitDraftRow[]>
   >({});
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -207,13 +223,216 @@ export const ExpenseApprovalPage: React.FC = () => {
     return rowMethodChoices[entry.id] ?? entry.paymentMethod;
   };
 
+  const buildInitialSplitRows = (entry: ExpenseEntry): SplitDraftRow[] => {
+    const defaultEmpId = getPayerEmployeeForRow(entry)?.id || employees[0]?.id || '';
+    const defaultMethod = getMethodForRow(entry);
+    const firstSource: FundingSource =
+      availableDropdownSources[0] ?? 'Service Charge Pool';
+    const secondSource: FundingSource =
+      availableDropdownSources[1] ??
+      (firstSource === 'Office Fund' ? 'Employee Pocket' : 'Office Fund');
+
+    const firstBal = getBalanceForSource(firstSource);
+    let firstAmount: number;
+    if (firstBal !== null && firstBal > 0 && firstBal < entry.amount) {
+      firstAmount = Math.round(firstBal * 100) / 100;
+    } else {
+      firstAmount = Math.floor(entry.amount / 2);
+    }
+    const secondAmount = Math.max(
+      0,
+      Math.round((entry.amount - firstAmount) * 100) / 100,
+    );
+
+    return [
+      {
+        id: `sp-${entry.id}-1`,
+        source: firstSource,
+        amount: firstAmount > 0 ? String(firstAmount) : '',
+        paymentMethod: defaultMethod,
+        employeeId: defaultEmpId,
+      },
+      {
+        id: `sp-${entry.id}-2`,
+        source: secondSource,
+        amount: secondAmount > 0 ? String(secondAmount) : '',
+        paymentMethod: defaultMethod,
+        employeeId: defaultEmpId,
+      },
+    ];
+  };
+
+  const getSplitRowsForEntry = (entry: ExpenseEntry): SplitDraftRow[] => {
+    return splitRowsByExpense[entry.id] ?? buildInitialSplitRows(entry);
+  };
+
+  const toggleSplitMode = (entry: ExpenseEntry, enable: boolean) => {
+    setSplitModeByRow((prev) => ({ ...prev, [entry.id]: enable }));
+    if (enable && !splitRowsByExpense[entry.id]) {
+      setSplitRowsByExpense((prev) => ({
+        ...prev,
+        [entry.id]: buildInitialSplitRows(entry),
+      }));
+    }
+  };
+
+  const updateSplitRow = (
+    entry: ExpenseEntry,
+    rowId: string,
+    patch: Partial<SplitDraftRow>,
+  ) => {
+    setSplitRowsByExpense((prev) => {
+      const current = prev[entry.id] ?? buildInitialSplitRows(entry);
+      return {
+        ...prev,
+        [entry.id]: current.map((r) => (r.id === rowId ? { ...r, ...patch } : r)),
+      };
+    });
+  };
+
+  const addSplitRow = (entry: ExpenseEntry) => {
+    setSplitRowsByExpense((prev) => {
+      const current = prev[entry.id] ?? buildInitialSplitRows(entry);
+      if (current.length >= 4) return prev;
+      const used = new Set(current.map((r) => r.source));
+      const nextSource =
+        availableDropdownSources.find((src) => !used.has(src)) ??
+        availableDropdownSources[0] ??
+        'Employee Pocket';
+      const allocated = current.reduce(
+        (sum, r) => sum + (Number(r.amount) > 0 ? Number(r.amount) : 0),
+        0,
+      );
+      const remaining = Math.max(
+        0,
+        Math.round((entry.amount - allocated) * 100) / 100,
+      );
+      const defaultEmpId =
+        getPayerEmployeeForRow(entry)?.id || employees[0]?.id || '';
+      return {
+        ...prev,
+        [entry.id]: [
+          ...current,
+          {
+            id: `sp-${entry.id}-${Date.now()}`,
+            source: nextSource,
+            amount: remaining > 0 ? String(remaining) : '',
+            paymentMethod: getMethodForRow(entry),
+            employeeId: defaultEmpId,
+          },
+        ],
+      };
+    });
+  };
+
+  const removeSplitRow = (entry: ExpenseEntry, rowId: string) => {
+    setSplitRowsByExpense((prev) => {
+      const current = prev[entry.id] ?? buildInitialSplitRows(entry);
+      if (current.length <= 2) return prev;
+      return {
+        ...prev,
+        [entry.id]: current.filter((r) => r.id !== rowId),
+      };
+    });
+  };
+
   const handleApproveAndDistribute = (entry: ExpenseEntry) => {
+    const isSplitMode = Boolean(splitModeByRow[entry.id]);
+
+    if (isSplitMode) {
+      const draftRows = getSplitRowsForEntry(entry);
+      const parsedSplits: FundingSplit[] = [];
+      const fundTotals = new Map<FundingSource, number>();
+
+      for (const row of draftRows) {
+        const amt = Math.round(Number(row.amount) * 100) / 100;
+        if (!Number.isFinite(amt) || amt <= 0) {
+          setFeedback(
+            'Every split row must have a valid amount greater than ৳ 0.',
+          );
+          return;
+        }
+        const emp =
+          row.source === 'Employee Pocket'
+            ? employees.find((e) => e.id === row.employeeId) ??
+              activeEmployees[0] ??
+              employees[0]
+            : undefined;
+        if (row.source === 'Employee Pocket' && !emp) {
+          setFeedback('Select an employee for the Employee Pocket split row.');
+          return;
+        }
+
+        fundTotals.set(row.source, (fundTotals.get(row.source) ?? 0) + amt);
+        parsedSplits.push({
+          source: row.source,
+          amount: amt,
+          paymentMethod: row.paymentMethod,
+          fundedByEmployeeId: emp?.id,
+          fundedByName: emp?.fullName,
+        });
+      }
+
+      if (parsedSplits.length < 2) {
+        setFeedback('Split Payment requires at least 2 funding rows.');
+        return;
+      }
+
+      const allocatedTotal =
+        Math.round(
+          parsedSplits.reduce((sum, sp) => sum + sp.amount, 0) * 100,
+        ) / 100;
+      const diff = Math.round((entry.amount - allocatedTotal) * 100) / 100;
+      if (Math.abs(diff) > 0.01) {
+        setFeedback(
+          diff > 0
+            ? `Split total (${formatBdt(allocatedTotal)}) is short by ${formatBdt(diff)}. Adjust split amounts to match ${formatBdt(entry.amount)}.`
+            : `Split total (${formatBdt(allocatedTotal)}) exceeds voucher amount by ${formatBdt(Math.abs(diff))}. Match ${formatBdt(entry.amount)} exactly.`,
+        );
+        return;
+      }
+
+      for (const [src, requiredAmt] of fundTotals.entries()) {
+        const bal = getBalanceForSource(src);
+        if (bal !== null && (bal <= 0 || requiredAmt > bal)) {
+          setFeedback(
+            `Insufficient ${formatFundingSourceLabel(src)} balance (${formatBdt(Math.max(0, bal))} available, split requests ${formatBdt(requiredAmt)}).`,
+          );
+          return;
+        }
+      }
+
+      const primary = parsedSplits[0];
+      distributePendingExpense(
+        entry.id,
+        primary.source,
+        primary.paymentMethod,
+        primary.fundedByEmployeeId,
+        primary.fundedByName,
+        parsedSplits,
+      );
+      setSplitModeByRow((prev) => {
+        const next = { ...prev };
+        delete next[entry.id];
+        return next;
+      });
+      setSplitRowsByExpense((prev) => {
+        const next = { ...prev };
+        delete next[entry.id];
+        return next;
+      });
+      setFeedback(
+        `Approved ${entry.requestId || entry.category} (${formatBdt(entry.amount)}) via ${formatExpenseFundingLabel({ fundingSource: primary.source, fundingSplits: parsedSplits })}. Deducted from each fund automatically.`,
+      );
+      return;
+    }
+
     const chosenSource = getFundingForRow(entry);
     const chosenMethod = getMethodForRow(entry);
     const sourceBal = getBalanceForSource(chosenSource);
     if (sourceBal !== null && (sourceBal <= 0 || entry.amount > sourceBal)) {
       setFeedback(
-        `Insufficient ${formatFundingSourceLabel(chosenSource)} balance (${formatBdt(Math.max(0, sourceBal))} available, voucher needs ${formatBdt(entry.amount)}). Add funds in Banking → Fund or select another funded source.`,
+        `Insufficient ${formatFundingSourceLabel(chosenSource)} balance (${formatBdt(Math.max(0, sourceBal))} available, voucher needs ${formatBdt(entry.amount)}). Use Split Payment to combine multiple funds or add funds in Banking → Fund.`,
       );
       return;
     }
@@ -693,151 +912,503 @@ export const ExpenseApprovalPage: React.FC = () => {
                             Not approved for disbursement
                           </span>
                         ) : (
-                          <span className="text-emerald-300">
-                            {formatFundingSourceLabel(
-                              entry.fundingSource,
-                              entry.fundedByName,
-                            )}{' '}
-                            · {entry.paymentMethod}
+                          <span
+                            className={
+                              entry.fundingSplits && entry.fundingSplits.length > 1
+                                ? 'text-sky-300'
+                                : 'text-emerald-300'
+                            }
+                            title={formatExpenseFundingLabel(entry)}
+                          >
+                            {entry.fundingSplits && entry.fundingSplits.length > 1
+                              ? `Split (${entry.fundingSplits.length} Funds)`
+                              : `${formatFundingSourceLabel(entry.fundingSource, entry.fundedByName)} · ${entry.paymentMethod}`}
                           </span>
                         )}
                       </p>
                     </div>
                   </div>
 
-                  {/* Row 3: Clean Action Dock */}
+                  {/* Row 3: Clean Action Dock (Single Fund or Multi-Fund Split Payment) */}
                   {isPending ? (
-                    <div className="flex flex-wrap items-end justify-between gap-3 pt-3.5 border-t border-white/10">
-                      <div className="flex flex-wrap items-end gap-2.5 flex-1 w-full sm:w-auto sm:min-w-[260px]">
-                        <div className="flex-1 w-full sm:w-auto sm:min-w-[200px] sm:max-w-xs">
-                          <label
-                            htmlFor={`fund-src-${entry.id}`}
-                            className="block text-[11px] font-medium text-slate-400 mb-1"
-                          >
-                            Fund Source
-                          </label>
-                          <select
-                            id={`fund-src-${entry.id}`}
-                            aria-label={`Funding source for ${entry.description}`}
-                            value={selectedFunding}
-                            onChange={(e) =>
-                              setRowFundingChoices((prev) => ({
-                                ...prev,
-                                [entry.id]: e.target.value as FundingSource,
-                              }))
-                            }
-                            className="w-full px-3 py-2 text-xs font-semibold rounded-xl approval-vault-input cursor-pointer"
-                          >
-                            {remainingScBalance > 0 && (
-                              <option value="Service Charge Pool">
-                                Service Charge Pool (
-                                {formatBdt(remainingScBalance)})
-                              </option>
-                            )}
-                            {remainingOfficeBalance > 0 && (
-                              <option value="Office Fund">
-                                Office Fund ({formatBdt(remainingOfficeBalance)})
-                              </option>
-                            )}
-                            {remainingLoanBalance > 0 && (
-                              <option value="Loan Fund">
-                                Loan Fund ({formatBdt(remainingLoanBalance)})
-                              </option>
-                            )}
-                            <option value="Employee Pocket">
-                              Employee Pocket (Due · টাকা পাবে)
-                            </option>
-                          </select>
-                        </div>
+                    (() => {
+                      const isSplitMode = Boolean(splitModeByRow[entry.id]);
+                      const splitRows = isSplitMode
+                        ? getSplitRowsForEntry(entry)
+                        : [];
+                      const splitAllocated = isSplitMode
+                        ? Math.round(
+                            splitRows.reduce(
+                              (sum, r) =>
+                                sum + (Number(r.amount) > 0 ? Number(r.amount) : 0),
+                              0,
+                            ) * 100,
+                          ) / 100
+                        : 0;
+                      const splitRemaining = isSplitMode
+                        ? Math.round((entry.amount - splitAllocated) * 100) / 100
+                        : 0;
+                      const isSplitExact = Math.abs(splitRemaining) <= 0.01;
 
-                        {selectedFunding === 'Employee Pocket' && (
-                          <div className="flex-1 w-full sm:w-auto sm:min-w-[190px] sm:max-w-xs">
-                            <label
-                              htmlFor={`payer-emp-${entry.id}`}
-                              className="block text-[11px] font-medium text-violet-300 mb-1"
+                      // Check if any combined fund exceeds live balance
+                      const splitFundOverages: string[] = [];
+                      if (isSplitMode) {
+                        const grouped = new Map<FundingSource, number>();
+                        for (const r of splitRows) {
+                          const amt = Number(r.amount) > 0 ? Number(r.amount) : 0;
+                          grouped.set(r.source, (grouped.get(r.source) ?? 0) + amt);
+                        }
+                        for (const [src, reqAmt] of grouped.entries()) {
+                          const bal = getBalanceForSource(src);
+                          if (bal !== null && reqAmt > bal) {
+                            splitFundOverages.push(
+                              `${formatFundingSourceLabel(src)} has only ${formatBdt(Math.max(0, bal))}`,
+                            );
+                          }
+                        }
+                      }
+
+                      return (
+                        <div className="space-y-3 pt-3.5 border-t border-white/10">
+                          {/* Mode Switcher Bar */}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div
+                              role="group"
+                              aria-label={`Disbursement mode for ${entry.requestId || entry.description}`}
+                              className="inline-flex items-center gap-1 p-0.5 bg-slate-950/65 border border-white/12 rounded-xl"
                             >
-                              Paid By Employee (Due)
-                            </label>
-                            <select
-                              id={`payer-emp-${entry.id}`}
-                              aria-label={`Employee who paid from pocket for ${entry.description}`}
-                              value={getPayerEmployeeForRow(entry)?.id || ''}
-                              onChange={(e) =>
-                                setRowPayerEmployeeChoices((prev) => ({
-                                  ...prev,
-                                  [entry.id]: e.target.value,
-                                }))
-                              }
-                              className="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-violet-950/80 text-violet-100 border border-violet-400/50 cursor-pointer"
-                            >
-                              {employees.map((emp) => (
-                                <option
-                                  key={emp.id}
-                                  value={emp.id}
-                                  className="bg-slate-900 text-white"
-                                >
-                                  {emp.fullName} (Due)
-                                </option>
-                              ))}
-                            </select>
+                              <button
+                                type="button"
+                                data-testid={`single-mode-btn-${entry.id}`}
+                                onClick={() => toggleSplitMode(entry, false)}
+                                className={`px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                                  !isSplitMode
+                                    ? 'bg-sky-500 text-slate-950'
+                                    : 'text-slate-300 hover:text-white'
+                                }`}
+                              >
+                                Single Fund
+                              </button>
+                              <button
+                                type="button"
+                                data-testid={`split-mode-btn-${entry.id}`}
+                                onClick={() => toggleSplitMode(entry, true)}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                                  isSplitMode
+                                    ? 'bg-indigo-400 text-slate-950'
+                                    : 'text-slate-300 hover:text-white'
+                                }`}
+                              >
+                                <Split className="w-3 h-3" aria-hidden="true" />
+                                Split Payment
+                              </button>
+                            </div>
+
+                            {isSplitMode && (
+                              <span className="font-bengali text-[11px] text-sky-200/90">
+                                একাধিক ফান্ড থেকে ভাগ করে পেমেন্ট দিন (মোট {formatBdt(entry.amount)})
+                              </span>
+                            )}
                           </div>
-                        )}
 
-                        <div className="w-36 shrink-0">
-                          <label
-                            htmlFor={`pay-method-${entry.id}`}
-                            className="block text-[11px] font-medium text-slate-400 mb-1"
-                          >
-                            Payment Method
-                          </label>
-                          <select
-                            id={`pay-method-${entry.id}`}
-                            aria-label={`Payment method for ${entry.description}`}
-                            value={selectedMethod}
-                            onChange={(e) =>
-                              setRowMethodChoices((prev) => ({
-                                ...prev,
-                                [entry.id]: e.target
-                                  .value as ExpenseEntry['paymentMethod'],
-                              }))
-                            }
-                            className="w-full px-3 py-2 text-xs font-medium rounded-xl approval-vault-input cursor-pointer"
-                          >
-                            <option value="Cash">Cash</option>
-                            <option value="bKash">bKash</option>
-                            <option value="Nagad">Nagad</option>
-                            <option value="Bank Transfer">Bank Transfer</option>
-                          </select>
+                          {isSplitMode ? (
+                            <div
+                              data-testid={`split-panel-${entry.id}`}
+                              className="rounded-2xl bg-slate-950/55 border border-indigo-400/30 p-3.5 space-y-2.5"
+                            >
+                              <div className="space-y-2">
+                                {splitRows.map((spRow, idx) => (
+                                  <div
+                                    key={spRow.id}
+                                    data-testid={`split-row-${entry.id}-${idx}`}
+                                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end bg-white/[0.03] border border-white/10 rounded-xl p-2.5"
+                                  >
+                                    <div className="sm:col-span-5">
+                                      <label
+                                        htmlFor={`split-src-${spRow.id}`}
+                                        className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
+                                      >
+                                        Fund #{idx + 1}
+                                      </label>
+                                      <select
+                                        id={`split-src-${spRow.id}`}
+                                        aria-label={`Split fund ${idx + 1} source`}
+                                        value={spRow.source}
+                                        onChange={(e) =>
+                                          updateSplitRow(entry, spRow.id, {
+                                            source: e.target.value as FundingSource,
+                                          })
+                                        }
+                                        className="w-full px-2.5 py-2 text-xs font-semibold rounded-lg approval-vault-input cursor-pointer"
+                                      >
+                                        {remainingScBalance > 0 && (
+                                          <option value="Service Charge Pool">
+                                            Service Charge Pool (
+                                            {formatBdt(remainingScBalance)})
+                                          </option>
+                                        )}
+                                        {remainingOfficeBalance > 0 && (
+                                          <option value="Office Fund">
+                                            Office Fund (
+                                            {formatBdt(remainingOfficeBalance)})
+                                          </option>
+                                        )}
+                                        {remainingLoanBalance > 0 && (
+                                          <option value="Loan Fund">
+                                            Loan Fund (
+                                            {formatBdt(remainingLoanBalance)})
+                                          </option>
+                                        )}
+                                        <option value="Employee Pocket">
+                                          Employee Pocket (Due · টাকা পাবে)
+                                        </option>
+                                      </select>
+                                    </div>
+
+                                    <div className="sm:col-span-3">
+                                      <label
+                                        htmlFor={`split-amt-${spRow.id}`}
+                                        className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
+                                      >
+                                        Amount (৳)
+                                      </label>
+                                      <input
+                                        id={`split-amt-${spRow.id}`}
+                                        data-testid={`split-amount-input-${entry.id}-${idx}`}
+                                        type="number"
+                                        min="1"
+                                        step="any"
+                                        value={spRow.amount}
+                                        onChange={(e) =>
+                                          updateSplitRow(entry, spRow.id, {
+                                            amount: e.target.value,
+                                          })
+                                        }
+                                        placeholder="0"
+                                        className="w-full px-2.5 py-2 text-xs font-mono font-bold rounded-lg approval-vault-input tabular-nums"
+                                      />
+                                    </div>
+
+                                    <div
+                                      className={
+                                        splitRows.length > 2
+                                          ? 'sm:col-span-3'
+                                          : 'sm:col-span-4'
+                                      }
+                                    >
+                                      <label
+                                        htmlFor={`split-method-${spRow.id}`}
+                                        className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
+                                      >
+                                        Method
+                                      </label>
+                                      <select
+                                        id={`split-method-${spRow.id}`}
+                                        aria-label={`Split fund ${idx + 1} payment method`}
+                                        value={spRow.paymentMethod}
+                                        onChange={(e) =>
+                                          updateSplitRow(entry, spRow.id, {
+                                            paymentMethod: e.target
+                                              .value as ExpenseEntry['paymentMethod'],
+                                          })
+                                        }
+                                        className="w-full px-2.5 py-2 text-xs font-medium rounded-lg approval-vault-input cursor-pointer"
+                                      >
+                                        <option value="Cash">Cash</option>
+                                        <option value="bKash">bKash</option>
+                                        <option value="Nagad">Nagad</option>
+                                        <option value="Bank Transfer">
+                                          Bank Transfer
+                                        </option>
+                                      </select>
+                                    </div>
+
+                                    {splitRows.length > 2 && (
+                                      <div className="sm:col-span-1 flex justify-end">
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            removeSplitRow(entry, spRow.id)
+                                          }
+                                          aria-label={`Remove split row ${idx + 1}`}
+                                          className="p-2 text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 rounded-lg cursor-pointer"
+                                        >
+                                          <Trash2
+                                            className="w-3.5 h-3.5"
+                                            aria-hidden="true"
+                                          />
+                                        </button>
+                                      </div>
+                                    )}
+
+                                    {spRow.source === 'Employee Pocket' && (
+                                      <div className="sm:col-span-12 pt-1">
+                                        <label
+                                          htmlFor={`split-emp-${spRow.id}`}
+                                          className="block text-[10px] font-semibold uppercase tracking-wider text-violet-300 mb-1"
+                                        >
+                                          Paid By Employee (Due · টাকা পাবে)
+                                        </label>
+                                        <select
+                                          id={`split-emp-${spRow.id}`}
+                                          value={spRow.employeeId}
+                                          onChange={(e) =>
+                                            updateSplitRow(entry, spRow.id, {
+                                              employeeId: e.target.value,
+                                            })
+                                          }
+                                          className="w-full sm:max-w-xs px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-violet-950/80 text-violet-100 border border-violet-400/50 cursor-pointer"
+                                        >
+                                          {employees.map((emp) => (
+                                            <option
+                                              key={emp.id}
+                                              value={emp.id}
+                                              className="bg-slate-900 text-white"
+                                            >
+                                              {emp.fullName} (Due)
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </div>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+
+                              {/* Split Footer Controls & Live Balance Reconciliation */}
+                              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 text-xs">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {splitRows.length < 4 && (
+                                    <button
+                                      type="button"
+                                      data-testid={`add-split-row-${entry.id}`}
+                                      onClick={() => addSplitRow(entry)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-sky-200 bg-white/8 hover:bg-white/15 border border-white/15 rounded-lg cursor-pointer"
+                                    >
+                                      <Plus
+                                        className="w-3.5 h-3.5"
+                                        aria-hidden="true"
+                                      />
+                                      Add Fund Row
+                                    </button>
+                                  )}
+
+                                  {!isSplitExact && splitRemaining > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const last = splitRows[splitRows.length - 1];
+                                        if (!last) return;
+                                        const cur = Number(last.amount) > 0 ? Number(last.amount) : 0;
+                                        updateSplitRow(entry, last.id, {
+                                          amount: String(
+                                            Math.round((cur + splitRemaining) * 100) / 100,
+                                          ),
+                                        });
+                                      }}
+                                      className="px-2.5 py-1.5 text-[11px] font-semibold text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 rounded-lg cursor-pointer"
+                                    >
+                                      Auto-fill +{formatBdt(splitRemaining)}
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums">
+                                  <span className="text-slate-300">
+                                    Allocated:{' '}
+                                    <strong className="text-white">
+                                      {formatBdt(splitAllocated)}
+                                    </strong>{' '}
+                                    / {formatBdt(entry.amount)}
+                                  </span>
+                                  {isSplitExact ? (
+                                    <span className="font-sans font-semibold text-emerald-300">
+                                      Exact Match ✓
+                                    </span>
+                                  ) : splitRemaining > 0 ? (
+                                    <span className="font-sans font-semibold text-amber-300">
+                                      Remaining: {formatBdt(splitRemaining)}
+                                    </span>
+                                  ) : (
+                                    <span className="font-sans font-semibold text-rose-300">
+                                      Over by {formatBdt(Math.abs(splitRemaining))}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {splitFundOverages.length > 0 && (
+                                <p className="text-[11px] font-medium text-rose-300">
+                                  Insufficient fund balance:{' '}
+                                  {splitFundOverages.join(' · ')}
+                                </p>
+                              )}
+
+                              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/10">
+                                <button
+                                  type="button"
+                                  data-testid={`approve-split-btn-${entry.id}`}
+                                  onClick={() => handleApproveAndDistribute(entry)}
+                                  disabled={!isSplitExact || splitFundOverages.length > 0}
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed rounded-xl shadow-md shadow-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <CheckCircle2
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  Approve Split &amp; Distribute
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleReject(entry)}
+                                  aria-label={`Reject ${entry.description}`}
+                                  className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-500/25 border border-rose-400/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <XCircle
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-end justify-between gap-3">
+                              <div className="flex flex-wrap items-end gap-2.5 flex-1 w-full sm:w-auto sm:min-w-[260px]">
+                                <div className="flex-1 w-full sm:w-auto sm:min-w-[200px] sm:max-w-xs">
+                                  <label
+                                    htmlFor={`fund-src-${entry.id}`}
+                                    className="block text-[11px] font-medium text-slate-400 mb-1"
+                                  >
+                                    Fund Source
+                                  </label>
+                                  <select
+                                    id={`fund-src-${entry.id}`}
+                                    aria-label={`Funding source for ${entry.description}`}
+                                    value={selectedFunding}
+                                    onChange={(e) =>
+                                      setRowFundingChoices((prev) => ({
+                                        ...prev,
+                                        [entry.id]: e.target.value as FundingSource,
+                                      }))
+                                    }
+                                    className="w-full px-3 py-2 text-xs font-semibold rounded-xl approval-vault-input cursor-pointer"
+                                  >
+                                    {remainingScBalance > 0 && (
+                                      <option value="Service Charge Pool">
+                                        Service Charge Pool (
+                                        {formatBdt(remainingScBalance)})
+                                      </option>
+                                    )}
+                                    {remainingOfficeBalance > 0 && (
+                                      <option value="Office Fund">
+                                        Office Fund ({formatBdt(remainingOfficeBalance)})
+                                      </option>
+                                    )}
+                                    {remainingLoanBalance > 0 && (
+                                      <option value="Loan Fund">
+                                        Loan Fund ({formatBdt(remainingLoanBalance)})
+                                      </option>
+                                    )}
+                                    <option value="Employee Pocket">
+                                      Employee Pocket (Due · টাকা পাবে)
+                                    </option>
+                                  </select>
+                                </div>
+
+                                {selectedFunding === 'Employee Pocket' && (
+                                  <div className="flex-1 w-full sm:w-auto sm:min-w-[190px] sm:max-w-xs">
+                                    <label
+                                      htmlFor={`payer-emp-${entry.id}`}
+                                      className="block text-[11px] font-medium text-violet-300 mb-1"
+                                    >
+                                      Paid By Employee (Due)
+                                    </label>
+                                    <select
+                                      id={`payer-emp-${entry.id}`}
+                                      aria-label={`Employee who paid from pocket for ${entry.description}`}
+                                      value={getPayerEmployeeForRow(entry)?.id || ''}
+                                      onChange={(e) =>
+                                        setRowPayerEmployeeChoices((prev) => ({
+                                          ...prev,
+                                          [entry.id]: e.target.value,
+                                        }))
+                                      }
+                                      className="w-full px-3 py-2 text-xs font-semibold rounded-xl bg-violet-950/80 text-violet-100 border border-violet-400/50 cursor-pointer"
+                                    >
+                                      {employees.map((emp) => (
+                                        <option
+                                          key={emp.id}
+                                          value={emp.id}
+                                          className="bg-slate-900 text-white"
+                                        >
+                                          {emp.fullName} (Due)
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                )}
+
+                                <div className="w-36 shrink-0">
+                                  <label
+                                    htmlFor={`pay-method-${entry.id}`}
+                                    className="block text-[11px] font-medium text-slate-400 mb-1"
+                                  >
+                                    Payment Method
+                                  </label>
+                                  <select
+                                    id={`pay-method-${entry.id}`}
+                                    aria-label={`Payment method for ${entry.description}`}
+                                    value={selectedMethod}
+                                    onChange={(e) =>
+                                      setRowMethodChoices((prev) => ({
+                                        ...prev,
+                                        [entry.id]: e.target
+                                          .value as ExpenseEntry['paymentMethod'],
+                                      }))
+                                    }
+                                    className="w-full px-3 py-2 text-xs font-medium rounded-xl approval-vault-input cursor-pointer"
+                                  >
+                                    <option value="Cash">Cash</option>
+                                    <option value="bKash">bKash</option>
+                                    <option value="Nagad">Nagad</option>
+                                    <option value="Bank Transfer">Bank Transfer</option>
+                                  </select>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => handleApproveAndDistribute(entry)}
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl shadow-md shadow-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <CheckCircle2
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  Approve &amp; Distribute
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleReject(entry)}
+                                  aria-label={`Reject ${entry.description}`}
+                                  className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-500/25 border border-rose-400/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                                >
+                                  <XCircle
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleApproveAndDistribute(entry)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl shadow-md shadow-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          <CheckCircle2
-                            className="w-3.5 h-3.5"
-                            aria-hidden="true"
-                          />
-                          Approve &amp; Distribute
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleReject(entry)}
-                          aria-label={`Reject ${entry.description}`}
-                          className="inline-flex items-center gap-1 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-500/25 border border-rose-400/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          <XCircle
-                            className="w-3.5 h-3.5"
-                            aria-hidden="true"
-                          />
-                          Reject
-                        </button>
-                      </div>
-                    </div>
+                      );
+                    })()
                   ) : isRejected ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
                       <span className="text-xs text-slate-400">
@@ -870,15 +1441,44 @@ export const ExpenseApprovalPage: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10 text-xs">
-                      <span className="text-slate-400 tabular-nums">
-                        {entry.distributedAt
-                          ? `Disbursed on ${formatDisplayDate(entry.distributedAt)}`
-                          : 'Synced with Expense Report & Audit Ledger'}
-                      </span>
-                      <span className="font-semibold text-emerald-300">
-                        Approved &amp; Distributed
-                      </span>
+                    <div className="space-y-2.5 pt-3 border-t border-white/10 text-xs">
+                      {entry.fundingSplits && entry.fundingSplits.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] font-semibold text-slate-400">
+                            Split Breakdown:
+                          </span>
+                          {entry.fundingSplits.map((sp, spIdx) => (
+                            <span
+                              key={spIdx}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/65 border border-sky-400/25 text-[11px] text-sky-200 font-medium tabular-nums"
+                            >
+                              <span className="font-semibold text-white">
+                                {sp.source === 'Employee Pocket'
+                                  ? sp.fundedByName
+                                    ? `Pocket (${sp.fundedByName})`
+                                    : 'Employee Pocket'
+                                  : formatFundingSourceLabel(sp.source)}
+                              </span>
+                              <span className="font-mono font-bold text-emerald-300">
+                                {formatBdt(sp.amount)}
+                              </span>
+                              <span className="text-slate-400">
+                                ({sp.paymentMethod || entry.paymentMethod})
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-slate-400 tabular-nums">
+                          {entry.distributedAt
+                            ? `Disbursed on ${formatDisplayDate(entry.distributedAt)}`
+                            : 'Synced with Expense Report & Audit Ledger'}
+                        </span>
+                        <span className="font-semibold text-emerald-300">
+                          Approved &amp; Distributed
+                        </span>
+                      </div>
                     </div>
                   )}
                 </article>

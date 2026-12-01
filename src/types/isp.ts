@@ -221,6 +221,15 @@ export type FundingSource =
   | 'Loan Fund';
 export type ExpenseStatus = 'Pending' | 'Distributed' | 'Rejected';
 
+export interface FundingSplit {
+  source: FundingSource;
+  amount: number;
+  paymentMethod?: 'Cash' | 'bKash' | 'Nagad' | 'Bank Transfer';
+  fundedByEmployeeId?: string;
+  fundedByName?: string;
+  linkedLoanId?: string;
+}
+
 export interface ExpenseEntry {
   id: string;
   requestId?: string;
@@ -231,6 +240,7 @@ export interface ExpenseEntry {
   amount: number;
   status: ExpenseStatus;
   fundingSource: FundingSource | null;
+  fundingSplits?: FundingSplit[]; // Set when disbursed across multiple funds
   fundedByEmployeeId?: string; // Set when fundingSource === 'Employee Pocket'
   fundedByName?: string; // Person name who paid from pocket
   linkedLoanId?: string; // Linked Employee Pocket Due entry in Business Loans

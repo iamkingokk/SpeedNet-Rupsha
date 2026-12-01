@@ -5,6 +5,8 @@ import type {
   ExpenseEntry,
   ExpensePeriod,
   FundDeposit,
+  FundingSource,
+  FundingSplit,
   MaterialCatalog,
   PreAssignedMaterials,
   ProductDistribution,
@@ -279,9 +281,12 @@ export function calculateExpenseSummary(expenses: ExpenseEntry[]) {
   const dailyTotal = distributed
     .filter((e) => e.type === 'Daily')
     .reduce((s, e) => s + e.amount, 0);
-  const serviceChargeFunded = distributed
-    .filter((e) => e.fundingSource === 'Service Charge Pool')
-    .reduce((s, e) => s + e.amount, 0);
+  const serviceChargeFunded = distributed.reduce((sum, e) => {
+    const scPart = getExpenseFundingSplits(e)
+      .filter((sp) => sp.source === 'Service Charge Pool')
+      .reduce((partSum, sp) => partSum + sp.amount, 0);
+    return sum + scPart;
+  }, 0);
   const pendingAmount = pending.reduce((s, e) => s + e.amount, 0);
 
   const categoryMap = new Map<
@@ -340,6 +345,59 @@ export function isOfficeFundSource(
   fundingSource?: ExpenseEntry['fundingSource'] | null,
 ): boolean {
   return fundingSource === 'Office Fund' || fundingSource === 'Business Cash';
+}
+
+export function normalizeFundingSource(
+  fundingSource?: FundingSource | null,
+): FundingSource {
+  if (!fundingSource || fundingSource === 'Business Cash') return 'Office Fund';
+  return fundingSource;
+}
+
+export function getExpenseFundingSplits(exp: ExpenseEntry): FundingSplit[] {
+  if (Array.isArray(exp.fundingSplits) && exp.fundingSplits.length > 0) {
+    const valid = exp.fundingSplits
+      .filter((sp) => Number.isFinite(sp.amount) && sp.amount > 0)
+      .map((sp) => ({
+        ...sp,
+        source: normalizeFundingSource(sp.source),
+        paymentMethod: sp.paymentMethod ?? exp.paymentMethod,
+      }));
+    if (valid.length > 0) return valid;
+  }
+  const normalized = normalizeFundingSource(exp.fundingSource);
+  return [
+    {
+      source: normalized,
+      amount: exp.amount,
+      paymentMethod: exp.paymentMethod,
+      fundedByEmployeeId: exp.fundedByEmployeeId,
+      fundedByName: exp.fundedByName,
+      linkedLoanId: exp.linkedLoanId,
+    },
+  ];
+}
+
+export function formatExpenseFundingLabel(
+  exp: Pick<ExpenseEntry, 'fundingSource' | 'fundedByName' | 'fundingSplits'>,
+): string {
+  if (Array.isArray(exp.fundingSplits) && exp.fundingSplits.length > 1) {
+    const parts = exp.fundingSplits
+      .filter((sp) => Number.isFinite(sp.amount) && sp.amount > 0)
+      .map((sp) => {
+        const label =
+          sp.source === 'Employee Pocket'
+            ? sp.fundedByName
+              ? `Pocket (${sp.fundedByName})`
+              : 'Employee Pocket'
+            : formatFundingSourceLabel(sp.source);
+        return `${label} ${formatBdt(sp.amount)}`;
+      });
+    if (parts.length > 1) {
+      return `Split: ${parts.join(' + ')}`;
+    }
+  }
+  return formatFundingSourceLabel(exp.fundingSource, exp.fundedByName);
 }
 
 export function calculateLoanSummary(loans: BusinessLoan[]) {
@@ -443,10 +501,11 @@ export function calculateLiveFundBalances(
 
   for (const exp of expenses) {
     if ((exp.status ?? 'Distributed') !== 'Distributed') continue;
-    const src = exp.fundingSource ?? 'Office Fund';
-    if (src === 'Service Charge Pool') scDeducted += exp.amount;
-    else if (isOfficeFundSource(src)) officeDeducted += exp.amount;
-    else if (src === 'Loan Fund') loanDeducted += exp.amount;
+    for (const split of getExpenseFundingSplits(exp)) {
+      if (split.source === 'Service Charge Pool') scDeducted += split.amount;
+      else if (isOfficeFundSource(split.source)) officeDeducted += split.amount;
+      else if (split.source === 'Loan Fund') loanDeducted += split.amount;
+    }
   }
 
   for (const tr of transfers) {
@@ -633,68 +692,75 @@ export function calculateExpenseAuditFlow(
   for (const exp of expenses) {
     const isDistributed = (exp.status ?? 'Distributed') === 'Distributed';
     if (!isDistributed) continue;
-    const rawSource = exp.fundingSource ?? 'Office Fund';
-    const normalizedSource =
-      rawSource === 'Business Cash' ? 'Office Fund' : rawSource;
-
+    const splits = getExpenseFundingSplits(exp);
+    const isSplit = splits.length > 1;
     const beforePeriod = Boolean(periodStartDate && exp.date && exp.date < periodStartDate);
-    if (beforePeriod) {
-      if (normalizedSource === 'Service Charge Pool') openingScOutflow += exp.amount;
-      else if (normalizedSource === 'Office Fund') openingOfficeOutflow += exp.amount;
-      else if (normalizedSource === 'Loan Fund') openingLoanOutflow += exp.amount;
-    }
+    const inPeriod = matchesPeriod(exp.date, period, referenceDate, fromDate, toDate);
 
-    if (matchesPeriod(exp.date, period, referenceDate, fromDate, toDate)) {
-      if (normalizedSource === 'Service Charge Pool') {
-        if (exp.type === 'Daily') {
-          providedToDailyExpense += exp.amount;
-        } else {
-          providedToProductExpense += exp.amount;
-        }
-      } else if (normalizedSource === 'Office Fund') {
-        totalFromOfficeFund += exp.amount;
-      } else if (normalizedSource === 'Employee Pocket') {
-        totalFromEmployeePocket += exp.amount;
-        const payer = exp.fundedByName || exp.submittedBy || 'Employee';
-        const existing = employeePocketMap.get(payer);
-        if (existing) {
-          existing.total += exp.amount;
-          existing.count += 1;
-        } else {
-          employeePocketMap.set(payer, { name: payer, total: exp.amount, count: 1 });
-        }
-      } else if (normalizedSource === 'Loan Fund') {
-        totalFromLoanFund += exp.amount;
+    splits.forEach((split, sIdx) => {
+      const normalizedSource = normalizeFundingSource(split.source);
+      const splitAmount = split.amount;
+
+      if (beforePeriod) {
+        if (normalizedSource === 'Service Charge Pool') openingScOutflow += splitAmount;
+        else if (normalizedSource === 'Office Fund') openingOfficeOutflow += splitAmount;
+        else if (normalizedSource === 'Loan Fund') openingLoanOutflow += splitAmount;
       }
 
-      const payerName =
-        normalizedSource === 'Employee Pocket'
-          ? exp.fundedByName || exp.submittedBy || 'Employee'
-          : undefined;
-      const fundLabel = formatFundingSourceLabel(normalizedSource, payerName);
-      const personDisplay =
-        normalizedSource === 'Employee Pocket'
-          ? payerName || 'Employee'
-          : exp.submittedBy || 'Office Staff';
+      if (inPeriod) {
+        if (normalizedSource === 'Service Charge Pool') {
+          if (exp.type === 'Daily') {
+            providedToDailyExpense += splitAmount;
+          } else {
+            providedToProductExpense += splitAmount;
+          }
+        } else if (normalizedSource === 'Office Fund') {
+          totalFromOfficeFund += splitAmount;
+        } else if (normalizedSource === 'Employee Pocket') {
+          totalFromEmployeePocket += splitAmount;
+          const payer = split.fundedByName || exp.fundedByName || exp.submittedBy || 'Employee';
+          const existing = employeePocketMap.get(payer);
+          if (existing) {
+            existing.total += splitAmount;
+            existing.count += 1;
+          } else {
+            employeePocketMap.set(payer, { name: payer, total: splitAmount, count: 1 });
+          }
+        } else if (normalizedSource === 'Loan Fund') {
+          totalFromLoanFund += splitAmount;
+        }
 
-      const outItem: Omit<AuditFlowItem, 'runningBalance' | 'previousBalance'> = {
-        id: `out-exp-${exp.id}`,
-        date: exp.date,
-        direction: 'outflow',
-        sourceType: exp.type === 'Daily' ? 'Daily Expense' : 'Product Expense',
-        fundingSource: normalizedSource,
-        fundFromLabel: fundLabel,
-        personName: personDisplay,
-        fundedByName: payerName,
-        title: `${exp.category} — ${exp.description}`,
-        subtitle: `${exp.type} Expense · Fund From: ${fundLabel} (${exp.paymentMethod})${exp.submittedBy && exp.submittedBy !== payerName ? ` · Staff: ${exp.submittedBy}` : ''}`,
-        amount: exp.amount,
-      };
+        const payerName =
+          normalizedSource === 'Employee Pocket'
+            ? split.fundedByName || exp.fundedByName || exp.submittedBy || 'Employee'
+            : undefined;
+        const fundLabel = formatFundingSourceLabel(normalizedSource, payerName);
+        const personDisplay =
+          normalizedSource === 'Employee Pocket'
+            ? payerName || 'Employee'
+            : exp.submittedBy || 'Office Staff';
+        const methodDisplay = split.paymentMethod || exp.paymentMethod;
+        const splitTag = isSplit ? ` · Split of ${formatBdt(exp.amount)} voucher` : '';
 
-      outflowItems.push(outItem);
-      if (normalizedSource === 'Office Fund') officeOutflowItems.push(outItem);
-      else if (normalizedSource === 'Loan Fund') loanOutflowItems.push(outItem);
-    }
+        const outItem: Omit<AuditFlowItem, 'runningBalance' | 'previousBalance'> = {
+          id: isSplit ? `out-exp-${exp.id}-s${sIdx}` : `out-exp-${exp.id}`,
+          date: exp.date,
+          direction: 'outflow',
+          sourceType: exp.type === 'Daily' ? 'Daily Expense' : 'Product Expense',
+          fundingSource: normalizedSource,
+          fundFromLabel: fundLabel,
+          personName: personDisplay,
+          fundedByName: payerName,
+          title: `${exp.category} — ${exp.description}`,
+          subtitle: `${exp.type} Expense · Fund From: ${fundLabel} (${methodDisplay})${splitTag}${exp.submittedBy && exp.submittedBy !== payerName ? ` · Staff: ${exp.submittedBy}` : ''}`,
+          amount: splitAmount,
+        };
+
+        outflowItems.push(outItem);
+        if (normalizedSource === 'Office Fund') officeOutflowItems.push(outItem);
+        else if (normalizedSource === 'Loan Fund') loanOutflowItems.push(outItem);
+      }
+    });
   }
 
   for (const tr of transfers) {

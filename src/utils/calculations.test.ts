@@ -11,6 +11,7 @@ import {
   calculateProductDistributionCosts,
   calculateRegistrationBill,
   filterExpensesByPeriod,
+  formatExpenseFundingLabel,
   hasPreAssignedMaterials,
 } from './calculations';
 import type {
@@ -878,6 +879,92 @@ test('Business Loan linked fund deposits update Loan Fund remaining balance and 
   assert.equal(audit.loanFundStatement[2].runningBalance, 38000);
   assert.match(audit.loanFundStatement[2].subtitle, /From Business Loan: Local Business Partner \(M\. Karim\)/);
   assert.equal(audit.closingLoanFundBalance, 38000);
+});
+
+test('Split payment expense deducts accurately across Service Charge Pool, Office Fund, and Employee Pocket in balances and audit statements', () => {
+  const fundDeposits: FundDeposit[] = [
+    {
+      id: 'dep-sc-1',
+      date: '2026-11-01',
+      fundType: 'Service Charge Pool',
+      amount: 1000,
+      addedBy: 'Admin',
+      paymentMethod: 'Cash',
+      description: 'Opening SC Pool',
+    },
+    {
+      id: 'dep-of-1',
+      date: '2026-11-01',
+      fundType: 'Office Fund',
+      amount: 5000,
+      addedBy: 'Admin',
+      paymentMethod: 'Cash',
+      description: 'Opening Office Fund',
+    },
+  ];
+
+  const splitExpense: ExpenseEntry = {
+    id: 'exp-split-1',
+    requestId: 'EXP-261300',
+    date: '2026-11-12',
+    type: 'Daily',
+    category: 'Technician Fuel & Transport',
+    description: 'Emergency fiber repair team transport',
+    amount: 1000,
+    status: 'Distributed',
+    fundingSource: 'Service Charge Pool',
+    fundingSplits: [
+      { source: 'Service Charge Pool', amount: 600, paymentMethod: 'Cash' },
+      { source: 'Office Fund', amount: 300, paymentMethod: 'bKash' },
+      {
+        source: 'Employee Pocket',
+        amount: 100,
+        paymentMethod: 'Cash',
+        fundedByEmployeeId: 'emp-2',
+        fundedByName: 'Rakibul Islam',
+      },
+    ],
+    paymentMethod: 'Cash',
+    submittedBy: 'Rakibul Islam',
+  };
+
+  assert.equal(
+    formatExpenseFundingLabel(splitExpense),
+    'Split: Service Charge Pool ৳ 600 + Office Fund ৳ 300 + Pocket (Rakibul Islam) ৳ 100',
+  );
+
+  const live = calculateLiveFundBalances([], [], [splitExpense], [], fundDeposits);
+  assert.equal(live.serviceCharge.totalDeducted, 600);
+  assert.equal(live.serviceCharge.balance, 400);
+  assert.equal(live.officeFund.totalDeducted, 300);
+  assert.equal(live.officeFund.balance, 4700);
+
+  const summary = calculateExpenseSummary([splitExpense]);
+  assert.equal(summary.totalAmount, 1000);
+  assert.equal(summary.serviceChargeFunded, 600);
+
+  const audit = calculateExpenseAuditFlow(
+    [],
+    [],
+    [splitExpense],
+    [],
+    'All',
+    '',
+    '',
+    '',
+    fundDeposits,
+  );
+  assert.equal(audit.providedToDailyExpense, 600);
+  assert.equal(audit.totalFromOfficeFund, 300);
+  assert.equal(audit.totalFromEmployeePocket, 100);
+  assert.equal(audit.closingServiceChargeBalance, 400);
+  assert.equal(audit.closingOfficeFundBalance, 4700);
+  assert.equal(audit.serviceChargeStatement.length, 2);
+  assert.equal(audit.serviceChargeStatement[1].runningBalance, 400);
+  assert.equal(audit.officeFundStatement.length, 2);
+  assert.equal(audit.officeFundStatement[1].runningBalance, 4700);
+  assert.equal(audit.employeePocketBreakdown.length, 1);
+  assert.equal(audit.employeePocketBreakdown[0].total, 100);
 });
 
 

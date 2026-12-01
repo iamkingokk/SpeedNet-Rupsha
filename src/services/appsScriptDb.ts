@@ -513,6 +513,7 @@ export function buildAllSectionSheetData(
       'Funded By Employee ID',
       'Funded By Name',
       'Linked Loan ID',
+      'Funding Splits JSON',
     ],
     ...state.expenses.map((e) => [
       e.id,
@@ -532,6 +533,9 @@ export function buildAllSectionSheetData(
       e.fundedByEmployeeId || '',
       e.fundedByName || '',
       e.linkedLoanId || '',
+      e.fundingSplits && e.fundingSplits.length > 1
+        ? JSON.stringify(e.fundingSplits)
+        : '',
     ]),
   ];
 
@@ -1139,12 +1143,23 @@ export async function pullDatabaseFromAppsScript(
       notes: r[28] || undefined,
     }));
 
-  // Expenses (supports new 17-col layout with Phone and legacy 16-col layout)
+  // Expenses (supports 18-col with Funding Splits JSON, 17-col with Phone, and legacy 16-col)
   const expenses: ExpenseEntry[] = (byTab.Expenses || [])
     .slice(1)
     .filter((r) => r[0] && r[5])
     .map((r) => {
       const hasPhoneCol = r.length >= 17;
+      let parsedSplits: ExpenseEntry['fundingSplits'];
+      if (r.length >= 18 && r[17]) {
+        try {
+          const maybe = JSON.parse(r[17]);
+          if (Array.isArray(maybe) && maybe.length > 1) {
+            parsedSplits = maybe;
+          }
+        } catch {
+          parsedSplits = undefined;
+        }
+      }
       return {
         id: r[0],
         requestId: r[1] || undefined,
@@ -1155,6 +1170,7 @@ export async function pullDatabaseFromAppsScript(
         amount: Number(r[6]) || 0,
         status: (r[7] as ExpenseEntry['status']) || 'Distributed',
         fundingSource: (r[8] || null) as ExpenseEntry['fundingSource'],
+        fundingSplits: parsedSplits,
         paymentMethod: (r[9] as ExpenseEntry['paymentMethod']) || 'Cash',
         submittedBy: r[10] || undefined,
         phone: hasPhoneCol ? r[11] || undefined : undefined,

@@ -5,6 +5,7 @@ import {
   buildExpenseApprovedEmbed,
   buildExpenseRequestEmbed,
   buildNewConnectionEmbed,
+  buildPreviewPayloadForChannel,
   buildTestWebhookEmbed,
   formatInstantDhakaTime,
   normalizeDiscordWebhookConfig,
@@ -112,11 +113,10 @@ test('embed builders produce structured payloads with instant UTC & Dhaka timest
   assert.equal(newConn.embeds.length, 1);
   assert.equal(newConn.embeds[0].timestamp, fixedNow.toISOString());
   assert.ok(newConn.embeds[0].title.includes('WO-261199'));
-  assert.ok(
-    newConn.embeds[0].fields.some(
-      (f) => f.name === 'Total Payable' && f.value.includes('2,250'),
-    ),
-  );
+  assert.ok(newConn.embeds[0].fields.some((f) => f.name === 'Work Order' && f.value.includes('WO-261199')));
+  assert.ok(newConn.embeds[0].fields.some((f) => f.name === 'Service Charge' && f.value.includes('৳ 1,200')));
+  assert.equal(newConn.embeds[0].fields.some((f) => f.name === 'Total Payable'), false);
+  assert.ok(newConn.embeds[0].fields.some((f) => f.name === 'Instant Time' && f.value.includes('BST')));
 
   const dist: ProductDistribution = {
     id: 'dist-1',
@@ -153,11 +153,9 @@ test('embed builders produce structured payloads with instant UTC & Dhaka timest
     fixedNow,
   );
   assert.equal(completed.embeds[0].timestamp, fixedNow.toISOString());
-  assert.ok(
-    completed.embeds[0].fields.some(
-      (f) => f.name === 'Materials Used' && f.value.includes('60m'),
-    ),
-  );
+  assert.ok(completed.embeds[0].fields.some((f) => f.name === 'Fiber Cable' && f.value.includes('2-Core Drop Fiber Cable · 60m')));
+  assert.ok(completed.embeds[0].fields.some((f) => f.name === 'Total Product Cost' && f.value.includes('৳ 1,020')));
+  assert.ok(completed.embeds[0].fields.some((f) => f.name === 'Profit / Loss' && f.value.includes('Profit ৳ 180')));
 
   const pendingExp: ExpenseEntry = {
     id: 'exp-1',
@@ -177,6 +175,7 @@ test('embed builders produce structured payloads with instant UTC & Dhaka timest
   const reqEmbed = buildExpenseRequestEmbed(pendingExp, fixedNow);
   assert.equal(reqEmbed.embeds[0].timestamp, fixedNow.toISOString());
   assert.ok(reqEmbed.embeds[0].title.includes('EXP-261150'));
+  assert.ok(reqEmbed.embeds[0].fields.some((f) => f.name === 'Category' && f.value.includes('Technician Fuel & Transport')));
 
   const approvedEmbed = buildExpenseApprovedEmbed(
     {
@@ -190,18 +189,143 @@ test('embed builders produce structured payloads with instant UTC & Dhaka timest
     fixedNow,
   );
   assert.equal(approvedEmbed.embeds[0].timestamp, fixedNow.toISOString());
-  assert.ok(
-    approvedEmbed.embeds[0].fields.some(
-      (f) => f.name === 'Fund From' && f.value.includes('Rakibul Islam'),
-    ),
-  );
-  assert.ok(
-    approvedEmbed.embeds[0].fields.some(
-      (f) => f.name === 'Approved By' && f.value === 'Abu Bakkar Siddique',
-    ),
-  );
+  assert.ok(approvedEmbed.embeds[0].fields.some((f) => f.name === 'Fund From' && f.value.includes('Employee Pocket — Rakibul Islam (Due)')));
+  assert.ok(approvedEmbed.embeds[0].fields.some((f) => f.name === 'Approved By' && f.value.includes('Abu Bakkar Siddique')));
 
   const testEmbed = buildTestWebhookEmbed('expenseApproved', fixedNow);
   assert.equal(testEmbed.embeds[0].timestamp, fixedNow.toISOString());
   assert.ok(testEmbed.embeds[0].title.includes('Expense Approved Alert'));
 });
+
+test('buildPreviewPayloadForChannel produces valid Discord embeds for all 4 channels even with empty data', () => {
+  const fixedNow = new Date('2026-11-30T15:00:00.000Z');
+  const emptyCtx = { customers: [], distributions: [], expenses: [] };
+
+  const newConn = buildPreviewPayloadForChannel('newConnection', emptyCtx, fixedNow);
+  assert.ok(newConn.embeds[0].title.includes('New Connection Request'));
+  assert.equal(newConn.embeds[0].timestamp, fixedNow.toISOString());
+
+  const completed = buildPreviewPayloadForChannel('connectionCompleted', emptyCtx, fixedNow);
+  assert.ok(completed.embeds[0].title.includes('Connection Completed'));
+
+  const expReq = buildPreviewPayloadForChannel('expenseRequest', emptyCtx, fixedNow);
+  assert.ok(expReq.embeds[0].title.includes('Expense Approval Request'));
+
+  const expOk = buildPreviewPayloadForChannel('expenseApproved', emptyCtx, fixedNow);
+  assert.ok(expOk.embeds[0].title.includes('Expense Approved'));
+});
+
+test('buildConnectionCompletedEmbed reports exact Total Product Cost and Profit or Loss', () => {
+  const fixedNow = new Date('2026-11-30T16:00:00.000Z');
+  const baseCustomer: Customer = {
+    id: 'cust-pl',
+    workOrderId: 'WO-261201',
+    fullName: 'Tariqul Islam',
+    whatsappNumber: '01711002233',
+    address: 'Rupsha, Khulna',
+    packageId: 'super-50',
+    packageName: 'Super 50 Mbps',
+    speedMbps: 50,
+    monthlyBill: 525,
+    billingMonths: 1,
+    connectionDate: '2026-11-30',
+    applicationDate: '2026-11-30',
+    serviceCharge: 500,
+    status: 'Completed',
+    completedAt: '2026-11-30',
+  };
+
+  const makeDist = (serviceChargeCollected: number, totalMaterialCost: number): ProductDistribution => ({
+    id: 'dist-pl',
+    customerId: 'cust-pl',
+    workOrderId: 'WO-261201',
+    customerName: 'Tariqul Islam',
+    customerPhone: '01711002233',
+    customerAddress: 'Rupsha, Khulna',
+    packageName: 'Super 50 Mbps',
+    fiberTypeId: 'fiber-2c',
+    fiberTypeName: '2-Core Drop Fiber Cable',
+    fiberRatePerMeter: 10,
+    fiberMeters: 50,
+    patchCordTypeId: 'none',
+    patchCordName: 'None',
+    patchCordQty: 0,
+    patchCordUnitCost: 0,
+    tjTypeId: 'none',
+    tjName: 'None',
+    tjQty: 0,
+    tjUnitCost: 0,
+    cableCost: totalMaterialCost,
+    accessoriesCost: 0,
+    totalMaterialCost,
+    serviceChargeCollected,
+    netProfitLoss: serviceChargeCollected - totalMaterialCost,
+    distributedAt: '2026-11-30',
+    source: 'manual',
+  });
+
+  // Case 1: Service Charge 500, Product Cost 1000 -> Loss 500
+  const lossPayload = buildConnectionCompletedEmbed(
+    baseCustomer,
+    makeDist(500, 1000),
+    fixedNow,
+  );
+  assert.ok(lossPayload.embeds[0].fields.some((f) => f.name === 'Service Charge' && f.value.includes('৳ 500')));
+  assert.ok(lossPayload.embeds[0].fields.some((f) => f.name === 'Total Product Cost' && f.value.includes('৳ 1,000')));
+  assert.ok(lossPayload.embeds[0].fields.some((f) => f.name === 'Profit / Loss' && f.value.includes('Loss ৳ 500')));
+  assert.equal(lossPayload.embeds[0].color, 0xe11d48);
+
+  // Case 2: Service Charge 1000, Product Cost 500 -> Profit 500
+  const profitPayload = buildConnectionCompletedEmbed(
+    { ...baseCustomer, serviceCharge: 1000 },
+    makeDist(1000, 500),
+    fixedNow,
+  );
+  assert.ok(profitPayload.embeds[0].fields.some((f) => f.name === 'Service Charge' && f.value.includes('৳ 1,000')));
+  assert.ok(profitPayload.embeds[0].fields.some((f) => f.name === 'Total Product Cost' && f.value.includes('৳ 500')));
+  assert.ok(profitPayload.embeds[0].fields.some((f) => f.name === 'Profit / Loss' && f.value.includes('Profit ৳ 500')));
+  assert.equal(profitPayload.embeds[0].color, 0x10b981);
+
+  // Case 3: Equal -> Break-even
+  const evenPayload = buildConnectionCompletedEmbed(
+    { ...baseCustomer, serviceCharge: 800 },
+    makeDist(800, 800),
+    fixedNow,
+  );
+  assert.ok(
+    evenPayload.embeds[0].fields.some((f) => f.name === 'Profit / Loss' && f.value.includes('Break-even (৳ 0)')),
+  );
+});
+
+test('buildExpenseApprovedEmbed formats split funding breakdown clearly', () => {
+  const fixedNow = new Date('2026-11-30T17:00:00.000Z');
+  const splitApproved: ExpenseEntry = {
+    id: 'exp-sp-1',
+    requestId: 'EXP-261400',
+    date: '2026-11-30',
+    type: 'Daily',
+    category: 'Technician Fuel & Transport',
+    description: 'Split payout test',
+    amount: 500,
+    status: 'Distributed',
+    fundingSource: 'Service Charge Pool',
+    fundingSplits: [
+      { source: 'Service Charge Pool', amount: 300, paymentMethod: 'Cash' },
+      { source: 'Office Fund', amount: 200, paymentMethod: 'bKash' },
+    ],
+    paymentMethod: 'Cash',
+    submittedBy: 'Rakibul Islam',
+    distributedAt: '2026-11-30',
+  };
+
+  const payload = buildExpenseApprovedEmbed(splitApproved, 'Abu Bakkar Siddique', fixedNow);
+  assert.ok(
+    payload.embeds[0].fields.some(
+      (f) =>
+        f.name === 'Fund From' &&
+        f.value.includes('Split: Service Charge Pool ৳ 300 + Office Fund ৳ 200'),
+    ),
+  );
+});
+
+

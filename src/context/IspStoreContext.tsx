@@ -26,6 +26,7 @@ import type {
   ExpenseEntry,
   ExpenseType,
   FundDeposit,
+  FundingSplit,
   LoanRepayment,
   MainModule,
   MaterialCatalog,
@@ -247,17 +248,20 @@ function removeExpenseFromEmployeePocketLoan(
       next.push(loan);
       continue;
     }
-    const target = loan.pocketAdvances.find((a) => a.expenseId === expenseId);
-    if (!target) {
+    const matchedAdvances = loan.pocketAdvances.filter(
+      (a) => a.expenseId === expenseId,
+    );
+    if (matchedAdvances.length === 0) {
       next.push(loan);
       continue;
     }
+    const removedTotal = matchedAdvances.reduce((s, a) => s + a.amount, 0);
     const remainingAdvances = loan.pocketAdvances.filter(
       (a) => a.expenseId !== expenseId,
     );
     const nextPrincipal = Math.max(
       0,
-      Math.round((loan.principalAmount - target.amount) * 100) / 100,
+      Math.round((loan.principalAmount - removedTotal) * 100) / 100,
     );
     if (
       remainingAdvances.length === 0 &&
@@ -534,6 +538,7 @@ interface IspStoreContextValue {
     paymentMethod?: ExpenseEntry['paymentMethod'],
     fundedByEmployeeId?: string,
     fundedByName?: string,
+    fundingSplits?: FundingSplit[],
   ) => void;
   rejectPendingExpense: (id: string) => void;
   reopenExpenseToPending: (id: string) => void;
@@ -843,7 +848,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (completedCustomer) {
       dispatchDiscordEvent(
         'connectionCompleted',
-        buildConnectionCompletedEmbed(completedCustomer, matchingDistribution),
+        buildConnectionCompletedEmbed(
+          completedCustomer,
+          matchingDistribution,
+          new Date(),
+          latestStateRef.current.catalog,
+        ),
         `Connection Completed · ${completedCustomer.workOrderId} (${completedCustomer.fullName})`,
       );
     }
@@ -1152,21 +1162,67 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     paymentMethod?: ExpenseEntry['paymentMethod'],
     fundedByEmployeeId?: string,
     fundedByName?: string,
+    fundingSplits?: FundingSplit[],
   ) => {
     const currentSnapshot = latestStateRef.current;
     const preTarget = currentSnapshot.expenses.find((e) => e.id === id);
+    const normalizedSplits: FundingSplit[] | undefined =
+      Array.isArray(fundingSplits) && fundingSplits.length > 1
+        ? fundingSplits
+            .filter((sp) => Number.isFinite(sp.amount) && sp.amount > 0)
+            .map((sp) => {
+              const matchedEmp =
+                sp.source === 'Employee Pocket' && sp.fundedByEmployeeId
+                  ? currentSnapshot.employees.find(
+                      (emp) => emp.id === sp.fundedByEmployeeId,
+                    )
+                  : undefined;
+              return {
+                source: sp.source,
+                amount: Math.round(sp.amount * 100) / 100,
+                paymentMethod:
+                  sp.paymentMethod ?? paymentMethod ?? preTarget?.paymentMethod ?? 'Cash',
+                fundedByEmployeeId:
+                  sp.source === 'Employee Pocket'
+                    ? sp.fundedByEmployeeId || matchedEmp?.id
+                    : undefined,
+                fundedByName:
+                  sp.source === 'Employee Pocket'
+                    ? sp.fundedByName?.trim() ||
+                      matchedEmp?.fullName ||
+                      preTarget?.submittedBy ||
+                      activeEmployee.fullName
+                    : undefined,
+              };
+            })
+        : undefined;
+
+    const primaryFundingSource: NonNullable<ExpenseEntry['fundingSource']> =
+      normalizedSplits && normalizedSplits.length > 0
+        ? normalizedSplits[0].source
+        : fundingSource;
+    const primaryPaymentMethod =
+      normalizedSplits && normalizedSplits.length > 0
+        ? normalizedSplits[0].paymentMethod ?? paymentMethod ?? preTarget?.paymentMethod ?? 'Cash'
+        : paymentMethod ?? preTarget?.paymentMethod ?? 'Cash';
+
     const preMatchedEmp = fundedByEmployeeId
       ? currentSnapshot.employees.find((emp) => emp.id === fundedByEmployeeId)
       : undefined;
-    const preResolvedFundedByName =
-      fundingSource === 'Employee Pocket'
+    const prePocketSplit = normalizedSplits?.find(
+      (sp) => sp.source === 'Employee Pocket',
+    );
+    const preResolvedFundedByName = normalizedSplits
+      ? prePocketSplit?.fundedByName
+      : fundingSource === 'Employee Pocket'
         ? fundedByName?.trim() ||
           preMatchedEmp?.fullName ||
           preTarget?.submittedBy ||
           activeEmployee.fullName
         : undefined;
-    const preResolvedFundedById =
-      fundingSource === 'Employee Pocket'
+    const preResolvedFundedById = normalizedSplits
+      ? prePocketSplit?.fundedByEmployeeId
+      : fundingSource === 'Employee Pocket'
         ? fundedByEmployeeId || preMatchedEmp?.id
         : undefined;
 
@@ -1174,33 +1230,51 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const target = prev.expenses.find((e) => e.id === id);
       if (!target) return prev;
 
-      const matchedEmp = fundedByEmployeeId
-        ? prev.employees.find((emp) => emp.id === fundedByEmployeeId)
-        : undefined;
-      const resolvedFundedByName =
-        fundingSource === 'Employee Pocket'
-          ? fundedByName?.trim() ||
-            matchedEmp?.fullName ||
-            target.submittedBy ||
-            activeEmployee.fullName
-          : undefined;
-      const resolvedFundedById =
-        fundingSource === 'Employee Pocket'
-          ? fundedByEmployeeId || matchedEmp?.id
-          : undefined;
-
       let nextLoans = removeExpenseFromEmployeePocketLoan(prev.loans, id);
       let linkedLoanId: string | undefined;
+      let resolvedSplits: FundingSplit[] | undefined;
 
-      if (fundingSource === 'Employee Pocket' && resolvedFundedByName) {
-        const result = upsertEmployeePocketDueLoan(
-          nextLoans,
-          target,
-          resolvedFundedByName,
-          resolvedFundedById,
-        );
-        nextLoans = result.loans;
-        linkedLoanId = result.loanId;
+      if (normalizedSplits && normalizedSplits.length > 1) {
+        resolvedSplits = normalizedSplits.map((sp) => {
+          if (sp.source === 'Employee Pocket' && sp.fundedByName) {
+            const result = upsertEmployeePocketDueLoan(
+              nextLoans,
+              { ...target, amount: sp.amount },
+              sp.fundedByName,
+              sp.fundedByEmployeeId,
+            );
+            nextLoans = result.loans;
+            if (!linkedLoanId) linkedLoanId = result.loanId;
+            return { ...sp, linkedLoanId: result.loanId };
+          }
+          return sp;
+        });
+      } else {
+        const matchedEmp = fundedByEmployeeId
+          ? prev.employees.find((emp) => emp.id === fundedByEmployeeId)
+          : undefined;
+        const resolvedFundedByName =
+          fundingSource === 'Employee Pocket'
+            ? fundedByName?.trim() ||
+              matchedEmp?.fullName ||
+              target.submittedBy ||
+              activeEmployee.fullName
+            : undefined;
+        const resolvedFundedById =
+          fundingSource === 'Employee Pocket'
+            ? fundedByEmployeeId || matchedEmp?.id
+            : undefined;
+
+        if (fundingSource === 'Employee Pocket' && resolvedFundedByName) {
+          const result = upsertEmployeePocketDueLoan(
+            nextLoans,
+            target,
+            resolvedFundedByName,
+            resolvedFundedById,
+          );
+          nextLoans = result.loans;
+          linkedLoanId = result.loanId;
+        }
       }
 
       return {
@@ -1210,11 +1284,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             ? {
                 ...e,
                 status: 'Distributed',
-                fundingSource,
-                fundedByEmployeeId: resolvedFundedById,
-                fundedByName: resolvedFundedByName,
+                fundingSource: primaryFundingSource,
+                fundingSplits: resolvedSplits,
+                fundedByEmployeeId: preResolvedFundedById,
+                fundedByName: preResolvedFundedByName,
                 linkedLoanId,
-                paymentMethod: paymentMethod ?? e.paymentMethod,
+                paymentMethod: primaryPaymentMethod,
                 distributedAt: TODAY_ISO,
               }
             : e,
@@ -1227,10 +1302,11 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const approvedEntry: ExpenseEntry = {
         ...preTarget,
         status: 'Distributed',
-        fundingSource,
+        fundingSource: primaryFundingSource,
+        fundingSplits: normalizedSplits,
         fundedByEmployeeId: preResolvedFundedById,
         fundedByName: preResolvedFundedByName,
-        paymentMethod: paymentMethod ?? preTarget.paymentMethod,
+        paymentMethod: primaryPaymentMethod,
         distributedAt: TODAY_ISO,
       };
       dispatchDiscordEvent(
@@ -1250,6 +1326,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               ...e,
               status: 'Rejected',
               fundingSource: null,
+              fundingSplits: undefined,
               fundedByEmployeeId: undefined,
               fundedByName: undefined,
               linkedLoanId: undefined,
@@ -1270,6 +1347,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               ...e,
               status: 'Pending',
               fundingSource: null,
+              fundingSplits: undefined,
               fundedByEmployeeId: undefined,
               fundedByName: undefined,
               linkedLoanId: undefined,

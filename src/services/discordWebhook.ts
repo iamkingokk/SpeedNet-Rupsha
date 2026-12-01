@@ -4,11 +4,13 @@ import type {
   DiscordEventKey,
   DiscordWebhookConfig,
   ExpenseEntry,
+  MaterialCatalog,
   ProductDistribution,
 } from '../types/isp';
 import {
-  calculateRegistrationBill,
-  formatFundingSourceLabel,
+  calculateFiberMeters,
+  calculateProductDistributionCosts,
+  formatExpenseFundingLabel,
 } from '../utils/calculations';
 
 export interface DiscordEmbedField {
@@ -233,62 +235,95 @@ function truncateText(text: string | undefined | null, max = 900): string {
   return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 }
 
+function formatShortDate(iso?: string | null): string {
+  if (!iso) return 'To Be Scheduled';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!match) return iso;
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  const year = match[1];
+  const monthIdx = Number(match[2]) - 1;
+  const day = String(Number(match[3]));
+  return `${day} ${months[monthIdx] || match[2]} ${year}`;
+}
+
+function formatPackageNameOnly(customer: Customer): string {
+  const pkg = customer.packageName.trim();
+  return /mbps/i.test(pkg) ? pkg : `${pkg} (${customer.speedMbps} Mbps)`;
+}
+
+function formatFundColorDot(
+  fundingSource?: ExpenseEntry['fundingSource'] | null,
+): string {
+  if (fundingSource === 'Service Charge Pool') return '🟣';
+  if (fundingSource === 'Office Fund' || fundingSource === 'Business Cash') return '🔵';
+  if (fundingSource === 'Loan Fund') return '🟡';
+  if (fundingSource === 'Employee Pocket') return '🟠';
+  return '⚪';
+}
+
 export function buildNewConnectionEmbed(
   customer: Customer,
   now: Date = new Date(),
 ): DiscordWebhookPayload {
-  const bill = calculateRegistrationBill(
-    customer.monthlyBill,
-    customer.billingMonths,
-    customer.serviceCharge,
-  );
-  const phoneLine = customer.alternateNumber
-    ? `${customer.whatsappNumber} (Alt: ${customer.alternateNumber})`
-    : customer.whatsappNumber;
-
   const fields: DiscordEmbedField[] = [
-    { name: 'Work Order', value: customer.workOrderId, inline: true },
-    { name: 'Customer Name', value: truncateText(customer.fullName, 120), inline: true },
-    { name: 'Mobile / WhatsApp', value: truncateText(phoneLine, 120), inline: true },
+    { name: 'Work Order', value: `\`${customer.workOrderId}\``, inline: true },
+    { name: 'Customer', value: truncateText(customer.fullName, 60), inline: true },
+    { name: 'Package', value: `🔵 ${formatPackageNameOnly(customer)}`, inline: true },
+    { name: 'Mobile', value: truncateText(customer.whatsappNumber, 30), inline: true },
     {
-      name: 'Package',
-      value: `${customer.packageName} (${customer.speedMbps} Mbps)`,
-      inline: true,
-    },
-    {
-      name: 'Monthly Bill',
-      value: `${formatBdt(customer.monthlyBill)} × ${customer.billingMonths}m`,
-      inline: true,
-    },
-    {
-      name: 'Service Charge',
-      value: formatBdt(customer.serviceCharge),
-      inline: true,
-    },
-    {
-      name: 'Total Payable',
-      value: formatBdt(bill.grandTotal),
-      inline: true,
-    },
-    {
-      name: 'Scheduled Date',
-      value: customer.connectionDate || 'To Be Scheduled',
+      name: 'Alternate Mobile',
+      value: customer.alternateNumber?.trim()
+        ? truncateText(customer.alternateNumber, 30)
+        : '—',
       inline: true,
     },
     {
       name: 'Reference',
-      value: truncateText(customer.reference || 'Direct', 100),
+      value: truncateText(customer.reference || 'Direct', 40),
+      inline: true,
+    },
+    {
+      name: 'Monthly Bill',
+      value: `${formatBdt(customer.monthlyBill)} / mo`,
+      inline: true,
+    },
+    {
+      name: 'Service Charge',
+      value: `🟢 **${formatBdt(customer.serviceCharge)}**`,
+      inline: true,
+    },
+    {
+      name: 'Schedule Date',
+      value: formatShortDate(customer.connectionDate),
       inline: true,
     },
     {
       name: 'Address',
-      value: truncateText(customer.address, 300),
+      value: truncateText(customer.address, 220),
       inline: false,
     },
     {
+      name: 'Application Date',
+      value: formatShortDate(customer.applicationDate),
+      inline: true,
+    },
+    {
       name: 'Instant Time',
-      value: formatInstantDhakaTime(now),
-      inline: false,
+      value: `🕒 ${formatInstantDhakaTime(now)}`,
+      inline: true,
     },
   ];
 
@@ -296,8 +331,8 @@ export function buildNewConnectionEmbed(
     username: 'SpeedNet Rupsha · New Connection',
     embeds: [
       {
-        title: `New Connection Request — ${customer.workOrderId}`,
-        description: `নতুন ইন্টারনেট কানেকশনের আবেদন জমা পড়েছে (${customer.fullName})।`,
+        title: `🔵 New Connection Request — ${customer.workOrderId}`,
+        description: 'New broadband connection order submitted & queued for installation.',
         color: 0x2563eb,
         fields,
         footer: { text: 'SpeedNet Rupsha Operations · Instant Alert' },
@@ -311,69 +346,130 @@ export function buildConnectionCompletedEmbed(
   customer: Customer,
   distribution?: ProductDistribution | null,
   now: Date = new Date(),
+  catalog?: MaterialCatalog,
 ): DiscordWebhookPayload {
-  const materialsSummary = distribution
-    ? [
-        distribution.fiberMeters > 0
-          ? `${distribution.fiberTypeName} (${distribution.fiberMeters}m)`
-          : null,
-        distribution.tjQty > 0
-          ? `${distribution.tjName} ×${distribution.tjQty}`
-          : null,
-        distribution.patchCordQty > 0
-          ? `${distribution.patchCordName} ×${distribution.patchCordQty}`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(' · ') || 'Standard Installation'
-    : 'Marked Completed via Status Manager';
+  let serviceCharge = customer.serviceCharge;
+  let totalProductCost = 0;
+  let fiberText = '';
+  let tjText = '';
+  let patchCordText = '';
 
-  const serviceCharge =
-    distribution?.serviceChargeCollected ?? customer.serviceCharge;
+  if (distribution) {
+    serviceCharge = distribution.serviceChargeCollected;
+    totalProductCost = distribution.totalMaterialCost;
+    if (distribution.fiberMeters > 0) {
+      fiberText = `${distribution.fiberTypeName} · ${distribution.fiberMeters}m (${formatBdt(distribution.cableCost)})`;
+    }
+    if (distribution.tjQty > 0) {
+      tjText = `${distribution.tjName} ×${distribution.tjQty}`;
+    }
+    if (distribution.patchCordQty > 0) {
+      patchCordText = `${distribution.patchCordName} ×${distribution.patchCordQty}`;
+    }
+  } else if (customer.preAssignedMaterials && catalog) {
+    const pre = customer.preAssignedMaterials;
+    const meters = calculateFiberMeters(
+      pre.fiberMeters,
+      pre.startReading,
+      pre.endReading,
+    );
+    const calc = calculateProductDistributionCosts(
+      {
+        fiberTypeId: pre.fiberTypeId,
+        fiberMeters: meters,
+        tjTypeId: pre.tjTypeId,
+        tjQty: pre.tjQty,
+        patchCordTypeId: pre.patchCordTypeId,
+        patchCordQty: pre.patchCordQty,
+        serviceChargeCollected: customer.serviceCharge,
+      },
+      catalog,
+    );
+    totalProductCost = calc.totalMaterialCost;
+    if (meters > 0) {
+      fiberText = `${calc.fiberTypeName} · ${meters}m (${formatBdt(calc.cableCost)})`;
+    }
+    if (pre.tjQty > 0 && pre.tjTypeId !== 'none') {
+      tjText = `${calc.tjName} ×${pre.tjQty}`;
+    }
+    if (pre.patchCordQty > 0 && pre.patchCordTypeId !== 'none') {
+      patchCordText = `${calc.patchCordName} ×${pre.patchCordQty}`;
+    }
+  }
+
+  const netProfitLoss = Math.round((serviceCharge - totalProductCost) * 100) / 100;
+  const profitLossText =
+    netProfitLoss > 0
+      ? `🟢 **Profit ${formatBdt(netProfitLoss)}**`
+      : netProfitLoss < 0
+        ? `🔴 **Loss ${formatBdt(Math.abs(netProfitLoss))}**`
+        : '⚪ **Break-even (৳ 0)**';
+  const embedColor = netProfitLoss < 0 ? 0xe11d48 : 0x10b981;
+  const titleDot = netProfitLoss < 0 ? '🔴' : '🟢';
 
   const fields: DiscordEmbedField[] = [
-    { name: 'Work Order', value: customer.workOrderId, inline: true },
-    { name: 'Customer Name', value: truncateText(customer.fullName, 120), inline: true },
-    { name: 'Mobile / WhatsApp', value: truncateText(customer.whatsappNumber, 120), inline: true },
+    { name: 'Work Order', value: `\`${customer.workOrderId}\``, inline: true },
+    { name: 'Customer', value: truncateText(customer.fullName, 60), inline: true },
+    { name: 'Mobile', value: truncateText(customer.whatsappNumber, 30), inline: true },
+    { name: 'Package', value: `🔵 ${formatPackageNameOnly(customer)}`, inline: true },
     {
-      name: 'Package',
-      value: `${customer.packageName} (${customer.speedMbps} Mbps)`,
-      inline: true,
-    },
-    {
-      name: 'Service Charge',
-      value: formatBdt(serviceCharge),
+      name: 'Monthly Bill',
+      value: `${formatBdt(customer.monthlyBill)} / mo`,
       inline: true,
     },
     {
       name: 'Completed Date',
-      value: customer.completedAt || customer.connectionDate || now.toISOString().slice(0, 10),
+      value: formatShortDate(
+        customer.completedAt || customer.connectionDate || now.toISOString().slice(0, 10),
+      ),
+      inline: true,
+    },
+    {
+      name: 'Service Charge',
+      value: `🔵 **${formatBdt(serviceCharge)}**`,
+      inline: true,
+    },
+    {
+      name: 'Total Product Cost',
+      value: `🟠 **${formatBdt(totalProductCost)}**`,
+      inline: true,
+    },
+    {
+      name: 'Profit / Loss',
+      value: profitLossText,
       inline: true,
     },
     {
       name: 'Address',
-      value: truncateText(customer.address, 300),
-      inline: false,
-    },
-    {
-      name: 'Materials Used',
-      value: truncateText(materialsSummary, 300),
-      inline: false,
-    },
-    {
-      name: 'Instant Time',
-      value: formatInstantDhakaTime(now),
+      value: truncateText(customer.address, 220),
       inline: false,
     },
   ];
+
+  if (fiberText) {
+    fields.push({ name: 'Fiber Cable', value: fiberText, inline: false });
+  }
+  if (tjText) {
+    fields.push({ name: 'TJ Box', value: tjText, inline: true });
+  }
+  if (patchCordText) {
+    fields.push({ name: 'Patch Cord', value: patchCordText, inline: true });
+  }
+
+  fields.push({
+    name: 'Instant Time',
+    value: `🕒 ${formatInstantDhakaTime(now)}`,
+    inline: false,
+  });
 
   return {
     username: 'SpeedNet Rupsha · Connection Complete',
     embeds: [
       {
-        title: `Connection Completed — ${customer.workOrderId}`,
-        description: `কাস্টমারের ইন্টারনেট কানেকশন সফলভাবে সম্পন্ন হয়েছে (${customer.fullName})।`,
-        color: 0x10b981,
+        title: `${titleDot} Connection Completed — ${customer.workOrderId}`,
+        description:
+          'Broadband installation completed with product cost & profit/loss summary.',
+        color: embedColor,
         fields,
         footer: { text: 'SpeedNet Rupsha Operations · Instant Alert' },
         timestamp: now.toISOString(),
@@ -387,27 +483,36 @@ export function buildExpenseRequestEmbed(
   now: Date = new Date(),
 ): DiscordWebhookPayload {
   const reqId = expense.requestId || expense.id;
-  const submittedLine = expense.phone
-    ? `${expense.submittedBy || 'Staff'} (${expense.phone})`
-    : expense.submittedBy || 'Staff';
-
   const fields: DiscordEmbedField[] = [
-    { name: 'Request ID', value: reqId, inline: true },
-    { name: 'Amount', value: formatBdt(expense.amount), inline: true },
+    { name: 'Request ID', value: `\`${reqId}\``, inline: true },
+    { name: 'Status', value: '🟡 **Pending Approval**', inline: true },
+    { name: 'Amount', value: `🟠 **${formatBdt(expense.amount)}**`, inline: true },
     { name: 'Expense Type', value: `${expense.type} Expense`, inline: true },
-    { name: 'Category', value: truncateText(expense.category, 120), inline: true },
     { name: 'Payment Method', value: expense.paymentMethod, inline: true },
-    { name: 'Expense Date', value: expense.date, inline: true },
-    { name: 'Submitted By', value: truncateText(submittedLine, 160), inline: true },
-    { name: 'Status', value: 'Pending Approval', inline: true },
+    { name: 'Expense Date', value: formatShortDate(expense.date), inline: true },
+    {
+      name: 'Category',
+      value: `🟣 ${truncateText(expense.category, 100)}`,
+      inline: false,
+    },
+    {
+      name: 'Submitted By',
+      value: truncateText(
+        expense.phone?.trim()
+          ? `${expense.submittedBy || 'Staff'} · ${expense.phone}`
+          : expense.submittedBy || 'Staff',
+        120,
+      ),
+      inline: false,
+    },
     {
       name: 'Description',
-      value: truncateText(expense.description, 400),
+      value: truncateText(expense.description, 240),
       inline: false,
     },
     {
       name: 'Instant Time',
-      value: formatInstantDhakaTime(now),
+      value: `🕒 ${formatInstantDhakaTime(now)}`,
       inline: false,
     },
   ];
@@ -416,8 +521,8 @@ export function buildExpenseRequestEmbed(
     username: 'SpeedNet Rupsha · Expense Approval',
     embeds: [
       {
-        title: `Expense Approval Request — ${reqId}`,
-        description: `নতুন খরচের অনুমোদনের রিকোয়েস্ট জমা পড়েছে (${formatBdt(expense.amount)})।`,
+        title: `🟡 Expense Approval Request — ${reqId}`,
+        description: 'New staff expense voucher submitted and awaiting admin approval.',
         color: 0xf59e0b,
         fields,
         footer: { text: 'SpeedNet Rupsha Treasury · Instant Alert' },
@@ -433,36 +538,45 @@ export function buildExpenseApprovedEmbed(
   now: Date = new Date(),
 ): DiscordWebhookPayload {
   const reqId = expense.requestId || expense.id;
-  const fundLabel = formatFundingSourceLabel(
-    expense.fundingSource,
-    expense.fundedByName,
-  );
+  const fundLabel = formatExpenseFundingLabel(expense);
+  const isSplit = Boolean(expense.fundingSplits && expense.fundingSplits.length > 1);
+  const fundDot = isSplit ? '🟣' : formatFundColorDot(expense.fundingSource);
 
   const fields: DiscordEmbedField[] = [
-    { name: 'Request ID', value: reqId, inline: true },
-    { name: 'Amount', value: formatBdt(expense.amount), inline: true },
+    { name: 'Request ID', value: `\`${reqId}\``, inline: true },
+    { name: 'Status', value: '🟢 **Approved & Paid**', inline: true },
+    { name: 'Amount', value: `🟢 **${formatBdt(expense.amount)}**`, inline: true },
     { name: 'Expense Type', value: `${expense.type} Expense`, inline: true },
-    { name: 'Category', value: truncateText(expense.category, 120), inline: true },
-    { name: 'Fund From', value: truncateText(fundLabel, 140), inline: true },
     { name: 'Payment Method', value: expense.paymentMethod, inline: true },
+    { name: 'Expense Date', value: formatShortDate(expense.date), inline: true },
+    {
+      name: 'Fund From',
+      value: `${fundDot} **${truncateText(fundLabel, 100)}**`,
+      inline: false,
+    },
     {
       name: 'Submitted By',
-      value: truncateText(expense.submittedBy || 'Office Staff', 140),
+      value: truncateText(expense.submittedBy || 'Office Staff', 60),
       inline: true,
     },
     {
       name: 'Approved By',
-      value: truncateText(approvedBy || 'Admin', 140),
+      value: `🟢 ${truncateText(approvedBy || 'Admin', 60)}`,
       inline: true,
     },
     {
+      name: 'Category',
+      value: `🟣 ${truncateText(expense.category, 100)}`,
+      inline: false,
+    },
+    {
       name: 'Description',
-      value: truncateText(expense.description, 400),
+      value: truncateText(expense.description, 240),
       inline: false,
     },
     {
       name: 'Instant Time',
-      value: formatInstantDhakaTime(now),
+      value: `🕒 ${formatInstantDhakaTime(now)}`,
       inline: false,
     },
   ];
@@ -471,8 +585,8 @@ export function buildExpenseApprovedEmbed(
     username: 'SpeedNet Rupsha · Expense Approved',
     embeds: [
       {
-        title: `Expense Approved & Distributed — ${reqId}`,
-        description: `খরচ অনুমোদন ও ডিস্ট্রিবিউট সম্পন্ন হয়েছে (${formatBdt(expense.amount)} · ${fundLabel})।`,
+        title: `🟢 Expense Approved & Distributed — ${reqId}`,
+        description: 'Expense voucher approved and disbursed from treasury.',
         color: 0x059669,
         fields,
         footer: { text: 'SpeedNet Rupsha Treasury · Instant Alert' },
@@ -494,19 +608,145 @@ export function buildTestWebhookEmbed(
     username: `SpeedNet Rupsha · ${meta.title}`,
     embeds: [
       {
-        title: `Webhook Connected — ${meta.title}`,
-        description: `${meta.titleBn} চ্যানেল সফলভাবে কানেক্ট হয়েছে। এখন থেকে এই ইভেন্টে ইনস্ট্যান্ট মেসেজ আসবে।`,
+        title: `🟢 Webhook Connected — ${meta.title}`,
+        description: `Instant real-time Discord notifications are now active for **${meta.title}**.`,
         color: meta.accentHex,
         fields: [
           { name: 'Channel', value: meta.title, inline: true },
-          { name: 'Delivery Mode', value: 'Instant Real-Time', inline: true },
-          { name: 'Instant Time', value: formatInstantDhakaTime(now), inline: false },
+          { name: 'Delivery Mode', value: '🔵 Instant Real-Time', inline: true },
+          { name: 'Status', value: '🟢 Connected', inline: true },
+          {
+            name: 'Instant Time',
+            value: `🕒 ${formatInstantDhakaTime(now)}`,
+            inline: false,
+          },
         ],
         footer: { text: 'SpeedNet Rupsha · Connection Test Verified' },
         timestamp: now.toISOString(),
       },
     ],
   };
+}
+
+export interface DiscordPreviewContext {
+  customers: Customer[];
+  distributions: ProductDistribution[];
+  expenses: ExpenseEntry[];
+  catalog?: MaterialCatalog;
+  approverName?: string;
+}
+
+export function buildPreviewPayloadForChannel(
+  eventKey: DiscordEventKey,
+  ctx: DiscordPreviewContext,
+  now: Date = new Date(),
+): DiscordWebhookPayload {
+  const sampleDate = now.toISOString().slice(0, 10);
+
+  if (eventKey === 'newConnection') {
+    const customer: Customer = ctx.customers[0] ?? {
+      id: 'preview-cust-1',
+      workOrderId: 'WO-261199',
+      fullName: 'Mahmudul Hasan',
+      whatsappNumber: '01715442210',
+      alternateNumber: '01911223344',
+      address: 'House 14, Rupsha Stand Road, Khulna',
+      packageId: 'super-50',
+      packageName: 'Super 50 Mbps',
+      speedMbps: 50,
+      monthlyBill: 525,
+      billingMonths: 1,
+      connectionDate: sampleDate,
+      applicationDate: sampleDate,
+      serviceCharge: 1200,
+      reference: 'Direct Walk-in',
+      status: 'Pending',
+    };
+    return buildNewConnectionEmbed(customer, now);
+  }
+
+  if (eventKey === 'connectionCompleted') {
+    const completedCustomer: Customer =
+      ctx.customers.find((c) => c.status === 'Completed') ??
+      ctx.customers[0] ?? {
+        id: 'preview-cust-2',
+        workOrderId: 'WO-261105',
+        fullName: 'Nusrat Jahan',
+        whatsappNumber: '01612445566',
+        address: 'House 8, Tutpara Main Road, Khulna',
+        packageId: 'turbo-100',
+        packageName: 'Turbo 100 Mbps',
+        speedMbps: 100,
+        monthlyBill: 1050,
+        billingMonths: 1,
+        connectionDate: sampleDate,
+        applicationDate: sampleDate,
+        serviceCharge: 1500,
+        status: 'Completed',
+        completedAt: sampleDate,
+      };
+    const matchedDist =
+      ctx.distributions.find((d) => d.customerId === completedCustomer.id) ??
+      ctx.distributions[0] ??
+      null;
+    return buildConnectionCompletedEmbed(
+      {
+        ...completedCustomer,
+        status: 'Completed',
+        completedAt: completedCustomer.completedAt || sampleDate,
+      },
+      matchedDist,
+      now,
+      ctx.catalog,
+    );
+  }
+
+  if (eventKey === 'expenseRequest') {
+    const pendingExpense: ExpenseEntry =
+      ctx.expenses.find((e) => e.status === 'Pending') ??
+      ctx.expenses[0] ?? {
+        id: 'preview-exp-1',
+        requestId: 'EXP-261109',
+        date: sampleDate,
+        type: 'Daily',
+        category: 'Technician Fuel & Transport',
+        description: 'Emergency bike fuel & bridge toll for Bagmara zone fault repair',
+        amount: 420,
+        status: 'Pending',
+        fundingSource: null,
+        paymentMethod: 'Cash',
+        submittedBy: 'Rakibul Islam (Field Technician)',
+        distributedAt: null,
+      };
+    return buildExpenseRequestEmbed(pendingExpense, now);
+  }
+
+  const approvedExpense: ExpenseEntry =
+    ctx.expenses.find((e) => e.status === 'Distributed') ??
+    ctx.expenses[0] ?? {
+      id: 'preview-exp-2',
+      requestId: 'EXP-261101',
+      date: sampleDate,
+      type: 'Daily',
+      category: 'Technician Fuel & Transport',
+      description: 'Field technician motorcycle fuel for Rupsha zone drops',
+      amount: 650,
+      status: 'Distributed',
+      fundingSource: 'Service Charge Pool',
+      paymentMethod: 'Cash',
+      submittedBy: 'Rakibul Islam',
+      distributedAt: sampleDate,
+    };
+
+  return buildExpenseApprovedEmbed(
+    {
+      ...approvedExpense,
+      status: 'Distributed',
+      fundingSource: approvedExpense.fundingSource ?? 'Office Fund',
+    },
+    ctx.approverName || 'Abu Bakkar Siddique',
+    now,
+  );
 }
 
 export async function sendDiscordWebhook(
