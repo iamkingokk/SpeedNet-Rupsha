@@ -1704,6 +1704,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       | 'expenseCategories'
       | 'employees'
       | 'roles'
+      | 'discordConfig'
     >,
   ): string =>
     JSON.stringify({
@@ -1717,6 +1718,24 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       expenseCategories: data.expenseCategories,
       employees: data.employees,
       roles: data.roles,
+      discordConfig: {
+        newConnection: {
+          url: data.discordConfig.newConnection.url,
+          enabled: data.discordConfig.newConnection.enabled,
+        },
+        connectionCompleted: {
+          url: data.discordConfig.connectionCompleted.url,
+          enabled: data.discordConfig.connectionCompleted.enabled,
+        },
+        expenseRequest: {
+          url: data.discordConfig.expenseRequest.url,
+          enabled: data.discordConfig.expenseRequest.enabled,
+        },
+        expenseApproved: {
+          url: data.discordConfig.expenseApproved.url,
+          enabled: data.discordConfig.expenseApproved.enabled,
+        },
+      },
     });
 
   const mergeAppsScriptSnapshot = (
@@ -1735,6 +1754,27 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           nextEmployees.some((emp) => emp.id === snapshot.activeEmployeeId)
         ? snapshot.activeEmployeeId
         : nextEmployees[0]?.id || prev.activeEmployeeId;
+
+    const mergedDiscordConfig: DiscordWebhookConfig = snapshot.discordConfig
+      ? (['newConnection', 'connectionCompleted', 'expenseRequest', 'expenseApproved'] as DiscordEventKey[]).reduce(
+          (acc, key) => {
+            const incoming = snapshot.discordConfig?.[key];
+            const current = prev.discordConfig[key];
+            const envFallback = createEnvAwareDiscordConfig()[key];
+            const effectiveUrl = incoming?.url || envFallback.url || '';
+            const sameUrl = effectiveUrl === current.url;
+            acc[key] = {
+              url: effectiveUrl,
+              enabled: incoming?.url ? Boolean(incoming.enabled) : Boolean(envFallback.url && envFallback.enabled),
+              lastSentAt: sameUrl ? current.lastSentAt : null,
+              lastStatus: sameUrl ? current.lastStatus : null,
+              lastError: sameUrl ? current.lastError : null,
+            };
+            return acc;
+          },
+          createDefaultDiscordWebhookConfig(),
+        )
+      : prev.discordConfig;
 
     return {
       ...prev,
@@ -1769,6 +1809,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           : prev.roles,
       employees: nextEmployees,
       activeEmployeeId: preservedActiveId,
+      discordConfig: mergedDiscordConfig,
       appsScriptConfig: {
         ...prev.appsScriptConfig,
         ...(snapshot.appsScriptConfig || {}),
@@ -1799,6 +1840,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         expenseCategories: state.expenseCategories,
         employees: state.employees,
         roles: state.roles,
+        discordConfig: state.discordConfig,
       }),
     [
       state.customers,
@@ -1811,6 +1853,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       state.expenseCategories,
       state.employees,
       state.roles,
+      state.discordConfig,
     ],
   );
 

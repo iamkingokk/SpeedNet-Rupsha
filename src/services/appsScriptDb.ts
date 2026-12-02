@@ -10,6 +10,7 @@ import type {
   AppsScriptDbConfig,
   BusinessLoan,
   Customer,
+  DiscordWebhookConfig,
   ExpenseCategoryCatalog,
   ExpenseEntry,
   FundAccountType,
@@ -20,6 +21,7 @@ import type {
   ProductDistribution,
   ServiceChargeTransfer,
 } from '../types/isp';
+import { normalizeDiscordWebhookConfig } from './discordWebhook';
 import {
   calculateExpenseAuditFlow,
   calculateFiberMeters,
@@ -858,6 +860,27 @@ export function buildAllSectionSheetData(
   ];
 
   // 16. System_Meta
+  const syncableDiscord = state.discordConfig
+    ? {
+        newConnection: {
+          url: state.discordConfig.newConnection.url,
+          enabled: state.discordConfig.newConnection.enabled,
+        },
+        connectionCompleted: {
+          url: state.discordConfig.connectionCompleted.url,
+          enabled: state.discordConfig.connectionCompleted.enabled,
+        },
+        expenseRequest: {
+          url: state.discordConfig.expenseRequest.url,
+          enabled: state.discordConfig.expenseRequest.enabled,
+        },
+        expenseApproved: {
+          url: state.discordConfig.expenseApproved.url,
+          enabled: state.discordConfig.expenseApproved.enabled,
+        },
+      }
+    : null;
+
   const metaRows: (string | number)[][] = [
     ['Key', 'Value'],
     ['activeEmployeeId', state.activeEmployeeId],
@@ -865,6 +888,9 @@ export function buildAllSectionSheetData(
     ['lastSyncedAt', nowIso],
     ['internetPackagesJson', JSON.stringify(INTERNET_PACKAGES)],
     ['expenseCategoriesJson', JSON.stringify(state.expenseCategories)],
+    ...(syncableDiscord
+      ? [['discordWebhooksJson', JSON.stringify(syncableDiscord)]]
+      : []),
   ];
 
   return {
@@ -1335,6 +1361,14 @@ export async function pullDatabaseFromAppsScript(
         }
       : undefined;
 
+  const rawDiscordWebhooks = safeJsonParse<Partial<DiscordWebhookConfig> | undefined>(
+    metaMap.get('discordWebhooksJson') || '',
+    undefined,
+  );
+  const discordConfig = rawDiscordWebhooks
+    ? normalizeDiscordWebhookConfig(rawDiscordWebhooks)
+    : undefined;
+
   return {
     spreadsheetTitle: data.spreadsheetTitle || 'SpeedNet Rupsha — Sheet Database',
     spreadsheetUrl: data.spreadsheetUrl || '',
@@ -1350,6 +1384,7 @@ export async function pullDatabaseFromAppsScript(
       employees,
       roles: roles.length > 0 ? roles : undefined,
       activeEmployeeId,
+      discordConfig,
       appsScriptConfig: {
         ...config,
         spreadsheetTitle: data.spreadsheetTitle || config.spreadsheetTitle || null,

@@ -47,6 +47,7 @@ export const AppsScriptDbModal: React.FC = () => {
     employees,
     roles,
     activeEmployeeId,
+    discordConfig,
   } = useIspStore();
 
   const [urlInput, setUrlInput] = useState(appsScriptConfig.webAppUrl || '');
@@ -81,6 +82,7 @@ export const AppsScriptDbModal: React.FC = () => {
       roles,
       activeEmployeeId,
       appsScriptConfig,
+      discordConfig,
     });
     return SECTION_TAB_CATALOG.map((meta) => ({
       ...meta,
@@ -99,6 +101,7 @@ export const AppsScriptDbModal: React.FC = () => {
     roles,
     activeEmployeeId,
     appsScriptConfig,
+    discordConfig,
   ]);
 
   if (!appsScriptModalOpen) return null;
@@ -253,6 +256,7 @@ export const AppsScriptDbModal: React.FC = () => {
           roles,
           activeEmployeeId,
           appsScriptConfig: effectiveConfig,
+          discordConfig,
         });
         updateAppsScriptConfig({
           webAppUrl: validUrl,
