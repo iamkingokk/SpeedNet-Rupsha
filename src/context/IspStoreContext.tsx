@@ -678,8 +678,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [autoSyncState, setAutoSyncState] = useState<'idle' | 'syncing' | 'error'>('idle');
   const [discordLogs, setDiscordLogs] = useState<DiscordDeliveryLog[]>([]);
-  const skipNextAutoSyncRef = useRef(false);
   const hasMountedAutoSyncRef = useRef(false);
+  const lastSyncedFingerprintRef = useRef<string | null>(null);
+  const isPullingRef = useRef(false);
+  const isPushingRef = useRef(false);
+  const hasPendingLocalPushRef = useRef(false);
+  const lastPullCompletedAtRef = useRef(0);
 
   const setActiveModule = (mod: MainModule) => {
     setMobileNavOpen(false);
@@ -1687,33 +1691,71 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
   };
 
-  const replaceDatabaseFromAppsScript = (snapshot: Partial<PersistedIspState>) => {
-    skipNextAutoSyncRef.current = true;
-    setState((prev) => ({
+  const buildDataFingerprint = (
+    data: Pick<
+      InternalIspState,
+      | 'customers'
+      | 'distributions'
+      | 'expenses'
+      | 'loans'
+      | 'transfers'
+      | 'fundDeposits'
+      | 'catalog'
+      | 'expenseCategories'
+      | 'employees'
+      | 'roles'
+    >,
+  ): string =>
+    JSON.stringify({
+      customers: data.customers,
+      distributions: data.distributions,
+      expenses: data.expenses,
+      loans: data.loans,
+      transfers: data.transfers,
+      fundDeposits: data.fundDeposits,
+      catalog: data.catalog,
+      expenseCategories: data.expenseCategories,
+      employees: data.employees,
+      roles: data.roles,
+    });
+
+  const mergeAppsScriptSnapshot = (
+    prev: InternalIspState,
+    snapshot: Partial<PersistedIspState>,
+  ): InternalIspState => {
+    const nextEmployees =
+      Array.isArray(snapshot.employees) && snapshot.employees.length > 0
+        ? snapshot.employees
+        : prev.employees;
+    const preservedActiveId = nextEmployees.some(
+      (emp) => emp.id === prev.activeEmployeeId,
+    )
+      ? prev.activeEmployeeId
+      : snapshot.activeEmployeeId &&
+          nextEmployees.some((emp) => emp.id === snapshot.activeEmployeeId)
+        ? snapshot.activeEmployeeId
+        : nextEmployees[0]?.id || prev.activeEmployeeId;
+
+    return {
       ...prev,
       customers: Array.isArray(snapshot.customers)
         ? snapshot.customers
         : prev.customers,
-      distributions:
-        Array.isArray(snapshot.distributions)
-          ? snapshot.distributions
-          : prev.distributions,
-      expenses:
-        Array.isArray(snapshot.expenses)
-          ? snapshot.expenses
-          : prev.expenses,
-      loans:
-        Array.isArray(snapshot.loans)
-          ? normalizeLoans(snapshot.loans)
-          : prev.loans,
-      transfers:
-        Array.isArray(snapshot.transfers)
-          ? snapshot.transfers
-          : prev.transfers,
-      fundDeposits:
-        Array.isArray(snapshot.fundDeposits)
-          ? snapshot.fundDeposits
-          : prev.fundDeposits,
+      distributions: Array.isArray(snapshot.distributions)
+        ? snapshot.distributions
+        : prev.distributions,
+      expenses: Array.isArray(snapshot.expenses)
+        ? snapshot.expenses
+        : prev.expenses,
+      loans: Array.isArray(snapshot.loans)
+        ? normalizeLoans(snapshot.loans)
+        : prev.loans,
+      transfers: Array.isArray(snapshot.transfers)
+        ? snapshot.transfers
+        : prev.transfers,
+      fundDeposits: Array.isArray(snapshot.fundDeposits)
+        ? snapshot.fundDeposits
+        : prev.fundDeposits,
       catalog: snapshot.catalog ? snapshot.catalog : prev.catalog,
       expenseCategories: snapshot.expenseCategories
         ? normalizeExpenseCategories(snapshot.expenseCategories)
@@ -1725,23 +1767,28 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               permissions: normalizeRolePermissions(r.permissions),
             }))
           : prev.roles,
-      employees:
-        Array.isArray(snapshot.employees) && snapshot.employees.length > 0
-          ? snapshot.employees
-          : prev.employees,
-      activeEmployeeId:
-        snapshot.activeEmployeeId || prev.activeEmployeeId,
+      employees: nextEmployees,
+      activeEmployeeId: preservedActiveId,
       appsScriptConfig: {
         ...prev.appsScriptConfig,
         ...(snapshot.appsScriptConfig || {}),
         lastSyncedAt: new Date().toISOString(),
       },
-    }));
+    };
+  };
+
+  const replaceDatabaseFromAppsScript = (snapshot: Partial<PersistedIspState>) => {
+    setState((prev) => {
+      const merged = mergeAppsScriptSnapshot(prev, snapshot);
+      lastSyncedFingerprintRef.current = buildDataFingerprint(merged);
+      lastPullCompletedAtRef.current = Date.now();
+      return merged;
+    });
   };
 
   const dataSyncFingerprint = useMemo(
     () =>
-      JSON.stringify({
+      buildDataFingerprint({
         customers: state.customers,
         distributions: state.distributions,
         expenses: state.expenses,
@@ -1752,7 +1799,6 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         expenseCategories: state.expenseCategories,
         employees: state.employees,
         roles: state.roles,
-        activeEmployeeId: state.activeEmployeeId,
       }),
     [
       state.customers,
@@ -1765,22 +1811,52 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       state.expenseCategories,
       state.employees,
       state.roles,
-      state.activeEmployeeId,
     ],
   );
 
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
 
+  // Live Two-Way Auto-Pull from Google Sheet:
+  // 1) Immediate pull on boot / connection
+  // 2) Background live polling every 15s while tab is visible
+  // 3) Instant refresh when switching back to tab, focusing window, or reconnecting online
   useEffect(() => {
-    const cfg = latestStateRef.current.appsScriptConfig;
-    if (!cfg.webAppUrl) return;
+    const webAppUrl = state.appsScriptConfig.webAppUrl;
+    const autoSync = state.appsScriptConfig.autoSync;
+    if (!webAppUrl) return;
+
     let cancelled = false;
-    (async () => {
-      try {
+
+    const runLivePull = async (isInitial: boolean) => {
+      const cfg = latestStateRef.current.appsScriptConfig;
+      if (!cfg.webAppUrl) return;
+      if (!isInitial && !cfg.autoSync) return;
+      if (
+        isPullingRef.current ||
+        isPushingRef.current ||
+        hasPendingLocalPushRef.current
+      ) {
+        return;
+      }
+      if (!isInitial && typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return;
+      }
+
+      isPullingRef.current = true;
+      if (isInitial) {
         setAutoSyncState('syncing');
+      }
+
+      try {
         const loaded = await pullDatabaseFromAppsScript(cfg);
         if (cancelled) return;
+
+        // If user made a local edit while this pull was in flight, let the local push win
+        if (isPushingRef.current || hasPendingLocalPushRef.current) {
+          return;
+        }
+
         const remoteTotalRecords =
           loaded.counts.customers +
           loaded.counts.distributions +
@@ -1788,41 +1864,144 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           loaded.counts.loans +
           loaded.counts.fundDeposits +
           loaded.counts.transfers;
+
+        const currentState = latestStateRef.current;
         const localTotalRecords =
-          latestStateRef.current.customers.length +
-          latestStateRef.current.distributions.length +
-          latestStateRef.current.expenses.length +
-          latestStateRef.current.loans.length +
-          latestStateRef.current.fundDeposits.length +
-          latestStateRef.current.transfers.length;
-        if (remoteTotalRecords > 0 || loaded.counts.employees > 0 || localTotalRecords === 0) {
-          replaceDatabaseFromAppsScript({
-            ...loaded.snapshot,
+          currentState.customers.length +
+          currentState.distributions.length +
+          currentState.expenses.length +
+          currentState.loans.length +
+          currentState.fundDeposits.length +
+          currentState.transfers.length;
+
+        // If remote sheet is brand-new empty while local already has real records, push local up once
+        if (
+          isInitial &&
+          remoteTotalRecords === 0 &&
+          loaded.counts.employees === 0 &&
+          localTotalRecords > 0 &&
+          cfg.autoSync
+        ) {
+          isPushingRef.current = true;
+          try {
+            const pushed = await pushDatabaseToAppsScript(cfg, currentState);
+            if (!cancelled) {
+              lastSyncedFingerprintRef.current = buildDataFingerprint(currentState);
+              setState((prev) => ({
+                ...prev,
+                appsScriptConfig: {
+                  ...prev.appsScriptConfig,
+                  spreadsheetTitle:
+                    pushed.spreadsheetTitle || prev.appsScriptConfig.spreadsheetTitle,
+                  spreadsheetUrl:
+                    pushed.spreadsheetUrl || prev.appsScriptConfig.spreadsheetUrl,
+                  lastSyncedAt: pushed.syncedAt || new Date().toISOString(),
+                },
+              }));
+            }
+          } finally {
+            isPushingRef.current = false;
+          }
+          if (!cancelled) setAutoSyncState('idle');
+          return;
+        }
+
+        const nextMerged = mergeAppsScriptSnapshot(currentState, {
+          ...loaded.snapshot,
+          appsScriptConfig: {
+            ...cfg,
+            spreadsheetTitle: loaded.spreadsheetTitle || cfg.spreadsheetTitle,
+            spreadsheetUrl: loaded.spreadsheetUrl || cfg.spreadsheetUrl,
+            lastSyncedAt: new Date().toISOString(),
+          },
+        });
+
+        const currentFp = buildDataFingerprint(currentState);
+        const nextFp = buildDataFingerprint(nextMerged);
+        lastSyncedFingerprintRef.current = nextFp;
+        lastPullCompletedAtRef.current = Date.now();
+
+        if (nextFp !== currentFp) {
+          setState(nextMerged);
+        } else if (
+          (loaded.spreadsheetTitle &&
+            loaded.spreadsheetTitle !== currentState.appsScriptConfig.spreadsheetTitle) ||
+          (loaded.spreadsheetUrl &&
+            loaded.spreadsheetUrl !== currentState.appsScriptConfig.spreadsheetUrl)
+        ) {
+          setState((prev) => ({
+            ...prev,
             appsScriptConfig: {
-              ...cfg,
-              spreadsheetTitle: loaded.spreadsheetTitle || cfg.spreadsheetTitle,
-              spreadsheetUrl: loaded.spreadsheetUrl || cfg.spreadsheetUrl,
+              ...prev.appsScriptConfig,
+              spreadsheetTitle:
+                loaded.spreadsheetTitle || prev.appsScriptConfig.spreadsheetTitle,
+              spreadsheetUrl:
+                loaded.spreadsheetUrl || prev.appsScriptConfig.spreadsheetUrl,
               lastSyncedAt: new Date().toISOString(),
             },
-          });
+          }));
         }
-        setAutoSyncState('idle');
+
+        if (!cancelled) setAutoSyncState('idle');
       } catch {
-        if (!cancelled) setAutoSyncState('error');
+        if (!cancelled && isInitial) {
+          setAutoSyncState('error');
+        }
+      } finally {
+        isPullingRef.current = false;
       }
-    })();
+    };
+
+    // Initial pull immediately on mount or newly connected sheet
+    if (Date.now() - lastPullCompletedAtRef.current > 2500) {
+      void runLivePull(true);
+    }
+
+    if (!autoSync) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const POLL_INTERVAL_MS = 15000;
+    const FOCUS_THROTTLE_MS = 3000;
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void runLivePull(false);
+      }
+    }, POLL_INTERVAL_MS);
+
+    const handleResumeSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - lastPullCompletedAtRef.current < FOCUS_THROTTLE_MS) return;
+      void runLivePull(false);
+    };
+
+    document.addEventListener('visibilitychange', handleResumeSync);
+    window.addEventListener('focus', handleResumeSync);
+    window.addEventListener('online', handleResumeSync);
+
     return () => {
       cancelled = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleResumeSync);
+      window.removeEventListener('focus', handleResumeSync);
+      window.removeEventListener('online', handleResumeSync);
     };
-  }, []);
+  }, [
+    state.appsScriptConfig.webAppUrl,
+    state.appsScriptConfig.secretKey,
+    state.appsScriptConfig.autoSync,
+  ]);
 
+  // Live Auto-Push to Google Sheet on every local edit (800ms debounce)
   useEffect(() => {
     if (!hasMountedAutoSyncRef.current) {
       hasMountedAutoSyncRef.current = true;
       return;
     }
-    if (skipNextAutoSyncRef.current) {
-      skipNextAutoSyncRef.current = false;
+    if (lastSyncedFingerprintRef.current === dataSyncFingerprint) {
       return;
     }
     const cfg = latestStateRef.current.appsScriptConfig;
@@ -1830,13 +2009,29 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return;
     }
 
+    hasPendingLocalPushRef.current = true;
+
     const timer = window.setTimeout(async () => {
+      const snapshotToPush = latestStateRef.current;
+      if (
+        !snapshotToPush.appsScriptConfig.autoSync ||
+        !snapshotToPush.appsScriptConfig.webAppUrl
+      ) {
+        hasPendingLocalPushRef.current = false;
+        return;
+      }
+      isPushingRef.current = true;
       try {
         setAutoSyncState('syncing');
+        const pushedFp = buildDataFingerprint(snapshotToPush);
         const res = await pushDatabaseToAppsScript(
-          latestStateRef.current.appsScriptConfig,
-          latestStateRef.current,
+          snapshotToPush.appsScriptConfig,
+          snapshotToPush,
         );
+        lastSyncedFingerprintRef.current = pushedFp;
+        if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
+          hasPendingLocalPushRef.current = false;
+        }
         setAutoSyncState('idle');
         setState((prev) => ({
           ...prev,
@@ -1850,9 +2045,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           },
         }));
       } catch {
+        hasPendingLocalPushRef.current = false;
         setAutoSyncState('error');
+      } finally {
+        isPushingRef.current = false;
       }
-    }, 1500);
+    }, 800);
 
     return () => window.clearTimeout(timer);
   }, [dataSyncFingerprint]);

@@ -140,19 +140,57 @@ export const AppsScriptDbModal: React.FC = () => {
     try {
       const validUrl = validateAppsScriptUrl(urlInput);
       const ping = await pingAppsScriptDatabase(validUrl, secretInput);
-      updateAppsScriptConfig({
+      const nextConfig = {
+        ...appsScriptConfig,
         webAppUrl: validUrl,
         secretKey: secretInput.trim() || null,
         spreadsheetTitle:
           ping.spreadsheetTitle || appsScriptConfig.spreadsheetTitle || null,
         spreadsheetUrl:
           ping.spreadsheetUrl || appsScriptConfig.spreadsheetUrl || null,
-      });
+        autoSync: true,
+      };
+      updateAppsScriptConfig(nextConfig);
       setUrlInput(validUrl);
-      setStatusMessage({
-        kind: 'success',
-        text: `Connected to "${ping.spreadsheetTitle || 'Google Sheet'}" (${ping.sheetsCount ?? 0} existing tab(s)). Ready to sync all ${SECTION_TAB_CATALOG.length} sections.`,
-      });
+
+      // Immediately hydrate live data from the connected Google Sheet
+      try {
+        const loaded = await pullDatabaseFromAppsScript(nextConfig);
+        const remoteCount =
+          loaded.counts.customers +
+          loaded.counts.distributions +
+          loaded.counts.expenses +
+          loaded.counts.loans +
+          loaded.counts.fundDeposits +
+          loaded.counts.transfers;
+        if (remoteCount > 0 || loaded.counts.employees > 0) {
+          replaceDatabaseFromAppsScript({
+            ...loaded.snapshot,
+            appsScriptConfig: {
+              ...nextConfig,
+              spreadsheetTitle:
+                loaded.spreadsheetTitle || nextConfig.spreadsheetTitle,
+              spreadsheetUrl:
+                loaded.spreadsheetUrl || nextConfig.spreadsheetUrl,
+              lastSyncedAt: new Date().toISOString(),
+            },
+          });
+          setStatusMessage({
+            kind: 'success',
+            text: `Connected & Live Sync ON for "${loaded.spreadsheetTitle || ping.spreadsheetTitle || 'Google Sheet'}" — loaded ${loaded.counts.customers} customers, ${loaded.counts.expenses} expenses & ${loaded.counts.employees} employees. Changes now sync automatically both ways.`,
+          });
+        } else {
+          setStatusMessage({
+            kind: 'success',
+            text: `Connected & Live Sync ON for "${ping.spreadsheetTitle || 'Google Sheet'}" (${ping.sheetsCount ?? 0} tab(s)). Every change will now sync automatically both ways.`,
+          });
+        }
+      } catch {
+        setStatusMessage({
+          kind: 'success',
+          text: `Connected & Live Sync ON for "${ping.spreadsheetTitle || 'Google Sheet'}". Changes will now auto-sync with Google Sheet.`,
+        });
+      }
     } catch (err) {
       setStatusMessage({
         kind: 'error',
@@ -397,11 +435,11 @@ export const AppsScriptDbModal: React.FC = () => {
                 className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
               <span className="font-medium">
-                Auto-sync every change to Google Sheet
+                Live Two-Way Auto-Sync (instant push on edit + auto-pull from Google Sheet every 15s &amp; on tab focus)
               </span>
               {autoSyncState === 'syncing' && (
                 <span className="text-[11px] font-mono text-blue-600">
-                  (Syncing...)
+                  (Live syncing...)
                 </span>
               )}
               {autoSyncState === 'error' && (
