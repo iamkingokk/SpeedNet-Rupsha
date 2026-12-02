@@ -19,12 +19,11 @@ export const PortalLoginPage: React.FC = () => {
     setActiveModule,
     isPortalAuthenticated,
     activeEmployee,
-    employees,
     loginToUserManagement,
   } = useIspStore();
 
-  const [identifier, setIdentifier] = useState('admin@speednetrupsha.net');
-  const [password, setPassword] = useState('admin123');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [highlightLogin, setHighlightLogin] = useState(false);
@@ -49,8 +48,6 @@ export const PortalLoginPage: React.FC = () => {
       setError(result.error);
     }
   };
-
-  const quickAccounts = employees.filter((e) => e.status === 'Active').slice(0, 4);
 
   return (
     <div className="min-h-[100dvh] flex items-center justify-center px-3 sm:px-6 py-5 sm:py-8 lg:py-12">
@@ -190,7 +187,7 @@ export const PortalLoginPage: React.FC = () => {
         {/* Right Column: User Management Login Form */}
         <section className="lg:col-span-5 flex flex-col">
           <div
-            className={`glass-panel rounded-3xl p-6 sm:p-8 flex-1 flex flex-col justify-between transition-all duration-200 ${
+            className={`glass-panel rounded-3xl p-6 sm:p-8 flex-1 flex flex-col justify-center transition-all duration-200 ${
               highlightLogin
                 ? 'ring-2 ring-blue-500 shadow-[0_20px_50px_rgba(37,99,235,0.22)]'
                 : ''
@@ -291,38 +288,10 @@ export const PortalLoginPage: React.FC = () => {
               </form>
             </div>
 
-            {/* Quick-Fill Role Accounts */}
-            <div className="mt-6 pt-5 border-t border-slate-200/70">
-              <p className="text-[11px] font-semibold text-slate-500 mb-2.5">
-                Quick-Fill Active Portal Accounts
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {quickAccounts.map((emp) => (
-                  <button
-                    key={emp.id}
-                    type="button"
-                    onClick={() => {
-                      setIdentifier(emp.email);
-                      setPassword(emp.password);
-                      setError(null);
-                    }}
-                    className="text-left px-3 py-2 rounded-xl border border-slate-200/80 bg-white/55 hover:bg-white/90 hover:border-blue-300 transition-colors cursor-pointer"
-                  >
-                    <p className="text-xs font-bold text-slate-900 truncate">
-                      {emp.role}
-                    </p>
-                    <p className="text-[11px] text-slate-500 font-mono truncate">
-                      {emp.employeeCode} · {emp.fullName.split(' ')[0]}
-                    </p>
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] text-slate-500 mt-3 leading-relaxed">
-                Any new employee created in <strong>Employee Management</strong> can
-                sign in here with their assigned role&apos;s View / Add / Edit / Delete
-                permissions.
-              </p>
-            </div>
+            <p className="mt-6 pt-4 border-t border-slate-200/70 text-[11px] text-slate-500 leading-relaxed">
+              Authorized staff can sign in with their assigned Email or Employee
+              Code and Password.
+            </p>
           </div>
         </section>
       </div>

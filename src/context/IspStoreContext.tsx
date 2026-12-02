@@ -39,7 +39,10 @@ import type {
   SystemModuleKey,
   UserSection,
 } from '../types/isp';
-import { pushDatabaseToAppsScript } from '../services/appsScriptDb';
+import {
+  pullDatabaseFromAppsScript,
+  pushDatabaseToAppsScript,
+} from '../services/appsScriptDb';
 import {
   buildConnectionCompletedEmbed,
   buildExpenseApprovedEmbed,
@@ -56,7 +59,17 @@ import {
 } from '../services/discordWebhook';
 import { calculateProductDistributionCosts } from '../utils/calculations';
 
-const STORAGE_KEY = 'speednet_rupsha_isp_state_v1';
+const STORAGE_KEY = 'speednet_rupsha_isp_state_prod_v1';
+
+function readViteEnv(key: string): string | undefined {
+  try {
+    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    const raw = env?.[key];
+    return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export interface PersistedIspState {
   customers: Customer[];
@@ -78,14 +91,59 @@ type InternalIspState = PersistedIspState & {
   discordConfig: DiscordWebhookConfig;
 };
 
+const ENV_APPS_SCRIPT_URL = readViteEnv('VITE_APPS_SCRIPT_URL') || null;
+const ENV_APPS_SCRIPT_SECRET = readViteEnv('VITE_APPS_SCRIPT_SECRET') || null;
+
 const DEFAULT_APPS_SCRIPT_CONFIG: AppsScriptDbConfig = {
-  webAppUrl: null,
-  secretKey: null,
+  webAppUrl: ENV_APPS_SCRIPT_URL,
+  secretKey: ENV_APPS_SCRIPT_SECRET,
   spreadsheetTitle: null,
   spreadsheetUrl: null,
-  autoSync: false,
+  autoSync: Boolean(ENV_APPS_SCRIPT_URL),
   lastSyncedAt: null,
 };
+
+function createEnvAwareDiscordConfig(): DiscordWebhookConfig {
+  const base = createDefaultDiscordWebhookConfig();
+  const envMap: Record<DiscordEventKey, string | undefined> = {
+    newConnection: readViteEnv('VITE_DISCORD_NEW_CONNECTION_URL'),
+    connectionCompleted: readViteEnv('VITE_DISCORD_CONNECTION_COMPLETE_URL'),
+    expenseRequest: readViteEnv('VITE_DISCORD_EXPENSE_REQUEST_URL'),
+    expenseApproved: readViteEnv('VITE_DISCORD_EXPENSE_APPROVED_URL'),
+  };
+  (Object.keys(envMap) as DiscordEventKey[]).forEach((key) => {
+    const rawUrl = envMap[key];
+    if (!rawUrl) return;
+    const check = validateDiscordWebhookUrl(rawUrl);
+    if (check.valid && check.normalizedUrl) {
+      base[key] = {
+        ...createEmptyDiscordChannelConfig(),
+        url: check.normalizedUrl,
+        enabled: true,
+      };
+    }
+  });
+  return base;
+}
+
+function mergeDiscordWithEnvDefaults(
+  raw?: Partial<DiscordWebhookConfig> | null,
+): DiscordWebhookConfig {
+  const normalized = normalizeDiscordWebhookConfig(raw);
+  const envDefaults = createEnvAwareDiscordConfig();
+  const keys: DiscordEventKey[] = [
+    'newConnection',
+    'connectionCompleted',
+    'expenseRequest',
+    'expenseApproved',
+  ];
+  for (const key of keys) {
+    if (!normalized[key].url && envDefaults[key].url) {
+      normalized[key] = envDefaults[key];
+    }
+  }
+  return normalized;
+}
 
 function sanitizeCategoryList(raw: unknown, fallback: string[]): string[] {
   if (!Array.isArray(raw)) return [...fallback];
@@ -354,7 +412,7 @@ function loadInitialState(): InternalIspState {
           transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
           fundDeposits: Array.isArray(parsed.fundDeposits)
             ? parsed.fundDeposits
-            : SEED_FUND_DEPOSITS,
+            : [],
           catalog: parsed.catalog,
           expenseCategories: normalizeExpenseCategories(parsed.expenseCategories),
           employees,
@@ -363,13 +421,23 @@ function loadInitialState(): InternalIspState {
           appsScriptConfig: {
             ...DEFAULT_APPS_SCRIPT_CONFIG,
             ...(parsed.appsScriptConfig || {}),
+            webAppUrl:
+              parsed.appsScriptConfig?.webAppUrl ||
+              DEFAULT_APPS_SCRIPT_CONFIG.webAppUrl,
+            secretKey:
+              parsed.appsScriptConfig?.secretKey ||
+              DEFAULT_APPS_SCRIPT_CONFIG.secretKey,
+            autoSync:
+              parsed.appsScriptConfig?.webAppUrl
+                ? Boolean(parsed.appsScriptConfig.autoSync)
+                : DEFAULT_APPS_SCRIPT_CONFIG.autoSync,
           },
-          discordConfig: normalizeDiscordWebhookConfig(parsed.discordConfig),
+          discordConfig: mergeDiscordWithEnvDefaults(parsed.discordConfig),
         };
       }
     }
   } catch {
-    // Fall back to seed data if storage is unavailable or corrupted
+    // Fall back to clean production defaults if storage is unavailable or corrupted
   }
   return {
     customers: SEED_CUSTOMERS,
@@ -384,7 +452,7 @@ function loadInitialState(): InternalIspState {
     roles: SEED_ROLES,
     activeEmployeeId: SEED_EMPLOYEES[0].id,
     appsScriptConfig: DEFAULT_APPS_SCRIPT_CONFIG,
-    discordConfig: createDefaultDiscordWebhookConfig(),
+    discordConfig: createEnvAwareDiscordConfig(),
   };
 }
 
@@ -1623,10 +1691,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     skipNextAutoSyncRef.current = true;
     setState((prev) => ({
       ...prev,
-      customers:
-        Array.isArray(snapshot.customers) && snapshot.customers.length > 0
-          ? snapshot.customers
-          : prev.customers,
+      customers: Array.isArray(snapshot.customers)
+        ? snapshot.customers
+        : prev.customers,
       distributions:
         Array.isArray(snapshot.distributions)
           ? snapshot.distributions
@@ -1704,6 +1771,50 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const latestStateRef = useRef(state);
   latestStateRef.current = state;
+
+  useEffect(() => {
+    const cfg = latestStateRef.current.appsScriptConfig;
+    if (!cfg.webAppUrl) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        setAutoSyncState('syncing');
+        const loaded = await pullDatabaseFromAppsScript(cfg);
+        if (cancelled) return;
+        const remoteTotalRecords =
+          loaded.counts.customers +
+          loaded.counts.distributions +
+          loaded.counts.expenses +
+          loaded.counts.loans +
+          loaded.counts.fundDeposits +
+          loaded.counts.transfers;
+        const localTotalRecords =
+          latestStateRef.current.customers.length +
+          latestStateRef.current.distributions.length +
+          latestStateRef.current.expenses.length +
+          latestStateRef.current.loans.length +
+          latestStateRef.current.fundDeposits.length +
+          latestStateRef.current.transfers.length;
+        if (remoteTotalRecords > 0 || loaded.counts.employees > 0 || localTotalRecords === 0) {
+          replaceDatabaseFromAppsScript({
+            ...loaded.snapshot,
+            appsScriptConfig: {
+              ...cfg,
+              spreadsheetTitle: loaded.spreadsheetTitle || cfg.spreadsheetTitle,
+              spreadsheetUrl: loaded.spreadsheetUrl || cfg.spreadsheetUrl,
+              lastSyncedAt: new Date().toISOString(),
+            },
+          });
+        }
+        setAutoSyncState('idle');
+      } catch {
+        if (!cancelled) setAutoSyncState('error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!hasMountedAutoSyncRef.current) {
