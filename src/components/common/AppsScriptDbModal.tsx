@@ -156,7 +156,8 @@ export const AppsScriptDbModal: React.FC = () => {
       updateAppsScriptConfig(nextConfig);
       setUrlInput(validUrl);
 
-      // Immediately hydrate live data from the connected Google Sheet
+      // Immediately hydrate live data from the connected Google Sheet,
+      // or initialize/push local data if the Google Sheet has 0 records yet.
       try {
         const loaded = await pullDatabaseFromAppsScript(nextConfig);
         const remoteCount =
@@ -166,7 +167,15 @@ export const AppsScriptDbModal: React.FC = () => {
           loaded.counts.loans +
           loaded.counts.fundDeposits +
           loaded.counts.transfers;
-        if (remoteCount > 0 || loaded.counts.employees > 0) {
+        const localCount =
+          customers.length +
+          distributions.length +
+          expenses.length +
+          loans.length +
+          fundDeposits.length +
+          transfers.length;
+
+        if (remoteCount > 0) {
           replaceDatabaseFromAppsScript({
             ...loaded.snapshot,
             appsScriptConfig: {
@@ -180,9 +189,50 @@ export const AppsScriptDbModal: React.FC = () => {
           });
           setStatusMessage({
             kind: 'success',
-            text: `Connected & Live Sync ON for "${loaded.spreadsheetTitle || ping.spreadsheetTitle || 'Google Sheet'}" — loaded ${loaded.counts.customers} customers, ${loaded.counts.expenses} expenses & ${loaded.counts.employees} employees. Changes now sync automatically both ways.`,
+            text: `Connected & Live Sync ON for "${loaded.spreadsheetTitle || ping.spreadsheetTitle || 'Google Sheet'}" — loaded ${loaded.counts.customers} customers, ${loaded.counts.expenses} expenses, ${loaded.counts.loans} loans, ${loaded.counts.fundDeposits} fund deposits & ${loaded.counts.employees} employees.`,
+          });
+        } else if (localCount > 0 || (ping.sheetsCount ?? 0) <= 1) {
+          const pushed = await pushDatabaseToAppsScript(nextConfig, {
+            customers,
+            distributions,
+            expenses,
+            loans,
+            transfers,
+            fundDeposits,
+            catalog,
+            expenseCategories,
+            employees,
+            roles,
+            activeEmployeeId,
+            appsScriptConfig: nextConfig,
+            discordConfig,
+          });
+          updateAppsScriptConfig({
+            ...nextConfig,
+            spreadsheetTitle:
+              pushed.spreadsheetTitle || nextConfig.spreadsheetTitle,
+            spreadsheetUrl:
+              pushed.spreadsheetUrl || nextConfig.spreadsheetUrl,
+            lastSyncedAt: pushed.syncedAt || new Date().toISOString(),
+          });
+          setStatusMessage({
+            kind: 'success',
+            text: `Connected & Live Sync ON for "${pushed.spreadsheetTitle || ping.spreadsheetTitle || 'Google Sheet'}" — synced all ${pushed.syncedTabs?.length ?? SECTION_TAB_CATALOG.length} tabs (${loans.length} loans, ${fundDeposits.length} fund deposits).`,
           });
         } else {
+          if (loaded.counts.employees > 0 || loaded.counts.roles > 0) {
+            replaceDatabaseFromAppsScript({
+              ...loaded.snapshot,
+              appsScriptConfig: {
+                ...nextConfig,
+                spreadsheetTitle:
+                  loaded.spreadsheetTitle || nextConfig.spreadsheetTitle,
+                spreadsheetUrl:
+                  loaded.spreadsheetUrl || nextConfig.spreadsheetUrl,
+                lastSyncedAt: new Date().toISOString(),
+              },
+            });
+          }
           setStatusMessage({
             kind: 'success',
             text: `Connected & Live Sync ON for "${ping.spreadsheetTitle || 'Google Sheet'}" (${ping.sheetsCount ?? 0} tab(s)). Every change will now sync automatically both ways.`,
@@ -276,7 +326,7 @@ export const AppsScriptDbModal: React.FC = () => {
         replaceDatabaseFromAppsScript(loaded.snapshot);
         setStatusMessage({
           kind: 'success',
-          text: `Loaded ${loaded.counts.customers} customers, ${loaded.counts.distributions} ledger rows, ${loaded.counts.expenses} expenses, ${loaded.counts.loans} loans, and ${loaded.counts.employees} employees from "${loaded.spreadsheetTitle}".`,
+          text: `Loaded ${loaded.counts.customers} customers, ${loaded.counts.distributions} ledger rows, ${loaded.counts.expenses} expenses, ${loaded.counts.loans} loans, ${loaded.counts.fundDeposits} fund deposits, and ${loaded.counts.employees} employees from "${loaded.spreadsheetTitle}".`,
         });
       }
     } catch (err) {

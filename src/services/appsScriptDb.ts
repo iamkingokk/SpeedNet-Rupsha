@@ -1046,21 +1046,44 @@ export async function pullDatabaseFromAppsScript(
   if (!config.webAppUrl) {
     throw new Error('Connect a Google Apps Script Web App URL first.');
   }
-  const url = new URL(validateAppsScriptUrl(config.webAppUrl));
-  url.searchParams.set('action', 'pull');
-  if (config.secretKey?.trim()) {
-    url.searchParams.set('secret', config.secretKey.trim());
+  const baseUrl = validateAppsScriptUrl(config.webAppUrl);
+  const secret = config.secretKey?.trim() || '';
+
+  // Use POST action="pull" with explicit CANONICAL_DB_TABS so even older deployed
+  // Code.gs versions (whose hardcoded CANONICAL_TABS lacked Fund_Deposits) still
+  // read and return Fund_Deposits, Business_Loans, and every canonical tab.
+  let data: AppsScriptPullRawResult;
+  try {
+    data = await fetchAppsScriptJson<AppsScriptPullRawResult>(baseUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8',
+      },
+      body: JSON.stringify({
+        action: 'pull',
+        secret,
+        tabs: [...CANONICAL_DB_TABS],
+      }),
+    });
+  } catch {
+    const url = new URL(baseUrl);
+    url.searchParams.set('action', 'pull');
+    url.searchParams.set('tabs', CANONICAL_DB_TABS.join(','));
+    if (secret) {
+      url.searchParams.set('secret', secret);
+    }
+    data = await fetchAppsScriptJson<AppsScriptPullRawResult>(url.toString(), {
+      method: 'GET',
+    });
   }
 
-  const data = await fetchAppsScriptJson<AppsScriptPullRawResult>(
-    url.toString(),
-    { method: 'GET' },
-  );
   if (!data.ok || !data.tabs) {
     throw new Error(data.error || 'Failed to load data from Google Sheet.');
   }
 
   const byTab = data.tabs;
+  const hasTab = (tabName: string): boolean =>
+    Object.prototype.hasOwnProperty.call(byTab, tabName);
 
   // Customers (supports both new 28-col layout and legacy 18-col layout)
   const customers: Customer[] = (byTab.Customers || [])
@@ -1209,41 +1232,47 @@ export async function pullDatabaseFromAppsScript(
     });
 
   // Business_Loans (supports new 14-col layout and legacy 11-col layout)
-  const loans: BusinessLoan[] = (byTab.Business_Loans || [])
+  const rawLoanTab = byTab.Business_Loans || [];
+  const loanHeader = rawLoanTab[0] || [];
+  const loanHeaderIsExtended =
+    String(loanHeader[1] || '').trim().toLowerCase() === 'loan type';
+  const loans: BusinessLoan[] = rawLoanTab
     .slice(1)
-    .filter((r) => r[0] && r[1])
+    .filter((r) => String(r[0] || '').trim() && (String(r[1] || '').trim() || String(r[3] || '').trim()))
     .map((r) => {
-      const isExtended = r.length >= 13;
+      const isExtended = loanHeaderIsExtended || r.length >= 13;
       if (isExtended) {
         return {
-          id: r[0],
+          id: String(r[0]).trim(),
           loanType:
-            r[1] === 'Employee Pocket Due'
+            String(r[1] || '').trim() === 'Employee Pocket Due'
               ? 'Employee Pocket Due'
               : 'Business Loan',
-          employeeId: r[2] || undefined,
-          lenderName: r[3],
-          purpose: r[4] || '',
+          employeeId: String(r[2] || '').trim() || undefined,
+          lenderName: String(r[3] || '').trim() || 'Lender',
+          purpose: String(r[4] || '').trim(),
           principalAmount: Number(r[5]) || 0,
           monthlyExtraAmount: Number(r[6]) || 0,
-          startDate: r[7] || TODAY_ISO,
-          notes: r[11] || undefined,
+          startDate: String(r[7] || '').trim() || TODAY_ISO,
+          notes: String(r[11] || '').trim() || undefined,
           repayments: safeJsonParse(r[12], []),
           pocketAdvances: r[13] ? safeJsonParse(r[13], undefined) : undefined,
         };
       }
       return {
-        id: r[0],
-        lenderName: r[1],
-        purpose: r[2] || '',
+        id: String(r[0]).trim(),
+        lenderName: String(r[1] || '').trim() || 'Lender',
+        purpose: String(r[2] || '').trim(),
         principalAmount: Number(r[3]) || 0,
         monthlyExtraAmount: Number(r[4]) || 0,
-        startDate: r[5] || TODAY_ISO,
-        notes: r[6] || undefined,
+        startDate: String(r[5] || '').trim() || TODAY_ISO,
+        notes: String(r[6] || '').trim() || undefined,
         repayments: safeJsonParse(r[7], []),
         loanType:
-          r[8] === 'Employee Pocket Due' ? 'Employee Pocket Due' : 'Business Loan',
-        employeeId: r[9] || undefined,
+          String(r[8] || '').trim() === 'Employee Pocket Due'
+            ? 'Employee Pocket Due'
+            : 'Business Loan',
+        employeeId: String(r[9] || '').trim() || undefined,
         pocketAdvances: r[10] ? safeJsonParse(r[10], undefined) : undefined,
       };
     });
@@ -1251,23 +1280,26 @@ export async function pullDatabaseFromAppsScript(
   // Fund_Deposits
   const fundDeposits: FundDeposit[] = (byTab.Fund_Deposits || [])
     .slice(1)
-    .filter((r) => r[0] && r[2])
-    .map((r) => ({
-      id: r[0],
-      date: r[1] || TODAY_ISO,
-      fundType: (
-        ['Service Charge Pool', 'Office Fund', 'Loan Fund'].includes(r[2])
-          ? r[2]
-          : 'Office Fund'
-      ) as FundAccountType,
-      amount: Number(r[3]) || 0,
-      addedBy: r[4] || 'Office Treasury',
-      paymentMethod: (r[5] as FundDeposit['paymentMethod']) || 'Cash',
-      reference: r[6] || undefined,
-      description: r[7] || 'Fund Deposit',
-      linkedLoanId: r[8] || undefined,
-      sourceLoanName: r[9] || undefined,
-    }));
+    .filter((r) => String(r[0] || '').trim() && String(r[2] || '').trim())
+    .map((r) => {
+      const normalizedType = String(r[2] || '').trim();
+      return {
+        id: String(r[0]).trim(),
+        date: String(r[1] || '').trim() || TODAY_ISO,
+        fundType: (
+          ['Service Charge Pool', 'Office Fund', 'Loan Fund'].includes(normalizedType)
+            ? normalizedType
+            : 'Office Fund'
+        ) as FundAccountType,
+        amount: Number(r[3]) || 0,
+        addedBy: String(r[4] || '').trim() || 'Office Treasury',
+        paymentMethod: (String(r[5] || '').trim() as FundDeposit['paymentMethod']) || 'Cash',
+        reference: String(r[6] || '').trim() || undefined,
+        description: String(r[7] || '').trim() || 'Fund Deposit',
+        linkedLoanId: String(r[8] || '').trim() || undefined,
+        sourceLoanName: String(r[9] || '').trim() || undefined,
+      };
+    });
 
   // Service_Charge_Transfers
   const transfers: ServiceChargeTransfer[] = (
@@ -1373,16 +1405,16 @@ export async function pullDatabaseFromAppsScript(
     spreadsheetTitle: data.spreadsheetTitle || 'SpeedNet Rupsha — Sheet Database',
     spreadsheetUrl: data.spreadsheetUrl || '',
     snapshot: {
-      customers,
-      catalog,
+      customers: hasTab('Customers') ? customers : undefined,
+      catalog: hasTab('Products_Catalog') ? catalog : undefined,
       expenseCategories,
-      distributions,
-      expenses,
-      loans,
-      transfers,
-      fundDeposits,
-      employees,
-      roles: roles.length > 0 ? roles : undefined,
+      distributions: hasTab('Product_Ledger') ? distributions : undefined,
+      expenses: hasTab('Expenses') ? expenses : undefined,
+      loans: hasTab('Business_Loans') ? loans : undefined,
+      transfers: hasTab('Service_Charge_Transfers') ? transfers : undefined,
+      fundDeposits: hasTab('Fund_Deposits') ? fundDeposits : undefined,
+      employees: hasTab('Employees') && employees.length > 0 ? employees : undefined,
+      roles: hasTab('Roles') && roles.length > 0 ? roles : undefined,
       activeEmployeeId,
       discordConfig,
       appsScriptConfig: {

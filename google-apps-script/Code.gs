@@ -22,6 +22,7 @@ const CANONICAL_TABS = [
   'Product_Ledger',
   'Expenses',
   'Business_Loans',
+  'Loan_Repayments',
   'Fund_Deposits',
   'Service_Charge_Transfers',
   'Employees',
@@ -160,7 +161,15 @@ function doGet(e) {
     var action = params.action || 'ping';
 
     if (action === 'pull') {
-      var tabs = readTabs_(ss, CANONICAL_TABS);
+      var requestedTabs = params.tabs
+        ? String(params.tabs)
+            .split(',')
+            .map(function (t) {
+              return t.trim();
+            })
+            .filter(Boolean)
+        : CANONICAL_TABS;
+      var tabs = readTabs_(ss, requestedTabs);
       return jsonResponse_({
         ok: true,
         action: 'pull',

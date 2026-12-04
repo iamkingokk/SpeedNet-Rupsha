@@ -1917,11 +1917,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           currentState.fundDeposits.length +
           currentState.transfers.length;
 
-        // If remote sheet is brand-new empty while local already has real records, push local up once
+        // If remote sheet has 0 business records while local already has records
+        // (even if the sheet already has a default Super Admin employee row),
+        // push local records up instead of wiping local Business Loans / Fund Deposits!
         if (
           isInitial &&
           remoteTotalRecords === 0 &&
-          loaded.counts.employees === 0 &&
           localTotalRecords > 0 &&
           cfg.autoSync
         ) {
@@ -1929,7 +1930,11 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           try {
             const pushed = await pushDatabaseToAppsScript(cfg, currentState);
             if (!cancelled) {
-              lastSyncedFingerprintRef.current = buildDataFingerprint(currentState);
+              const pushedFp = buildDataFingerprint(currentState);
+              lastSyncedFingerprintRef.current = pushedFp;
+              if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
+                hasPendingLocalPushRef.current = false;
+              }
               setState((prev) => ({
                 ...prev,
                 appsScriptConfig: {
@@ -2038,7 +2043,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     state.appsScriptConfig.autoSync,
   ]);
 
-  // Live Auto-Push to Google Sheet on every local edit (800ms debounce)
+  // Live Auto-Push to Google Sheet on every local edit (800ms debounce + auto-retry)
   useEffect(() => {
     if (!hasMountedAutoSyncRef.current) {
       hasMountedAutoSyncRef.current = true;
@@ -2052,9 +2057,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return;
     }
 
+    let cancelled = false;
+    let retryTimer: number | null = null;
     hasPendingLocalPushRef.current = true;
 
-    const timer = window.setTimeout(async () => {
+    const executePush = async (attempt: number) => {
+      if (cancelled) return;
       const snapshotToPush = latestStateRef.current;
       if (
         !snapshotToPush.appsScriptConfig.autoSync ||
@@ -2063,6 +2071,13 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         hasPendingLocalPushRef.current = false;
         return;
       }
+      if (isPushingRef.current) {
+        retryTimer = window.setTimeout(() => {
+          void executePush(attempt);
+        }, 1200);
+        return;
+      }
+
       isPushingRef.current = true;
       try {
         setAutoSyncState('syncing');
@@ -2071,6 +2086,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           snapshotToPush.appsScriptConfig,
           snapshotToPush,
         );
+        if (cancelled) return;
         lastSyncedFingerprintRef.current = pushedFp;
         if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
           hasPendingLocalPushRef.current = false;
@@ -2088,15 +2104,33 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           },
         }));
       } catch {
-        hasPendingLocalPushRef.current = false;
+        if (cancelled) return;
         setAutoSyncState('error');
+        // Keep hasPendingLocalPushRef = true while retrying so a 15s background pull
+        // NEVER wipes out newly added local Business Loans / Fund Deposits!
+        if (attempt < 4) {
+          const backoffMs = Math.min(12000, 2500 * attempt);
+          retryTimer = window.setTimeout(() => {
+            void executePush(attempt + 1);
+          }, backoffMs);
+        }
       } finally {
         isPushingRef.current = false;
       }
+    };
+
+    const timer = window.setTimeout(() => {
+      void executePush(1);
     }, 800);
 
-    return () => window.clearTimeout(timer);
-  }, [dataSyncFingerprint]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+      }
+    };
+  }, [dataSyncFingerprint, state.appsScriptConfig.autoSync, state.appsScriptConfig.webAppUrl]);
 
   const saveDiscordChannelUrl = (
     eventKey: DiscordEventKey,
