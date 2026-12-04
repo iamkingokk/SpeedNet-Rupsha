@@ -668,13 +668,107 @@ interface IspStoreContextValue {
   resetDemoData: () => void;
 }
 
+const SESSION_STORAGE_KEY = 'speednet_rupsha_session_v1';
+
+const VALID_MAIN_MODULES: ReadonlySet<MainModule> = new Set<MainModule>([
+  'portal',
+  'registration',
+  'expense-entry',
+  'users',
+]);
+
+const VALID_USER_SECTIONS: ReadonlySet<UserSection> = new Set<UserSection>([
+  'overview',
+  'schedule',
+  'status',
+  'completed-connections',
+  'add-product',
+  'product-ledger',
+  'cost-ledger',
+  'fund-management',
+  'expense-approval',
+  'expenses-ledger',
+  'business-loan',
+  'audit-report',
+  'expense-category',
+  'employee-management',
+  'role-management',
+  'discord-webhooks',
+]);
+
+interface SavedPortalSession {
+  isPortalAuthenticated: boolean;
+  activeModule: MainModule;
+  userSection: UserSection;
+  employeeId?: string;
+}
+
+function loadSavedSession(initialState: InternalIspState): SavedPortalSession {
+  const fallback: SavedPortalSession = {
+    isPortalAuthenticated: false,
+    activeModule: 'portal',
+    userSection: 'overview',
+  };
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<SavedPortalSession>;
+
+    const targetEmployeeId = parsed.employeeId || initialState.activeEmployeeId;
+    const matchedEmployee = initialState.employees.find(
+      (emp) => emp.id === targetEmployeeId && emp.status === 'Active',
+    );
+    const isAuthenticated = Boolean(parsed.isPortalAuthenticated && matchedEmployee);
+
+    const parsedModule: MainModule =
+      parsed.activeModule && VALID_MAIN_MODULES.has(parsed.activeModule)
+        ? parsed.activeModule
+        : 'portal';
+    const safeModule: MainModule =
+      parsedModule === 'users' && !isAuthenticated ? 'portal' : parsedModule;
+
+    const safeSection: UserSection =
+      parsed.userSection && VALID_USER_SECTIONS.has(parsed.userSection)
+        ? parsed.userSection
+        : 'overview';
+
+    return {
+      isPortalAuthenticated: isAuthenticated,
+      activeModule: safeModule,
+      userSection: safeSection,
+      employeeId: matchedEmployee?.id,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 const IspStoreContext = createContext<IspStoreContextValue | null>(null);
 
 export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<InternalIspState>(() => loadInitialState());
-  const [activeModule, setActiveModuleState] = useState<MainModule>('portal');
-  const [isPortalAuthenticated, setIsPortalAuthenticated] = useState<boolean>(false);
-  const [userSection, setUserSection] = useState<UserSection>('overview');
+  const initialBootRef = useRef<{
+    state: InternalIspState;
+    session: SavedPortalSession;
+  } | null>(null);
+  if (!initialBootRef.current) {
+    const loadedState = loadInitialState();
+    const savedSession = loadSavedSession(loadedState);
+    if (savedSession.employeeId && savedSession.employeeId !== loadedState.activeEmployeeId) {
+      loadedState.activeEmployeeId = savedSession.employeeId;
+    }
+    initialBootRef.current = { state: loadedState, session: savedSession };
+  }
+
+  const [state, setState] = useState<InternalIspState>(() => initialBootRef.current!.state);
+  const [activeModule, setActiveModuleState] = useState<MainModule>(
+    () => initialBootRef.current!.session.activeModule,
+  );
+  const [isPortalAuthenticated, setIsPortalAuthenticated] = useState<boolean>(
+    () => initialBootRef.current!.session.isPortalAuthenticated,
+  );
+  const [userSection, setUserSection] = useState<UserSection>(
+    () => initialBootRef.current!.session.userSection,
+  );
   const [selectedCustomerForDistribution, setSelectedCustomerForDistribution] = useState<
     string | null
   >(null);
@@ -760,6 +854,11 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const logoutFromUserManagement = () => {
     setIsPortalAuthenticated(false);
     setActiveModuleState('portal');
+    try {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   useEffect(() => {
@@ -769,6 +868,29 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Ignore quota errors
     }
   }, [state]);
+
+  useEffect(() => {
+    try {
+      const payload: SavedPortalSession = {
+        isPortalAuthenticated,
+        activeModule,
+        userSection,
+        employeeId: isPortalAuthenticated ? state.activeEmployeeId : undefined,
+      };
+      localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [isPortalAuthenticated, activeModule, userSection, state.activeEmployeeId]);
+
+  // If the signed-in employee is explicitly marked Inactive (e.g., via remote sync), sign them out
+  useEffect(() => {
+    if (!isPortalAuthenticated) return;
+    const currentEmp = state.employees.find((e) => e.id === state.activeEmployeeId);
+    if (currentEmp && currentEmp.status !== 'Active') {
+      logoutFromUserManagement();
+    }
+  }, [isPortalAuthenticated, state.employees, state.activeEmployeeId]);
 
   const activeEmployee = useMemo(() => {
     return (
