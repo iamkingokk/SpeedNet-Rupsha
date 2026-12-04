@@ -39,7 +39,7 @@ export const ProductLedger: React.FC = () => {
 
   const [customerId, setCustomerId] = useState<string>('');
   const [fiberTypeId, setFiberTypeId] = useState<string>(
-    catalog.fiberOptions[0]?.id ?? 'fiber-2c',
+    catalog.fiberOptions[0]?.id ?? '',
   );
   const [directMeters, setDirectMeters] = useState<string>('');
   const [startReading, setStartReading] = useState<string>('');
@@ -99,7 +99,7 @@ export const ProductLedger: React.FC = () => {
 
     if (hasPreAssignedMaterials(cust.preAssignedMaterials)) {
       const m = cust.preAssignedMaterials!;
-      setFiberTypeId(m.fiberTypeId || catalog.fiberOptions[0].id);
+      setFiberTypeId(m.fiberTypeId || catalog.fiberOptions[0]?.id || '');
       setDirectMeters(m.fiberMeters ? String(m.fiberMeters) : '');
       setStartReading(m.startReading != null ? String(m.startReading) : '');
       setEndReading(m.endReading != null ? String(m.endReading) : '');
@@ -110,7 +110,7 @@ export const ProductLedger: React.FC = () => {
       setAllocationSource('auto');
       setNotes('Auto-loaded from registration form');
     } else {
-      setFiberTypeId(catalog.fiberOptions[0]?.id ?? 'fiber-2c');
+      setFiberTypeId(catalog.fiberOptions[0]?.id ?? '');
       setDirectMeters('');
       setStartReading('');
       setEndReading('');
@@ -443,11 +443,15 @@ export const ProductLedger: React.FC = () => {
                   onChange={(e) => setFiberTypeId(e.target.value)}
                   className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                 >
-                  {catalog.fiberOptions.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.name} (৳{opt.ratePerMeter}/m)
-                    </option>
-                  ))}
+                  {catalog.fiberOptions.length === 0 ? (
+                    <option value="">-- No Fiber Cable in Catalog --</option>
+                  ) : (
+                    catalog.fiberOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.name} (৳{opt.ratePerMeter}/m)
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
             </div>

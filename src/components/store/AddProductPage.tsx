@@ -152,7 +152,6 @@ export const AddProductPage: React.FC = () => {
     }
     if (id === 'none') return;
     if (itemGroup === 'fiber') {
-      if (catalog.fiberOptions.length <= 1) return;
       updateMaterialCatalog({
         ...catalog,
         fiberOptions: catalog.fiberOptions.filter((f) => f.id !== id),
@@ -394,6 +393,11 @@ export const AddProductPage: React.FC = () => {
             Dropdown label: Name (৳Price/m)
           </p>
           <div className="space-y-2.5">
+            {catalog.fiberOptions.length === 0 && (
+              <p className="text-xs text-slate-400 italic py-2">
+                No fiber cables in catalog yet. Add one above.
+              </p>
+            )}
             {catalog.fiberOptions.map((item) => {
               const isEditing = editingKey === `fiber:${item.id}`;
               return (
@@ -457,16 +461,14 @@ export const AddProductPage: React.FC = () => {
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
-                        {catalog.fiberOptions.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => deleteItem('fiber', item.id, item.name)}
-                            aria-label={`Delete ${item.name}`}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => deleteItem('fiber', item.id, item.name)}
+                          aria-label={`Delete ${item.name}`}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
                     </div>
                   )}

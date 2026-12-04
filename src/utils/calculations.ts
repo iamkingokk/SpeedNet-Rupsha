@@ -108,13 +108,25 @@ export function calculateProductDistributionCosts(
 ): DistributionCostResult {
   const fiberOpt =
     catalog.fiberOptions.find((f) => f.id === input.fiberTypeId) ??
-    catalog.fiberOptions[0];
+    catalog.fiberOptions[0] ?? {
+      id: 'none',
+      name: 'None',
+      ratePerMeter: 0,
+    };
   const tjOpt =
     catalog.tjOptions.find((t) => t.id === input.tjTypeId) ??
-    catalog.tjOptions[0];
+    catalog.tjOptions[0] ?? {
+      id: 'none',
+      name: 'None',
+      unitPrice: 0,
+    };
   const patchOpt =
     catalog.patchCordOptions.find((p) => p.id === input.patchCordTypeId) ??
-    catalog.patchCordOptions[0];
+    catalog.patchCordOptions[0] ?? {
+      id: 'none',
+      name: 'None',
+      unitPrice: 0,
+    };
 
   const meters = Math.max(0, Number(input.fiberMeters) || 0);
   const tjQty = tjOpt.id === 'none' ? 0 : Math.max(0, Number(input.tjQty) || 0);

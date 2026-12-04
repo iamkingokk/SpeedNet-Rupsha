@@ -1166,12 +1166,18 @@ export async function pullDatabaseFromAppsScript(
     const patchCordOptions = rawProducts
       .filter((r) => r[0] === 'Patch Cord')
       .map((r) => ({ id: r[1], name: r[2], unitPrice: Number(r[3]) || 0 }));
-    if (
-      fiberOptions.length > 0 &&
-      tjOptions.length > 0 &&
-      patchCordOptions.length > 0
-    ) {
-      catalog = { fiberOptions, tjOptions, patchCordOptions };
+    if (tjOptions.length > 0 || patchCordOptions.length > 0 || fiberOptions.length > 0) {
+      catalog = {
+        fiberOptions,
+        tjOptions:
+          tjOptions.length > 0
+            ? tjOptions
+            : [{ id: 'none', name: 'None', unitPrice: 0 }],
+        patchCordOptions:
+          patchCordOptions.length > 0
+            ? patchCordOptions
+            : [{ id: 'none', name: 'None', unitPrice: 0 }],
+      };
     }
   }
 
