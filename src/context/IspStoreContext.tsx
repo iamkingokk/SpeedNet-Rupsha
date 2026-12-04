@@ -564,6 +564,9 @@ interface IspStoreContextValue {
   mobileNavOpen: boolean;
   setMobileNavOpen: (open: boolean) => void;
   autoSyncState: 'idle' | 'syncing' | 'error';
+  lastSyncError: string | null;
+  lastServerCounts: Record<string, number> | null;
+  recordServerSyncCounts: (counts: Record<string, number>) => void;
 
   // Customer actions
   registerCustomer: (input: NewCustomerInput) => Customer;
@@ -677,6 +680,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [appsScriptModalOpen, setAppsScriptModalOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [autoSyncState, setAutoSyncState] = useState<'idle' | 'syncing' | 'error'>('idle');
+  const [lastSyncError, setLastSyncError] = useState<string | null>(null);
+  const [lastServerCounts, setLastServerCounts] = useState<Record<string, number> | null>(null);
+
+  const recordServerSyncCounts = (counts: Record<string, number>) => {
+    setLastServerCounts((prev) => ({ ...(prev || {}), ...counts }));
+  };
   const [discordLogs, setDiscordLogs] = useState<DiscordDeliveryLog[]>([]);
   const hasMountedAutoSyncRef = useRef(false);
   const lastSyncedFingerprintRef = useRef<string | null>(null);
@@ -1930,6 +1939,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           try {
             const pushed = await pushDatabaseToAppsScript(cfg, currentState);
             if (!cancelled) {
+              if (pushed.counts) {
+                recordServerSyncCounts(pushed.counts);
+              }
               const pushedFp = buildDataFingerprint(currentState);
               lastSyncedFingerprintRef.current = pushedFp;
               if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
@@ -1950,7 +1962,10 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           } finally {
             isPushingRef.current = false;
           }
-          if (!cancelled) setAutoSyncState('idle');
+          if (!cancelled) {
+            setAutoSyncState('idle');
+            setLastSyncError(null);
+          }
           return;
         }
 
@@ -1968,6 +1983,17 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const nextFp = buildDataFingerprint(nextMerged);
         lastSyncedFingerprintRef.current = nextFp;
         lastPullCompletedAtRef.current = Date.now();
+        recordServerSyncCounts({
+          Customers: loaded.counts.customers,
+          Products_Catalog: loaded.counts.products,
+          Product_Ledger: loaded.counts.distributions,
+          Expenses: loaded.counts.expenses,
+          Business_Loans: loaded.counts.loans,
+          Fund_Deposits: loaded.counts.fundDeposits,
+          Service_Charge_Transfers: loaded.counts.transfers,
+          Employees: loaded.counts.employees,
+          Roles: loaded.counts.roles,
+        });
 
         if (nextFp !== currentFp) {
           setState(nextMerged);
@@ -1990,10 +2016,16 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }));
         }
 
-        if (!cancelled) setAutoSyncState('idle');
-      } catch {
+        if (!cancelled) {
+          setAutoSyncState('idle');
+          setLastSyncError(null);
+        }
+      } catch (err) {
         if (!cancelled && isInitial) {
           setAutoSyncState('error');
+          setLastSyncError(
+            err instanceof Error ? err.message : 'Failed to pull from Google Sheet.',
+          );
         }
       } finally {
         isPullingRef.current = false;
@@ -2087,11 +2119,15 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           snapshotToPush,
         );
         if (cancelled) return;
+        if (res.counts) {
+          recordServerSyncCounts(res.counts);
+        }
         lastSyncedFingerprintRef.current = pushedFp;
         if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
           hasPendingLocalPushRef.current = false;
         }
         setAutoSyncState('idle');
+        setLastSyncError(null);
         setState((prev) => ({
           ...prev,
           appsScriptConfig: {
@@ -2103,9 +2139,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             lastSyncedAt: res.syncedAt || new Date().toISOString(),
           },
         }));
-      } catch {
+      } catch (err) {
         if (cancelled) return;
         setAutoSyncState('error');
+        setLastSyncError(
+          err instanceof Error ? err.message : 'Failed to auto-sync to Google Sheet.',
+        );
         // Keep hasPendingLocalPushRef = true while retrying so a 15s background pull
         // NEVER wipes out newly added local Business Loans / Fund Deposits!
         if (attempt < 4) {
@@ -2284,6 +2323,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       mobileNavOpen,
       setMobileNavOpen,
       autoSyncState,
+      lastSyncError,
+      lastServerCounts,
+      recordServerSyncCounts,
       registerCustomer,
       updateCustomerStatusAndDate,
       deleteCustomer,
@@ -2334,6 +2376,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       discordLogs,
       mobileNavOpen,
       autoSyncState,
+      lastSyncError,
+      lastServerCounts,
     ],
   );
 

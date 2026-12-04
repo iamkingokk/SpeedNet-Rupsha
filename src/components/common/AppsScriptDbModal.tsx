@@ -36,6 +36,9 @@ export const AppsScriptDbModal: React.FC = () => {
     updateAppsScriptConfig,
     replaceDatabaseFromAppsScript,
     autoSyncState,
+    lastSyncError,
+    lastServerCounts,
+    recordServerSyncCounts,
     customers,
     distributions,
     expenses,
@@ -176,6 +179,17 @@ export const AppsScriptDbModal: React.FC = () => {
           transfers.length;
 
         if (remoteCount > 0) {
+          recordServerSyncCounts({
+            Customers: loaded.counts.customers,
+            Products_Catalog: loaded.counts.products,
+            Product_Ledger: loaded.counts.distributions,
+            Expenses: loaded.counts.expenses,
+            Business_Loans: loaded.counts.loans,
+            Fund_Deposits: loaded.counts.fundDeposits,
+            Service_Charge_Transfers: loaded.counts.transfers,
+            Employees: loaded.counts.employees,
+            Roles: loaded.counts.roles,
+          });
           replaceDatabaseFromAppsScript({
             ...loaded.snapshot,
             appsScriptConfig: {
@@ -207,6 +221,9 @@ export const AppsScriptDbModal: React.FC = () => {
             appsScriptConfig: nextConfig,
             discordConfig,
           });
+          if (pushed.counts) {
+            recordServerSyncCounts(pushed.counts);
+          }
           updateAppsScriptConfig({
             ...nextConfig,
             spreadsheetTitle:
@@ -220,6 +237,17 @@ export const AppsScriptDbModal: React.FC = () => {
             text: `Connected & Live Sync ON for "${pushed.spreadsheetTitle || ping.spreadsheetTitle || 'Google Sheet'}" — synced all ${pushed.syncedTabs?.length ?? SECTION_TAB_CATALOG.length} tabs (${loans.length} loans, ${fundDeposits.length} fund deposits).`,
           });
         } else {
+          recordServerSyncCounts({
+            Customers: loaded.counts.customers,
+            Products_Catalog: loaded.counts.products,
+            Product_Ledger: loaded.counts.distributions,
+            Expenses: loaded.counts.expenses,
+            Business_Loans: loaded.counts.loans,
+            Fund_Deposits: loaded.counts.fundDeposits,
+            Service_Charge_Transfers: loaded.counts.transfers,
+            Employees: loaded.counts.employees,
+            Roles: loaded.counts.roles,
+          });
           if (loaded.counts.employees > 0 || loaded.counts.roles > 0) {
             replaceDatabaseFromAppsScript({
               ...loaded.snapshot,
@@ -238,10 +266,14 @@ export const AppsScriptDbModal: React.FC = () => {
             text: `Connected & Live Sync ON for "${ping.spreadsheetTitle || 'Google Sheet'}" (${ping.sheetsCount ?? 0} tab(s)). Every change will now sync automatically both ways.`,
           });
         }
-      } catch {
+      } catch (syncErr) {
         setStatusMessage({
-          kind: 'success',
-          text: `Connected & Live Sync ON for "${ping.spreadsheetTitle || 'Google Sheet'}". Changes will now auto-sync with Google Sheet.`,
+          kind: 'error',
+          text: `Ping reached "${ping.spreadsheetTitle || 'Google Sheet'}", but initial POST sync failed: ${
+            syncErr instanceof Error
+              ? syncErr.message
+              : 'Ensure Code.gs is deployed as a New version with Execute as: Me and Who has access: Anyone.'
+          }`,
         });
       }
     } catch (err) {
@@ -308,6 +340,9 @@ export const AppsScriptDbModal: React.FC = () => {
           appsScriptConfig: effectiveConfig,
           discordConfig,
         });
+        if (res.counts) {
+          recordServerSyncCounts(res.counts);
+        }
         updateAppsScriptConfig({
           webAppUrl: validUrl,
           secretKey: secretInput.trim() || null,
@@ -319,10 +354,21 @@ export const AppsScriptDbModal: React.FC = () => {
         });
         setStatusMessage({
           kind: 'success',
-          text: `Synced all ${res.syncedTabs?.length ?? SECTION_TAB_CATALOG.length} section tabs to "${res.spreadsheetTitle || 'Google Sheet'}" with zero missing fields.`,
+          text: `Synced all ${res.syncedTabs?.length ?? SECTION_TAB_CATALOG.length} section tabs to "${res.spreadsheetTitle || 'Google Sheet'}" (Loans: ${res.counts?.Business_Loans ?? loans.length}, Fund Deposits: ${res.counts?.Fund_Deposits ?? fundDeposits.length}, Customers: ${res.counts?.Customers ?? customers.length}, Expenses: ${res.counts?.Expenses ?? expenses.length}).`,
         });
       } else {
         const loaded = await pullDatabaseFromAppsScript(effectiveConfig);
+        recordServerSyncCounts({
+          Customers: loaded.counts.customers,
+          Products_Catalog: loaded.counts.products,
+          Product_Ledger: loaded.counts.distributions,
+          Expenses: loaded.counts.expenses,
+          Business_Loans: loaded.counts.loans,
+          Fund_Deposits: loaded.counts.fundDeposits,
+          Service_Charge_Transfers: loaded.counts.transfers,
+          Employees: loaded.counts.employees,
+          Roles: loaded.counts.roles,
+        });
         replaceDatabaseFromAppsScript(loaded.snapshot);
         setStatusMessage({
           kind: 'success',
@@ -518,6 +564,18 @@ export const AppsScriptDbModal: React.FC = () => {
             </button>
           </div>
 
+          {autoSyncState === 'error' && lastSyncError && (
+            <div
+              role="alert"
+              className="rounded-xl px-3.5 py-2.5 text-[11px] font-medium bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-2"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+              <span>
+                <strong>Auto-sync error:</strong> {lastSyncError}
+              </span>
+            </div>
+          )}
+
           {appsScriptConfig.lastSyncedAt && (
             <p className="text-[11px] text-slate-500">
               Last synced:{' '}
@@ -593,25 +651,43 @@ export const AppsScriptDbModal: React.FC = () => {
             </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            {sectionRowCounts.map((item) => (
-              <div
-                key={item.tab}
-                className="rounded-xl bg-white/80 border border-white/90 px-3 py-2"
-              >
-                <p
-                  className="font-mono text-[11px] font-semibold text-slate-800 truncate"
-                  title={item.tab}
+            {sectionRowCounts.map((item) => {
+              const confirmedSheetRows =
+                lastServerCounts &&
+                Object.prototype.hasOwnProperty.call(lastServerCounts, item.tab)
+                  ? lastServerCounts[item.tab]
+                  : null;
+              return (
+                <div
+                  key={item.tab}
+                  className="rounded-xl bg-white/80 border border-white/90 px-3 py-2"
                 >
-                  {item.tab}
-                </p>
-                <p className="text-[10px] text-slate-500 truncate mt-0.5">
-                  {item.section}
-                </p>
-                <p className="font-mono text-xs font-bold text-blue-700 tabular-nums mt-1">
-                  {item.rows} {item.rows === 1 ? 'row' : 'rows'}
-                </p>
-              </div>
-            ))}
+                  <p
+                    className="font-mono text-[11px] font-semibold text-slate-800 truncate"
+                    title={item.tab}
+                  >
+                    {item.tab}
+                  </p>
+                  <p className="text-[10px] text-slate-500 truncate mt-0.5">
+                    {item.section}
+                  </p>
+                  <div className="flex items-center justify-between gap-1 mt-1">
+                    <p className="font-mono text-[11px] font-bold text-blue-700 tabular-nums">
+                      App: {item.rows}
+                    </p>
+                    {confirmedSheetRows !== null ? (
+                      <p className="font-mono text-[10px] font-semibold text-emerald-700 tabular-nums">
+                        Sheet: {confirmedSheetRows}
+                      </p>
+                    ) : (
+                      <p className="font-mono text-[10px] text-slate-400">
+                        Sheet: —
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 

@@ -355,14 +355,20 @@ export const OperationsSidebar: React.FC = () => {
             {!canSyncSheets ? (
               <Lock className="w-3.5 h-3.5 text-slate-400/70 shrink-0" />
             ) : (
-              <span className="text-[10px] font-mono text-emerald-300 shrink-0">
+              <span
+                className={`text-[10px] font-mono shrink-0 ${
+                  autoSyncState === 'error' ? 'text-rose-300' : 'text-emerald-300'
+                }`}
+              >
                 {autoSyncState === 'syncing'
                   ? 'Syncing'
-                  : appsScriptConfig.webAppUrl
-                    ? appsScriptConfig.autoSync
-                      ? 'Auto'
-                      : 'Linked'
-                    : 'Connect'}
+                  : autoSyncState === 'error'
+                    ? 'Error'
+                    : appsScriptConfig.webAppUrl
+                      ? appsScriptConfig.autoSync
+                        ? 'Auto'
+                        : 'Linked'
+                      : 'Connect'}
               </span>
             )}
           </button>
