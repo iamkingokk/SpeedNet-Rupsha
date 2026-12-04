@@ -1,5 +1,14 @@
-import React from 'react';
-import { ArrowLeft, LogOut, Menu, X, Zap } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  LogOut,
+  Menu,
+  RefreshCw,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useIspStore } from '../context/IspStoreContext';
 
 export const TopModuleBar: React.FC = () => {
@@ -11,12 +20,73 @@ export const TopModuleBar: React.FC = () => {
     mobileNavOpen,
     setMobileNavOpen,
     logoutFromUserManagement,
+    appsScriptConfig,
+    autoSyncState,
+    lastSyncError,
+    syncFromDatabaseNow,
   } = useIspStore();
+
+  const [manualSyncing, setManualSyncing] = useState(false);
+  const [syncFeedback, setSyncFeedback] = useState<{
+    kind: 'ok' | 'error';
+    message: string;
+  } | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   // Hide the top bar completely on the main Split Portal & Login screen
   if (activeModule === 'portal') {
     return null;
   }
+
+  const handleNavbarSync = async () => {
+    if (manualSyncing) return;
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = null;
+    }
+    setSyncFeedback(null);
+    setManualSyncing(true);
+    try {
+      const res = await syncFromDatabaseNow();
+      setSyncFeedback({
+        kind: res.ok ? 'ok' : 'error',
+        message: res.message,
+      });
+      feedbackTimerRef.current = window.setTimeout(
+        () => setSyncFeedback(null),
+        res.ok ? 2500 : 4500,
+      );
+    } finally {
+      setManualSyncing(false);
+    }
+  };
+
+  const isSyncBusy = manualSyncing || autoSyncState === 'syncing';
+  const isConnected = Boolean(appsScriptConfig.webAppUrl);
+
+  const syncTooltip = syncFeedback
+    ? syncFeedback.message
+    : lastSyncError
+      ? `Sync error: ${lastSyncError}`
+      : isConnected
+        ? appsScriptConfig.lastSyncedAt
+          ? `Sync latest data from Google Sheet (Last synced: ${new Date(
+              appsScriptConfig.lastSyncedAt,
+            ).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            })})`
+          : 'Sync latest data from Google Sheet database'
+        : 'Connect Google Sheet database to sync';
 
   const currentTitle =
     activeModule === 'registration'
@@ -75,8 +145,47 @@ export const TopModuleBar: React.FC = () => {
           )}
         </div>
 
-        {/* Zone 3: Contextual action */}
+        {/* Zone 3: Contextual actions */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleNavbarSync}
+            disabled={isSyncBusy}
+            title={syncTooltip}
+            aria-label="Sync data from database"
+            data-testid="topbar-sync-btn"
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
+              syncFeedback?.kind === 'ok'
+                ? 'bg-emerald-50/95 border-emerald-200 text-emerald-700'
+                : syncFeedback?.kind === 'error'
+                  ? 'bg-rose-50/95 border-rose-200 text-rose-700'
+                  : 'bg-white/80 hover:bg-white border-blue-200/80 text-blue-700 hover:text-blue-800'
+            }`}
+          >
+            {isSyncBusy ? (
+              <>
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                <span>Syncing…</span>
+              </>
+            ) : syncFeedback?.kind === 'ok' ? (
+              <>
+                <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Synced</span>
+              </>
+            ) : syncFeedback?.kind === 'error' ? (
+              <>
+                <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="sm:hidden">Error</span>
+                <span className="hidden sm:inline">Sync Failed</span>
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Sync</span>
+              </>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveModule('portal')}

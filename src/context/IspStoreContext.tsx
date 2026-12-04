@@ -567,6 +567,7 @@ interface IspStoreContextValue {
   lastSyncError: string | null;
   lastServerCounts: Record<string, number> | null;
   recordServerSyncCounts: (counts: Record<string, number>) => void;
+  syncFromDatabaseNow: () => Promise<{ ok: boolean; message: string }>;
 
   // Customer actions
   registerCustomer: (input: NewCustomerInput) => Customer;
@@ -1836,6 +1837,104 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
+  const syncFromDatabaseNow = async (): Promise<{ ok: boolean; message: string }> => {
+    const cfg = latestStateRef.current.appsScriptConfig;
+    if (!cfg.webAppUrl) {
+      if (canAccessModule('googleSheetsSync')) {
+        setAppsScriptModalOpen(true);
+      }
+      return {
+        ok: false,
+        message: 'Google Sheet database is not connected yet.',
+      };
+    }
+
+    if (isPullingRef.current || isPushingRef.current) {
+      return {
+        ok: false,
+        message: 'Sync is already in progress.',
+      };
+    }
+
+    isPullingRef.current = true;
+    setAutoSyncState('syncing');
+    setLastSyncError(null);
+
+    try {
+      // Flush any unsent local change waiting in the debounce window before pulling
+      if (hasPendingLocalPushRef.current && cfg.autoSync) {
+        isPushingRef.current = true;
+        try {
+          const snapshotToPush = latestStateRef.current;
+          const pushedFp = buildDataFingerprint(snapshotToPush);
+          const pushed = await pushDatabaseToAppsScript(cfg, snapshotToPush);
+          if (pushed.counts) {
+            recordServerSyncCounts(pushed.counts);
+          }
+          lastSyncedFingerprintRef.current = pushedFp;
+          if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
+            hasPendingLocalPushRef.current = false;
+          }
+        } finally {
+          isPushingRef.current = false;
+        }
+      }
+
+      const loaded = await pullDatabaseFromAppsScript(
+        latestStateRef.current.appsScriptConfig,
+      );
+      const currentState = latestStateRef.current;
+      const nextMerged = mergeAppsScriptSnapshot(currentState, {
+        ...loaded.snapshot,
+        appsScriptConfig: {
+          ...currentState.appsScriptConfig,
+          spreadsheetTitle:
+            loaded.spreadsheetTitle || currentState.appsScriptConfig.spreadsheetTitle,
+          spreadsheetUrl:
+            loaded.spreadsheetUrl || currentState.appsScriptConfig.spreadsheetUrl,
+          lastSyncedAt: new Date().toISOString(),
+        },
+      });
+
+      const nextFp = buildDataFingerprint(nextMerged);
+      lastSyncedFingerprintRef.current = nextFp;
+      lastPullCompletedAtRef.current = Date.now();
+      hasPendingLocalPushRef.current = false;
+
+      recordServerSyncCounts({
+        Customers: loaded.counts.customers,
+        Products_Catalog: loaded.counts.products,
+        Product_Ledger: loaded.counts.distributions,
+        Expenses: loaded.counts.expenses,
+        Expense_Categories: loaded.counts.expenseCategories,
+        Business_Loans: loaded.counts.loans,
+        Fund_Deposits: loaded.counts.fundDeposits,
+        Service_Charge_Transfers: loaded.counts.transfers,
+        Employees: loaded.counts.employees,
+        Roles: loaded.counts.roles,
+      });
+
+      setState(nextMerged);
+      setAutoSyncState('idle');
+      setLastSyncError(null);
+
+      return {
+        ok: true,
+        message: 'Synced latest data from Google Sheet database.',
+      };
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Failed to sync from Google Sheet database.';
+      setAutoSyncState('error');
+      setLastSyncError(msg);
+      return { ok: false, message: msg };
+    } finally {
+      isPullingRef.current = false;
+    }
+  };
+
   const dataSyncFingerprint = useMemo(
     () =>
       buildDataFingerprint({
@@ -2327,6 +2426,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       lastSyncError,
       lastServerCounts,
       recordServerSyncCounts,
+      syncFromDatabaseNow,
       registerCustomer,
       updateCustomerStatusAndDate,
       deleteCustomer,
