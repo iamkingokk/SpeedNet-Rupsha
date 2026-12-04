@@ -36,6 +36,7 @@ export const CANONICAL_DB_TABS = [
   'Products_Catalog',
   'Product_Ledger',
   'Expenses',
+  'Expense_Categories',
   'Business_Loans',
   'Loan_Repayments',
   'Fund_Deposits',
@@ -74,6 +75,7 @@ export const SECTION_TAB_CATALOG: SheetTabMeta[] = [
   { tab: 'Product_Ledger', section: 'Product Ledger', kind: 'Database' },
   { tab: 'Cost_Ledger', section: 'Cost Ledger & Reports', kind: 'Section View' },
   { tab: 'Expenses', section: 'Expense Entry, Approval & Report', kind: 'Database' },
+  { tab: 'Expense_Categories', section: 'Expense Category', kind: 'Database' },
   { tab: 'Expense_Audit_Statement', section: 'Expense Audit Report', kind: 'Section View' },
   { tab: 'Fund_Deposits', section: 'Fund Management (Deposits)', kind: 'Database' },
   { tab: 'Fund_Balances_Summary', section: 'Fund Management (Live Summary)', kind: 'Section View' },
@@ -893,11 +895,27 @@ export function buildAllSectionSheetData(
       : []),
   ];
 
+  // 16b. Expense_Categories (dedicated readable & syncable tab)
+  const expenseCategoryRows: (string | number)[][] = [
+    ['Type', 'Category Name', 'Sort Order'],
+    ...(state.expenseCategories?.daily || []).map((label, idx) => [
+      'Daily',
+      label,
+      idx + 1,
+    ]),
+    ...(state.expenseCategories?.product || []).map((label, idx) => [
+      'Product',
+      label,
+      idx + 1,
+    ]),
+  ];
+
   return {
     Customers: customerRows,
     Products_Catalog: productRows,
     Product_Ledger: ledgerRows,
     Expenses: expenseRows,
+    Expense_Categories: expenseCategoryRows,
     Business_Loans: loanRows,
     Loan_Repayments: loanRepaymentRows,
     Fund_Deposits: fundDepositRows,
@@ -1036,6 +1054,7 @@ export async function pullDatabaseFromAppsScript(
     products: number;
     distributions: number;
     expenses: number;
+    expenseCategories: number;
     loans: number;
     fundDeposits: number;
     transfers: number;
@@ -1373,6 +1392,27 @@ export async function pullDatabaseFromAppsScript(
       };
     });
 
+  // Expense_Categories (dedicated tab preferred; falls back to System_Meta expenseCategoriesJson)
+  const rawCategoryRows = (byTab.Expense_Categories || [])
+    .slice(1)
+    .filter((r) => String(r[0] || '').trim() && String(r[1] || '').trim());
+  const tabDailyCats: string[] = [];
+  const tabProductCats: string[] = [];
+  for (const r of rawCategoryRows) {
+    const kind = String(r[0] || '').trim().toLowerCase();
+    const label = String(r[1] || '').trim();
+    if (!label) continue;
+    if (kind === 'product') {
+      if (!tabProductCats.some((c) => c.toLowerCase() === label.toLowerCase())) {
+        tabProductCats.push(label);
+      }
+    } else if (kind === 'daily') {
+      if (!tabDailyCats.some((c) => c.toLowerCase() === label.toLowerCase())) {
+        tabDailyCats.push(label);
+      }
+    }
+  }
+
   // System_Meta
   const metaRows = (byTab.System_Meta || []).slice(1);
   const metaMap = new Map<string, string>(
@@ -1383,7 +1423,7 @@ export async function pullDatabaseFromAppsScript(
     metaMap.get('expenseCategoriesJson') || '',
     undefined,
   );
-  const expenseCategories =
+  const metaExpenseCategories =
     rawExpenseCategories &&
     Array.isArray(rawExpenseCategories.daily) &&
     Array.isArray(rawExpenseCategories.product)
@@ -1392,6 +1432,20 @@ export async function pullDatabaseFromAppsScript(
           product: rawExpenseCategories.product.map((c) => String(c).trim()).filter(Boolean),
         }
       : undefined;
+
+  const expenseCategories =
+    tabDailyCats.length > 0 || tabProductCats.length > 0
+      ? {
+          daily:
+            tabDailyCats.length > 0
+              ? tabDailyCats
+              : metaExpenseCategories?.daily || [],
+          product:
+            tabProductCats.length > 0
+              ? tabProductCats
+              : metaExpenseCategories?.product || [],
+        }
+      : metaExpenseCategories;
 
   const rawDiscordWebhooks = safeJsonParse<Partial<DiscordWebhookConfig> | undefined>(
     metaMap.get('discordWebhooksJson') || '',
@@ -1429,6 +1483,12 @@ export async function pullDatabaseFromAppsScript(
       products: rawProducts.length,
       distributions: distributions.length,
       expenses: expenses.length,
+      expenseCategories:
+        rawCategoryRows.length > 0
+          ? rawCategoryRows.length
+          : expenseCategories
+            ? expenseCategories.daily.length + expenseCategories.product.length
+            : 0,
       loans: loans.length,
       fundDeposits: fundDeposits.length,
       transfers: transfers.length,

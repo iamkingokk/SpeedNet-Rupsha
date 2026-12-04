@@ -184,6 +184,7 @@ export const AppsScriptDbModal: React.FC = () => {
             Products_Catalog: loaded.counts.products,
             Product_Ledger: loaded.counts.distributions,
             Expenses: loaded.counts.expenses,
+            Expense_Categories: loaded.counts.expenseCategories,
             Business_Loans: loaded.counts.loans,
             Fund_Deposits: loaded.counts.fundDeposits,
             Service_Charge_Transfers: loaded.counts.transfers,
@@ -242,6 +243,7 @@ export const AppsScriptDbModal: React.FC = () => {
             Products_Catalog: loaded.counts.products,
             Product_Ledger: loaded.counts.distributions,
             Expenses: loaded.counts.expenses,
+            Expense_Categories: loaded.counts.expenseCategories,
             Business_Loans: loaded.counts.loans,
             Fund_Deposits: loaded.counts.fundDeposits,
             Service_Charge_Transfers: loaded.counts.transfers,
@@ -363,6 +365,7 @@ export const AppsScriptDbModal: React.FC = () => {
           Products_Catalog: loaded.counts.products,
           Product_Ledger: loaded.counts.distributions,
           Expenses: loaded.counts.expenses,
+          Expense_Categories: loaded.counts.expenseCategories,
           Business_Loans: loaded.counts.loans,
           Fund_Deposits: loaded.counts.fundDeposits,
           Service_Charge_Transfers: loaded.counts.transfers,
@@ -706,7 +709,7 @@ export const AppsScriptDbModal: React.FC = () => {
                   className="font-bold text-sm"
                 >
                   {pendingConfirm === 'push'
-                    ? 'Confirm Push All 16 Section Tabs to Google Sheet?'
+                    ? `Confirm Push All ${SECTION_TAB_CATALOG.length} Section Tabs to Google Sheet?`
                     : 'Confirm Load Database from Google Sheet?'}
                 </h3>
                 {pendingConfirm === 'push' ? (
@@ -714,10 +717,10 @@ export const AppsScriptDbModal: React.FC = () => {
                     This will write all {SECTION_TAB_CATALOG.length} separate
                     section sheets (Customers, Connection Schedule, Completed
                     Connections, Products Catalog, Product Ledger, Cost Ledger,
-                    Expenses, Expense Audit Statement, Fund Deposits, Fund
-                    Balances Summary, SC Transfers, Business Loans, Loan
-                    Repayments, Employees, Roles, and System Meta) to your
-                    Apps Script Spreadsheet.
+                    Expenses, Expense Categories, Expense Audit Statement, Fund
+                    Deposits, Fund Balances Summary, SC Transfers, Business
+                    Loans, Loan Repayments, Employees, Roles, and System Meta)
+                    to your Apps Script Spreadsheet.
                   </p>
                 ) : (
                   <p className="leading-relaxed">

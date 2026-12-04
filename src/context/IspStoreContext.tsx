@@ -1988,6 +1988,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           Products_Catalog: loaded.counts.products,
           Product_Ledger: loaded.counts.distributions,
           Expenses: loaded.counts.expenses,
+          Expense_Categories: loaded.counts.expenseCategories,
           Business_Loans: loaded.counts.loans,
           Fund_Deposits: loaded.counts.fundDeposits,
           Service_Charge_Transfers: loaded.counts.transfers,

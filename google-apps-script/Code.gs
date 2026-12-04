@@ -21,6 +21,7 @@ const CANONICAL_TABS = [
   'Products_Catalog',
   'Product_Ledger',
   'Expenses',
+  'Expense_Categories',
   'Business_Loans',
   'Loan_Repayments',
   'Fund_Deposits',

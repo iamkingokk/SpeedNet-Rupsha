@@ -76,7 +76,10 @@ function createSampleState(): PersistedIspState {
       },
     ],
     catalog: DEFAULT_MATERIAL_CATALOG,
-    expenseCategories: DEFAULT_EXPENSE_CATEGORIES,
+    expenseCategories: {
+      daily: [...DEFAULT_EXPENSE_CATEGORIES.daily, 'Office Internet Backup'],
+      product: [...DEFAULT_EXPENSE_CATEGORIES.product, 'OLT SFP Module'],
+    },
     employees: SEED_EMPLOYEES,
     roles: SEED_ROLES,
     activeEmployeeId: SEED_EMPLOYEES[0].id,
@@ -98,6 +101,10 @@ test('buildAllSectionSheetData and pullDatabaseFromAppsScript round-trip Busines
 
   assert.equal(builtTabs.Business_Loans.length, 2);
   assert.equal(builtTabs.Fund_Deposits.length, 3);
+  assert.equal(
+    builtTabs.Expense_Categories.length,
+    1 + sample.expenseCategories.daily.length + sample.expenseCategories.product.length,
+  );
 
   // Convert built tabs to string[][] just like Code.gs serializeCell_ does
   const serializedTabs: Record<string, string[][]> = {};
@@ -163,7 +170,20 @@ test('buildAllSectionSheetData and pullDatabaseFromAppsScript round-trip Busines
       pulled.snapshot.discordConfig?.newConnection.url,
       sample.discordConfig?.newConnection.url,
     );
-    assert.equal(pulled.snapshot.discordConfig?.newConnection.enabled, true);
+    assert.equal(
+      pulled.snapshot.discordConfig?.newConnection.enabled,
+      true,
+    );
+    assert.ok(
+      pulled.snapshot.expenseCategories?.daily.includes('Office Internet Backup'),
+    );
+    assert.ok(
+      pulled.snapshot.expenseCategories?.product.includes('OLT SFP Module'),
+    );
+    assert.equal(
+      pulled.counts.expenseCategories,
+      sample.expenseCategories.daily.length + sample.expenseCategories.product.length,
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
