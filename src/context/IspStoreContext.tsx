@@ -1175,11 +1175,23 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteCustomer = (customerId: string) => {
-    setState((prev) => ({
-      ...prev,
-      customers: prev.customers.filter((c) => c.id !== customerId),
-      distributions: prev.distributions.filter((d) => d.customerId !== customerId),
-    }));
+    const currentState = latestStateRef.current;
+    const nextState: InternalIspState = {
+      ...currentState,
+      customers: currentState.customers.filter((c) => c.id !== customerId),
+      distributions: currentState.distributions.filter(
+        (d) => d.customerId !== customerId,
+      ),
+    };
+    latestStateRef.current = nextState;
+    hasPendingLocalPushRef.current = true;
+    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    } catch {
+      // Ignore quota errors
+    }
+    setState(nextState);
   };
 
   const saveProductDistribution = (

@@ -28,12 +28,11 @@ function formatReadableDate(iso: string): string {
 export const RegistrationPage: React.FC = () => {
   const {
     registerCustomer,
-    setActiveModule,
-    setUserSection,
     appsScriptConfig,
     pushChangesNow,
     setAppsScriptModalOpen,
     canAccessModule,
+    isPortalAuthenticated,
   } = useIspStore();
 
   // Section 01: Applicant info
@@ -284,23 +283,12 @@ export const RegistrationPage: React.FC = () => {
                   <h2 className="text-base font-bold text-emerald-950 font-bengali">
                     সংযোগ আবেদন সফলভাবে সম্পন্ন হয়েছে! ({submittedCustomer.workOrderId})
                   </h2>
-                  <p className="text-sm text-emerald-800 mt-1">
-                    <strong>{submittedCustomer.fullName}</strong> ({submittedCustomer.packageName}) — Status set to{' '}
-                    <strong>Pending</strong> in User Management.
+                  <p className="text-sm text-emerald-800 mt-1 font-bengali">
+                    <strong>{submittedCustomer.fullName}</strong> ({submittedCustomer.packageName}) — আপনার আবেদনটি পেন্ডিং অবস্থায় সংরক্ষিত হয়েছে।
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-2.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveModule('users');
-                    setUserSection('overview');
-                  }}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
-                >
-                  Open User Management
-                </button>
                 <button
                   type="button"
                   onClick={resetForm}
@@ -343,6 +331,7 @@ export const RegistrationPage: React.FC = () => {
                   </button>
                 )}
                 {sheetSyncStatus.state === 'unconnected' &&
+                  isPortalAuthenticated &&
                   canAccessModule('googleSheetsSync') && (
                     <button
                       type="button"
@@ -824,7 +813,7 @@ export const RegistrationPage: React.FC = () => {
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
             <p className="text-center font-bengali text-xs text-slate-500 mt-2.5">
-              আবেদন সাবমিট হলে সরাসরি User Management → Customer Overview-এ সংরক্ষিত হবে
+              আবেদন সাবমিট হলে সরাসরি সিস্টেমে সংরক্ষিত হবে এবং আমাদের টিম শীঘ্রই যোগাযোগ করবে
             </p>
           </div>
         </form>

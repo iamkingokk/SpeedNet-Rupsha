@@ -4,13 +4,15 @@ import {
   Check,
   Clock,
   RefreshCw,
+  Trash2,
   Users,
   Wallet,
   Wifi,
+  X,
 } from 'lucide-react';
 import { useIspStore } from '../../context/IspStoreContext';
 import { INTERNET_PACKAGES, TODAY_ISO } from '../../data/seedData';
-import type { ConnectionStatus } from '../../types/isp';
+import type { ConnectionStatus, Customer } from '../../types/isp';
 import {
   calculateCustomerOverviewMetrics,
   formatBdt,
@@ -23,6 +25,8 @@ export const CustomerOverview: React.FC = () => {
   const {
     customers,
     updateCustomerStatusAndDate,
+    deleteCustomer,
+    canPerform,
     setUserSection,
     appsScriptConfig,
     autoSyncState,
@@ -30,12 +34,17 @@ export const CustomerOverview: React.FC = () => {
     pushChangesNow,
   } = useIspStore();
 
+  const canDeleteCustomer =
+    canPerform('customerOverview', 'delete') ||
+    canPerform('statusManager', 'delete');
+
   // Local draft edits for Pending rows before clicking Update
   const [drafts, setDrafts] = useState<
     Record<string, { status: ConnectionStatus; date: string }>
   >({});
   const [dateViewMode, setDateViewMode] = useState<'chart' | 'table'>('chart');
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; showScheduleLink?: boolean } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
 
   const metrics = useMemo(
     () => calculateCustomerOverviewMetrics(customers, TODAY_ISO),
@@ -119,12 +128,26 @@ export const CustomerOverview: React.FC = () => {
     }
 
     if (draft.status === 'Processing') {
-      setNotice(
-        `${customerName} moved to Connection Schedule (${formatDisplayDate(draft.date, 'Date not set')}).`,
-      );
+      setNotice({
+        text: `${customerName} moved to Connection Schedule (${formatDisplayDate(draft.date, 'Date not set')}).`,
+        showScheduleLink: true,
+      });
     } else {
-      setNotice(`${customerName} updated to ${draft.status}.`);
+      setNotice({ text: `${customerName} updated to ${draft.status}.` });
     }
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    const removed = deleteTarget;
+    deleteCustomer(removed.id);
+    setDeleteTarget(null);
+    if (appsScriptConfig.webAppUrl) {
+      void pushChangesNow();
+    }
+    setNotice({
+      text: `${removed.fullName} (${removed.workOrderId}) deleted from registrations.`,
+    });
   };
 
   return (
@@ -144,14 +167,16 @@ export const CustomerOverview: React.FC = () => {
             role="status"
             className="flex items-center gap-3 px-4 py-2 rounded-lg bg-blue-50 border border-blue-200 text-xs font-medium text-blue-900"
           >
-            <span>{notice}</span>
-            <button
-              type="button"
-              onClick={() => setUserSection('schedule')}
-              className="font-semibold text-blue-700 underline underline-offset-2 cursor-pointer whitespace-nowrap"
-            >
-              Open Schedule
-            </button>
+            <span>{notice.text}</span>
+            {notice.showScheduleLink && (
+              <button
+                type="button"
+                onClick={() => setUserSection('schedule')}
+                className="font-semibold text-blue-700 underline underline-offset-2 cursor-pointer whitespace-nowrap"
+              >
+                Open Schedule
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -354,15 +379,28 @@ export const CustomerOverview: React.FC = () => {
                             }
                           />
                         </td>
-                        <td className="py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateRow(c.id, c.fullName)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white glass-btn-primary rounded-lg whitespace-nowrap cursor-pointer"
-                          >
-                            <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                            Update
-                          </button>
+                        <td className="py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateRow(c.id, c.fullName)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white glass-btn-primary rounded-lg whitespace-nowrap cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                              Update
+                            </button>
+                            {canDeleteCustomer && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(c)}
+                                aria-label={`Delete customer ${c.fullName}`}
+                                title="Delete accidental registration"
+                                className="inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -613,13 +651,16 @@ export const CustomerOverview: React.FC = () => {
                 <th className="py-2.5 pr-4 text-right whitespace-nowrap">Monthly Bill</th>
                 <th className="py-2.5 pr-4 text-right whitespace-nowrap">Service Charge</th>
                 <th className="py-2.5 text-right whitespace-nowrap">Status</th>
+                {canDeleteCustomer && (
+                  <th className="py-2.5 pl-4 text-right whitespace-nowrap">Action</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {pendingAndCancelled.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={canDeleteCustomer ? 8 : 7}
                     className="py-8 text-center text-xs text-slate-500"
                   >
                     No pending or cancelled registrations.
@@ -657,6 +698,20 @@ export const CustomerOverview: React.FC = () => {
                         {c.status}
                       </span>
                     </td>
+                    {canDeleteCustomer && (
+                      <td className="py-3 pl-4 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(c)}
+                          aria-label={`Delete customer ${c.fullName}`}
+                          title="Delete registration"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-600 bg-rose-50/80 hover:bg-rose-100 rounded-lg border border-rose-200/70 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          Delete
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -664,6 +719,77 @@ export const CustomerOverview: React.FC = () => {
           </table>
         </div>
       </section>
+
+      {/* Delete Customer Confirmation Modal */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-customer-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-md rounded-2xl glass-panel bg-white/95 border border-rose-200/80 p-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <span className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3
+                    id="delete-customer-title"
+                    className="text-base font-bold text-slate-900"
+                  >
+                    Delete Customer Registration?
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5 font-bengali">
+                    ভুলবশত রেজিস্ট্রেশন হয়ে থাকলে এটি সিস্টেম ও Google Sheet থেকে স্থায়ীভাবে মুছে যাবে।
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                aria-label="Close delete confirmation"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 text-xs space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900">
+                  {deleteTarget.fullName}
+                </span>
+                <span className="font-mono font-semibold text-blue-700">
+                  {deleteTarget.workOrderId}
+                </span>
+              </div>
+              <p className="font-mono text-slate-600">
+                {deleteTarget.whatsappNumber} · {deleteTarget.packageName}
+              </p>
+              <p className="text-slate-500 truncate">{deleteTarget.address}</p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
