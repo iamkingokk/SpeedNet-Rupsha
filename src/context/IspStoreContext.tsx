@@ -696,6 +696,7 @@ interface IspStoreContextValue {
   syncFromDatabaseNow: () => Promise<{ ok: boolean; message: string }>;
   pushChangesNow: (options?: {
     mergeRemoteCustomers?: boolean;
+    mergeRemoteExpenses?: boolean;
   }) => Promise<{ ok: boolean; message: string; counts?: Record<string, number> }>;
 
   // Customer actions
@@ -968,6 +969,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const hasPendingLocalPushRef = useRef(initialBootRef.current.bootPendingPush);
   const hasCompletedInitialPullRef = useRef(false);
   const deletedCustomerIdsRef = useRef<Set<string>>(new Set());
+  const deletedExpenseIdsRef = useRef<Set<string>>(new Set());
   const triggerLivePullRef = useRef<(() => void) | null>(null);
   const lastPullCompletedAtRef = useRef(0);
 
@@ -1798,11 +1800,22 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteExpense = (id: string) => {
-    setState((prev) => ({
-      ...prev,
-      expenses: prev.expenses.filter((e) => e.id !== id),
-      loans: removeExpenseFromEmployeePocketLoan(prev.loans, id),
-    }));
+    deletedExpenseIdsRef.current.add(id);
+    const currentState = latestStateRef.current;
+    const nextState: InternalIspState = {
+      ...currentState,
+      expenses: currentState.expenses.filter((e) => e.id !== id),
+      loans: removeExpenseFromEmployeePocketLoan(currentState.loans, id),
+    };
+    latestStateRef.current = nextState;
+    hasPendingLocalPushRef.current = true;
+    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    } catch {
+      // Ignore quota errors
+    }
+    setState(nextState);
   };
 
   const addBusinessLoan = (
@@ -2207,6 +2220,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const pushChangesNow = async (options?: {
     mergeRemoteCustomers?: boolean;
+    mergeRemoteExpenses?: boolean;
   }): Promise<{
     ok: boolean;
     message: string;
@@ -2244,17 +2258,32 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         let snapshotToPush = latestStateRef.current;
 
         // Multi-device safety: if this browser hasn't completed an initial pull yet
-        // or is submitting a new registration (e.g. from mobile), pull remote Customers
-        // first and union-merge so other devices' customers are never overwritten.
-        if (options?.mergeRemoteCustomers || !hasCompletedInitialPullRef.current) {
+        // or is submitting a new registration / expense from mobile, pull remote
+        // records first and union-merge so other devices' entries are never overwritten.
+        const shouldMergeCustomers =
+          Boolean(options?.mergeRemoteCustomers) || !hasCompletedInitialPullRef.current;
+        const shouldMergeExpenses =
+          Boolean(options?.mergeRemoteExpenses) || !hasCompletedInitialPullRef.current;
+
+        if (shouldMergeCustomers || shouldMergeExpenses) {
+          const tabsToMerge: SheetTabName[] = [];
+          if (shouldMergeCustomers) tabsToMerge.push('Customers');
+          if (shouldMergeExpenses) tabsToMerge.push('Expenses');
+
           try {
-            const remoteCustomersRes = await pullDatabaseFromAppsScript(
+            const remoteRes = await pullDatabaseFromAppsScript(
               snapshotToPush.appsScriptConfig,
-              ['Customers'],
+              tabsToMerge,
             );
-            const remoteCustomers = remoteCustomersRes.snapshot.customers;
-            if (Array.isArray(remoteCustomers) && remoteCustomers.length > 0) {
-              const currentLatest = latestStateRef.current;
+            let currentLatest = latestStateRef.current;
+            let didMerge = false;
+
+            const remoteCustomers = remoteRes.snapshot.customers;
+            if (
+              shouldMergeCustomers &&
+              Array.isArray(remoteCustomers) &&
+              remoteCustomers.length > 0
+            ) {
               const localCustomers = currentLatest.customers;
               const localIds = new Set(localCustomers.map((c) => c.id));
               const missingRemote = remoteCustomers.filter(
@@ -2276,19 +2305,62 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   maxWo += 1;
                   return { ...lc, workOrderId: `WO-${maxWo}` };
                 });
-                const mergedCustomers = [...resolvedLocal, ...missingRemote];
-                snapshotToPush = {
+                currentLatest = {
                   ...currentLatest,
-                  customers: mergedCustomers,
+                  customers: [...resolvedLocal, ...missingRemote],
                 };
-                latestStateRef.current = snapshotToPush;
-                try {
-                  localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshotToPush));
-                } catch {
-                  // Ignore quota errors
-                }
-                setState((prev) => ({ ...prev, customers: mergedCustomers }));
+                didMerge = true;
               }
+            }
+
+            const remoteExpenses = remoteRes.snapshot.expenses;
+            if (
+              shouldMergeExpenses &&
+              Array.isArray(remoteExpenses) &&
+              remoteExpenses.length > 0
+            ) {
+              const localExpenses = currentLatest.expenses;
+              const localIds = new Set(localExpenses.map((e) => e.id));
+              const missingRemote = remoteExpenses.filter(
+                (re) => !localIds.has(re.id) && !deletedExpenseIdsRef.current.has(re.id),
+              );
+              if (missingRemote.length > 0) {
+                const remoteReqIds = new Set(
+                  missingRemote.map((re) => re.requestId).filter(Boolean),
+                );
+                let maxExp = [...localExpenses, ...missingRemote].reduce((max, e) => {
+                  const n = parseInt(
+                    String(e.requestId || '').replace(/\D+/g, ''),
+                    10,
+                  );
+                  return Number.isFinite(n) && n > max ? n : max;
+                }, 261100);
+                const resolvedLocal = localExpenses.map((le) => {
+                  if (!le.requestId || !remoteReqIds.has(le.requestId)) return le;
+                  maxExp += 1;
+                  return { ...le, requestId: `EXP-${maxExp}` };
+                });
+                currentLatest = {
+                  ...currentLatest,
+                  expenses: [...resolvedLocal, ...missingRemote],
+                };
+                didMerge = true;
+              }
+            }
+
+            if (didMerge) {
+              snapshotToPush = currentLatest;
+              latestStateRef.current = snapshotToPush;
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshotToPush));
+              } catch {
+                // Ignore quota errors
+              }
+              setState((prev) => ({
+                ...prev,
+                customers: snapshotToPush.customers,
+                expenses: snapshotToPush.expenses,
+              }));
             }
           } catch {
             // If pre-merge pull fails transiently, continue pushing local snapshot

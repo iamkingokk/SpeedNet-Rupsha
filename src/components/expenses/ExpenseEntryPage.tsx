@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  AlertCircle,
   ArrowRight,
   Calendar,
   Check,
@@ -9,6 +10,7 @@ import {
   Lock,
   Package,
   Receipt,
+  RefreshCw,
   ShieldCheck,
   UserCheck,
   Wallet,
@@ -32,6 +34,8 @@ export const ExpenseEntryPage: React.FC = () => {
     employees,
     expenseCategories,
     submitPendingExpense,
+    appsScriptConfig,
+    pushChangesNow,
   } = useIspStore();
 
   const activeStaffMembers = employees.filter((e) => e.status === 'Active');
@@ -57,6 +61,10 @@ export const ExpenseEntryPage: React.FC = () => {
   const [submittedEntry, setSubmittedEntry] = useState<ExpenseEntry | null>(
     null,
   );
+  const [sheetSyncStatus, setSheetSyncStatus] = useState<{
+    state: 'idle' | 'syncing' | 'saved' | 'error' | 'unconnected';
+    message: string;
+  }>({ state: 'idle', message: '' });
 
   const selectedStaff =
     activeStaffMembers.find((s) => s.id === selectedStaffId) ?? null;
@@ -124,6 +132,59 @@ export const ExpenseEntryPage: React.FC = () => {
     setReference('');
     setDescription('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (appsScriptConfig.webAppUrl) {
+      setSheetSyncStatus({
+        state: 'syncing',
+        message: 'Google Sheet-এ সেভ হচ্ছে… পেজ রিফ্রেশ করবেন না।',
+      });
+      void pushChangesNow({ mergeRemoteExpenses: true }).then((res) => {
+        if (res.ok) {
+          const expenseCount = res.counts?.Expenses;
+          setSheetSyncStatus({
+            state: 'saved',
+            message:
+              expenseCount !== undefined
+                ? `Google Sheet-এ সফলভাবে সেভ হয়েছে (মোট Expenses: ${expenseCount})।`
+                : 'Google Sheet-এ সফলভাবে সেভ হয়েছে।',
+          });
+        } else {
+          setSheetSyncStatus({
+            state: 'error',
+            message: res.message,
+          });
+        }
+      });
+    } else {
+      setSheetSyncStatus({
+        state: 'unconnected',
+        message:
+          'এই ডিভাইসে Google Sheet সংযোগ সাময়িকভাবে বিচ্ছিন্ন রয়েছে — আবেদনটি শুধু এই ডিভাইসে সেভ হয়েছে।',
+      });
+    }
+  };
+
+  const handleRetrySheetSync = async () => {
+    setSheetSyncStatus({
+      state: 'syncing',
+      message: 'Google Sheet-এ আবার সেভ করা হচ্ছে…',
+    });
+    const res = await pushChangesNow({ mergeRemoteExpenses: true });
+    if (res.ok) {
+      const expenseCount = res.counts?.Expenses;
+      setSheetSyncStatus({
+        state: 'saved',
+        message:
+          expenseCount !== undefined
+            ? `Google Sheet-এ সফলভাবে সেভ হয়েছে (মোট Expenses: ${expenseCount})।`
+            : 'Google Sheet-এ সফলভাবে সেভ হয়েছে।',
+      });
+    } else {
+      setSheetSyncStatus({
+        state: 'error',
+        message: res.message,
+      });
+    }
   };
 
   const resetForm = () => {
@@ -137,6 +198,7 @@ export const ExpenseEntryPage: React.FC = () => {
     setDescription('');
     setErrors({});
     setSubmittedEntry(null);
+    setSheetSyncStatus({ state: 'idle', message: '' });
   };
 
   return (
@@ -199,7 +261,7 @@ export const ExpenseEntryPage: React.FC = () => {
           <section
             aria-live="polite"
             data-testid="expense-submit-confirmation"
-            className="mb-4 rounded-2xl glass-panel border-emerald-300/80 bg-emerald-50/75 p-4 sm:p-5"
+            className="mb-4 rounded-2xl glass-panel border-emerald-300/80 bg-emerald-50/75 p-4 sm:p-5 space-y-3"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
@@ -231,6 +293,40 @@ export const ExpenseEntryPage: React.FC = () => {
                 New Entry
               </button>
             </div>
+
+            {sheetSyncStatus.state !== 'idle' && (
+              <div
+                className={`rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 border ${
+                  sheetSyncStatus.state === 'syncing'
+                    ? 'bg-blue-50/90 border-blue-200 text-blue-900'
+                    : sheetSyncStatus.state === 'saved'
+                      ? 'bg-white/85 border-emerald-200 text-emerald-800'
+                      : sheetSyncStatus.state === 'error'
+                        ? 'bg-rose-50/95 border-rose-200 text-rose-800'
+                        : 'bg-amber-50/95 border-amber-200 text-amber-900'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 font-bengali">
+                  {sheetSyncStatus.state === 'syncing' ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />
+                  ) : sheetSyncStatus.state === 'saved' ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  )}
+                  <span>{sheetSyncStatus.message}</span>
+                </span>
+                {sheetSyncStatus.state === 'error' && (
+                  <button
+                    type="button"
+                    onClick={handleRetrySheetSync}
+                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    Retry Sync
+                  </button>
+                )}
+              </div>
+            )}
           </section>
         )}
 
