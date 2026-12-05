@@ -2,10 +2,43 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(() => {
+function cleanBuildEnv(val: string | undefined): string {
+  if (!val) return '';
+  return val.trim().replace(/^["']|["']$/g, '').trim();
+}
+
+export default defineConfig(({mode}) => {
+  const fileEnv = loadEnv(mode, process.cwd(), '');
+  const pickEnv = (...keys: string[]): string => {
+    for (const k of keys) {
+      const fromProcess = cleanBuildEnv(process.env[k]);
+      if (fromProcess) return fromProcess;
+      const fromFile = cleanBuildEnv(fileEnv[k]);
+      if (fromFile) return fromFile;
+    }
+    return '';
+  };
+
+  const appsScriptUrl = pickEnv(
+    'VITE_APPS_SCRIPT_URL',
+    'APPS_SCRIPT_URL',
+    'VITE_GOOGLE_APPS_SCRIPT_URL',
+    'GOOGLE_APPS_SCRIPT_URL',
+    'VITE_APPS_SCRIPT_WEB_APP_URL',
+    'APPS_SCRIPT_WEB_APP_URL',
+  );
+  const appsScriptSecret = pickEnv(
+    'VITE_APPS_SCRIPT_SECRET',
+    'APPS_SCRIPT_SECRET',
+  );
+
   return {
+    define: {
+      __VERCEL_APPS_SCRIPT_URL__: JSON.stringify(appsScriptUrl),
+      __VERCEL_APPS_SCRIPT_SECRET__: JSON.stringify(appsScriptSecret),
+    },
     plugins: [
       react(),
       tailwindcss(),

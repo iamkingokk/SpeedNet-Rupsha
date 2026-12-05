@@ -501,7 +501,16 @@ export const AppsScriptDbModal: React.FC = () => {
                 from Extensions → Apps Script → Deploy → Web app.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {(typeof import.meta !== 'undefined' &&
+                Boolean(import.meta.env?.VITE_APPS_SCRIPT_URL)) ||
+              (typeof __VERCEL_APPS_SCRIPT_URL__ !== 'undefined' &&
+                Boolean(__VERCEL_APPS_SCRIPT_URL__)) ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 rounded-lg">
+                  <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                  Vercel Env Connected
+                </span>
+              ) : null}
               {appsScriptConfig.spreadsheetUrl && (
                 <a
                   href={appsScriptConfig.spreadsheetUrl}

@@ -155,13 +155,25 @@ const ENV_APPS_SCRIPT_URL =
     typeof import.meta !== 'undefined' && import.meta.env
       ? import.meta.env.VITE_APPS_SCRIPT_URL
       : undefined,
-  ) || null;
+  ) ||
+  cleanEnv(
+    typeof __VERCEL_APPS_SCRIPT_URL__ !== 'undefined'
+      ? __VERCEL_APPS_SCRIPT_URL__
+      : undefined,
+  ) ||
+  null;
 const ENV_APPS_SCRIPT_SECRET =
   cleanEnv(
     typeof import.meta !== 'undefined' && import.meta.env
       ? import.meta.env.VITE_APPS_SCRIPT_SECRET
       : undefined,
-  ) || null;
+  ) ||
+  cleanEnv(
+    typeof __VERCEL_APPS_SCRIPT_SECRET__ !== 'undefined'
+      ? __VERCEL_APPS_SCRIPT_SECRET__
+      : undefined,
+  ) ||
+  null;
 
 const DEFAULT_APPS_SCRIPT_CONFIG: AppsScriptDbConfig = {
   webAppUrl: ENV_APPS_SCRIPT_URL,
