@@ -2,7 +2,10 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import {fileURLToPath} from 'url';
 import {defineConfig, loadEnv} from 'vite';
+
+const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 function cleanBuildEnv(val: string | undefined): string {
   if (!val) return '';
@@ -15,17 +18,23 @@ function cleanBuildEnv(val: string | undefined): string {
 
 export default defineConfig(({command, mode}) => {
   const fileEnv = loadEnv(mode, process.cwd(), '');
+  const mergedEnv: Record<string, string> = {};
+  for (const [k, v] of Object.entries(fileEnv)) {
+    if (typeof v === 'string') mergedEnv[k.toUpperCase()] = v;
+  }
+  for (const [k, v] of Object.entries(process.env)) {
+    if (typeof v === 'string') mergedEnv[k.toUpperCase()] = v;
+  }
+
   const pickEnv = (...keys: string[]): string => {
     for (const k of keys) {
-      const fromProcess = cleanBuildEnv(process.env[k]);
-      if (fromProcess) return fromProcess;
-      const fromFile = cleanBuildEnv(fileEnv[k]);
-      if (fromFile) return fromFile;
+      const cleaned = cleanBuildEnv(mergedEnv[k.toUpperCase()]);
+      if (cleaned) return cleaned;
     }
     return '';
   };
 
-  const appsScriptUrl = pickEnv(
+  let appsScriptUrl = pickEnv(
     'VITE_APPS_SCRIPT_URL',
     'APPS_SCRIPT_URL',
     'VITE_GOOGLE_APPS_SCRIPT_URL',
@@ -38,9 +47,23 @@ export default defineConfig(({command, mode}) => {
     'APPS_SCRIPT_API_URL',
     'VITE_GOOGLE_SCRIPT_URL',
     'GOOGLE_SCRIPT_URL',
+    'VITE_GOOGLE_SHEET_URL',
+    'GOOGLE_SHEET_URL',
     'VITE_SCRIPT_URL',
     'SCRIPT_URL',
   );
+
+  // Fallback: if the user stored their Apps Script /exec URL under any custom key name
+  if (!appsScriptUrl) {
+    for (const val of Object.values(mergedEnv)) {
+      const cleaned = cleanBuildEnv(val);
+      if (/^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec/i.test(cleaned)) {
+        appsScriptUrl = cleaned;
+        break;
+      }
+    }
+  }
+
   const appsScriptSecret = pickEnv(
     'VITE_APPS_SCRIPT_SECRET',
     'APPS_SCRIPT_SECRET',
@@ -72,8 +95,8 @@ export default defineConfig(({command, mode}) => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(ROOT_DIR, 'dist');
+          const srcAssets = path.resolve(ROOT_DIR, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -83,7 +106,7 @@ export default defineConfig(({command, mode}) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(ROOT_DIR, '.'),
       },
     },
     server: {
