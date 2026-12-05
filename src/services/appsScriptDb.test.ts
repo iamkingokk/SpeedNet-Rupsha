@@ -9,8 +9,11 @@ import {
 import type { PersistedIspState } from '../context/IspStoreContext';
 import {
   buildAllSectionSheetData,
+  buildSectionTabFingerprints,
   CANONICAL_DB_TABS,
+  diffChangedSheetTabs,
   pullDatabaseFromAppsScript,
+  pushDatabaseToAppsScript,
 } from './appsScriptDb';
 import { createDefaultDiscordWebhookConfig } from './discordWebhook';
 
@@ -218,4 +221,99 @@ test('pullDatabaseFromAppsScript leaves missing tabs undefined instead of wiping
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('diffChangedSheetTabs and pushDatabaseToAppsScript send only Customers when a Pending registration is added', async () => {
+  const base = createSampleState();
+  const baseline = buildSectionTabFingerprints(base);
+
+  const afterReg: PersistedIspState = {
+    ...base,
+    customers: [
+      {
+        id: 'cust-new-1',
+        workOrderId: 'WO-261101',
+        fullName: 'Tanvir Ahmed',
+        whatsappNumber: '01711000000',
+        address: 'Rupsha, Khulna',
+        packageId: 'super-50',
+        packageName: 'Super 50 Mbps',
+        speedMbps: 50,
+        monthlyBill: 525,
+        billingMonths: 1,
+        connectionDate: '2026-12-06',
+        applicationDate: '2026-12-05',
+        serviceCharge: 500,
+        preAssignedMaterials: null,
+        status: 'Pending',
+        completedAt: null,
+      },
+    ],
+  };
+
+  const { changedTabs } = diffChangedSheetTabs(baseline, afterReg);
+  assert.deepEqual(changedTabs, ['Customers', 'Connection_Schedule']);
+
+  const originalFetch = globalThis.fetch;
+  const capturedPush: {
+    body: { tabOrder?: string[]; tabs?: Record<string, unknown> } | null;
+  } = { body: null };
+
+  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    capturedPush.body = init?.body ? JSON.parse(String(init.body)) : null;
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        action: 'push',
+        counts: { Customers: 1, Connection_Schedule: 1 },
+        syncedAt: '2026-12-05T10:00:00.000Z',
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const res = await pushDatabaseToAppsScript(afterReg.appsScriptConfig, afterReg, {
+      onlyTabs: changedTabs,
+    });
+    assert.equal(res.counts?.Customers, 1);
+    assert.deepEqual(capturedPush.body?.tabOrder, [
+      'Customers',
+      'Connection_Schedule',
+    ]);
+    assert.deepEqual(Object.keys(capturedPush.body?.tabs || {}), [
+      'Customers',
+      'Connection_Schedule',
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('diffChangedSheetTabs isolates Pending expense submission to only Expenses tab', () => {
+  const base = createSampleState();
+  const baseline = buildSectionTabFingerprints(base);
+
+  const afterExpense: PersistedIspState = {
+    ...base,
+    expenses: [
+      {
+        id: 'exp-new-1',
+        requestId: 'EXP-261101',
+        date: '2026-12-05',
+        type: 'Daily',
+        category: 'Technician Fuel & Transport',
+        description: 'Bike fuel',
+        amount: 200,
+        status: 'Pending',
+        fundingSource: null,
+        paymentMethod: 'Cash',
+        submittedBy: 'Staff',
+        distributedAt: null,
+      },
+    ],
+  };
+
+  const { changedTabs } = diffChangedSheetTabs(baseline, afterExpense);
+  assert.deepEqual(changedTabs, ['Expenses']);
 });

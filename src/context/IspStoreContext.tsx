@@ -40,8 +40,12 @@ import type {
   UserSection,
 } from '../types/isp';
 import {
+  ALL_SECTION_TABS,
+  diffChangedSheetTabs,
+  buildSectionTabFingerprints,
   pullDatabaseFromAppsScript,
   pushDatabaseToAppsScript,
+  type SheetTabName,
 } from '../services/appsScriptDb';
 import {
   buildConnectionCompletedEmbed,
@@ -863,6 +867,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const lastSyncedFingerprintRef = useRef<string | null>(
     initialBootRef.current.checkpoint.syncedFingerprint,
   );
+  const lastSyncedTabFingerprintsRef = useRef<Partial<Record<SheetTabName, string>>>(
+    {},
+  );
   const isPullingRef = useRef(false);
   const isPushingRef = useRef(false);
   const inFlightPushPromiseRef = useRef<
@@ -1386,7 +1393,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const submitPendingExpense = (input: PendingExpenseInput): ExpenseEntry => {
-    const nextNum = 261101 + state.expenses.length;
+    const currentSnapshot = latestStateRef.current;
+    const nextNum = 261101 + currentSnapshot.expenses.length;
     const newEntry: ExpenseEntry = {
       id: `exp-${Date.now()}`,
       requestId: `EXP-${nextNum}`,
@@ -1403,10 +1411,19 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       reference: input.reference,
       distributedAt: null,
     };
-    setState((prev) => ({
-      ...prev,
-      expenses: [newEntry, ...prev.expenses],
-    }));
+    const nextState: InternalIspState = {
+      ...currentSnapshot,
+      expenses: [newEntry, ...currentSnapshot.expenses],
+    };
+    latestStateRef.current = nextState;
+    hasPendingLocalPushRef.current = true;
+    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    } catch {
+      // Ignore quota errors
+    }
+    setState(nextState);
 
     dispatchDiscordEvent(
       'expenseRequest',
@@ -1937,6 +1954,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const updateAppsScriptConfig = (patch: Partial<AppsScriptDbConfig>) => {
+    if (
+      patch.webAppUrl !== undefined &&
+      patch.webAppUrl !== latestStateRef.current.appsScriptConfig.webAppUrl
+    ) {
+      lastSyncedTabFingerprintsRef.current = {};
+    }
     setState((prev) => ({
       ...prev,
       appsScriptConfig: {
@@ -2078,6 +2101,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const merged = mergeAppsScriptSnapshot(prev, snapshot);
       const nextFp = buildDataFingerprint(merged);
       lastSyncedFingerprintRef.current = nextFp;
+      lastSyncedTabFingerprintsRef.current = buildSectionTabFingerprints(merged);
       hasPendingLocalPushRef.current = false;
       writeSyncCheckpoint(false, nextFp);
       lastPullCompletedAtRef.current = Date.now();
@@ -2121,13 +2145,35 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       try {
         const snapshotToPush = latestStateRef.current;
         const pushedFp = buildDataFingerprint(snapshotToPush);
+        const { changedTabs, nextFingerprints } = diffChangedSheetTabs(
+          lastSyncedTabFingerprintsRef.current,
+          snapshotToPush,
+        );
+
+        if (changedTabs.length === 0) {
+          lastSyncedFingerprintRef.current = pushedFp;
+          hasPendingLocalPushRef.current = false;
+          writeSyncCheckpoint(false, pushedFp);
+          setAutoSyncState('idle');
+          setLastSyncError(null);
+          return {
+            ok: true,
+            message: 'Saved to Google Sheet database.',
+          };
+        }
+
+        const onlyTabs =
+          changedTabs.length < ALL_SECTION_TABS.length ? changedTabs : undefined;
+
         const res = await pushDatabaseToAppsScript(
           snapshotToPush.appsScriptConfig,
           snapshotToPush,
+          onlyTabs ? { onlyTabs } : undefined,
         );
         if (res.counts) {
           recordServerSyncCounts(res.counts);
         }
+        lastSyncedTabFingerprintsRef.current = nextFingerprints;
         lastSyncedFingerprintRef.current = pushedFp;
         const stillSame = buildDataFingerprint(latestStateRef.current) === pushedFp;
         if (stillSame) {
@@ -2232,6 +2278,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
       const nextFp = buildDataFingerprint(nextMerged);
       lastSyncedFingerprintRef.current = nextFp;
+      lastSyncedTabFingerprintsRef.current = buildSectionTabFingerprints(nextMerged);
       lastPullCompletedAtRef.current = Date.now();
       hasPendingLocalPushRef.current = false;
       writeSyncCheckpoint(false, nextFp);
@@ -2396,6 +2443,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const currentFp = buildDataFingerprint(currentState);
         const nextFp = buildDataFingerprint(nextMerged);
         lastSyncedFingerprintRef.current = nextFp;
+        lastSyncedTabFingerprintsRef.current = buildSectionTabFingerprints(nextMerged);
         writeSyncCheckpoint(false, nextFp);
         lastPullCompletedAtRef.current = Date.now();
         recordServerSyncCounts({
@@ -2527,11 +2575,16 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         writeSyncCheckpoint(false, lastSyncedFingerprintRef.current);
         return;
       }
-      if (isPushingRef.current) {
-        retryTimer = window.setTimeout(() => {
-          void executePush(attempt);
-        }, 900);
-        return;
+      if (inFlightPushPromiseRef.current) {
+        await inFlightPushPromiseRef.current.catch(() => undefined);
+        if (
+          cancelled ||
+          (lastSyncedFingerprintRef.current ===
+            buildDataFingerprint(latestStateRef.current) &&
+            !hasPendingLocalPushRef.current)
+        ) {
+          return;
+        }
       }
 
       const res = await pushChangesNow();
@@ -2544,7 +2597,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
 
-    const delayMs = isInitialMount ? 0 : 300;
+    const delayMs = isInitialMount ? 0 : 250;
     const timer = window.setTimeout(() => {
       void executePush(1);
     }, delayMs);
@@ -2686,6 +2739,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       appsScriptConfig: state.appsScriptConfig,
       discordConfig: state.discordConfig,
     };
+    lastSyncedTabFingerprintsRef.current = {};
     setState(fresh);
   };
 

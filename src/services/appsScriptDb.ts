@@ -149,8 +149,9 @@ function summarizePreAssigned(
 
 export function buildAllSectionSheetData(
   state: PersistedIspState,
+  timestampIso?: string,
 ): Record<SheetTabName, (string | number)[][]> {
-  const nowIso = new Date().toISOString();
+  const nowIso = timestampIso ?? new Date().toISOString();
 
   // 1. Customers (Customer Overview + Status Manager + Pre-assigned details)
   const customerRows: (string | number)[][] = [
@@ -1014,15 +1015,62 @@ export async function pingAppsScriptDatabase(
   return data;
 }
 
+export function buildSectionTabFingerprints(
+  state: PersistedIspState,
+): Record<SheetTabName, string> {
+  const stableTabs = buildAllSectionSheetData(state, '__stable__');
+  const fingerprints = {} as Record<SheetTabName, string>;
+  for (const tabName of ALL_SECTION_TABS) {
+    fingerprints[tabName] = JSON.stringify(stableTabs[tabName]);
+  }
+  return fingerprints;
+}
+
+export function diffChangedSheetTabs(
+  prevFingerprints: Partial<Record<SheetTabName, string>>,
+  nextState: PersistedIspState,
+): {
+  changedTabs: SheetTabName[];
+  nextFingerprints: Record<SheetTabName, string>;
+} {
+  const nextFingerprints = buildSectionTabFingerprints(nextState);
+  const hasFullBaseline = ALL_SECTION_TABS.every(
+    (tab) => typeof prevFingerprints[tab] === 'string',
+  );
+  if (!hasFullBaseline) {
+    return {
+      changedTabs: [...ALL_SECTION_TABS],
+      nextFingerprints,
+    };
+  }
+  const changedTabs = ALL_SECTION_TABS.filter(
+    (tab) => prevFingerprints[tab] !== nextFingerprints[tab],
+  );
+  return {
+    changedTabs,
+    nextFingerprints,
+  };
+}
+
 export async function pushDatabaseToAppsScript(
   config: AppsScriptDbConfig,
   state: PersistedIspState,
+  options?: { onlyTabs?: SheetTabName[] },
 ): Promise<AppsScriptPushResult> {
   if (!config.webAppUrl) {
     throw new Error('Connect a Google Apps Script Web App URL first.');
   }
   const url = validateAppsScriptUrl(config.webAppUrl);
-  const tabs = buildAllSectionSheetData(state);
+  const allTabs = buildAllSectionSheetData(state);
+  const targetTabs: SheetTabName[] =
+    options?.onlyTabs && options.onlyTabs.length > 0
+      ? options.onlyTabs
+      : [...ALL_SECTION_TABS];
+
+  const payloadTabs = {} as Record<SheetTabName, (string | number)[][]>;
+  for (const tabName of targetTabs) {
+    payloadTabs[tabName] = allTabs[tabName];
+  }
 
   const data = await fetchAppsScriptJson<AppsScriptPushResult>(url, {
     method: 'POST',
@@ -1032,8 +1080,8 @@ export async function pushDatabaseToAppsScript(
     body: JSON.stringify({
       action: 'push',
       secret: config.secretKey?.trim() || '',
-      tabOrder: [...ALL_SECTION_TABS],
-      tabs,
+      tabOrder: targetTabs,
+      tabs: payloadTabs,
     }),
   });
 
