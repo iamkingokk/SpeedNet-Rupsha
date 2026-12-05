@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Link2Off,
   RefreshCw,
+  Share2,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -59,6 +60,8 @@ export const AppsScriptDbModal: React.FC = () => {
   );
   const [showScriptCode, setShowScriptCode] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [copiedEnvUrl, setCopiedEnvUrl] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<PendingAction>(null);
   const [statusMessage, setStatusMessage] = useState<{
@@ -135,6 +138,39 @@ export const AppsScriptDbModal: React.FC = () => {
     a.download = 'Code.gs';
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleCopyMobileShareLink = async () => {
+    if (!appsScriptConfig.webAppUrl) return;
+    const shareUrl = new URL(window.location.origin + window.location.pathname);
+    shareUrl.searchParams.set('db', appsScriptConfig.webAppUrl);
+    if (appsScriptConfig.secretKey) {
+      shareUrl.searchParams.set('secret', appsScriptConfig.secretKey);
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl.toString());
+      setCopiedShareLink(true);
+      window.setTimeout(() => setCopiedShareLink(false), 2500);
+    } catch {
+      setStatusMessage({
+        kind: 'error',
+        text: 'Clipboard copy failed.',
+      });
+    }
+  };
+
+  const handleCopyEnvValue = async () => {
+    if (!appsScriptConfig.webAppUrl) return;
+    try {
+      await navigator.clipboard.writeText(appsScriptConfig.webAppUrl);
+      setCopiedEnvUrl(true);
+      window.setTimeout(() => setCopiedEnvUrl(false), 2500);
+    } catch {
+      setStatusMessage({
+        kind: 'error',
+        text: 'Clipboard copy failed.',
+      });
+    }
   };
 
   const handleTestAndConnect = async (e: React.FormEvent) => {
@@ -589,6 +625,50 @@ export const AppsScriptDbModal: React.FC = () => {
                 ? ` · ${appsScriptConfig.spreadsheetTitle}`
                 : ''}
             </p>
+          )}
+
+          {isConnected && (
+            <div className="rounded-xl bg-blue-50/80 border border-blue-200/80 p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-bengali text-xs font-bold text-blue-950">
+                  মোবাইল বা অন্য ডিভাইস থেকেও Google Sheet-এ অটো-সেভ চালু রাখতে চান?
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleCopyMobileShareLink}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                  >
+                    {copiedShareLink ? (
+                      <Check className="w-3 h-3" aria-hidden="true" />
+                    ) : (
+                      <Share2 className="w-3 h-3" aria-hidden="true" />
+                    )}
+                    {copiedShareLink ? 'Copied Mobile Link' : 'Copy Mobile Auto-Connect Link'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyEnvValue}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-blue-800 bg-white hover:bg-blue-50 border border-blue-200 rounded-lg cursor-pointer"
+                  >
+                    {copiedEnvUrl ? (
+                      <Check className="w-3 h-3 text-emerald-600" aria-hidden="true" />
+                    ) : (
+                      <Copy className="w-3 h-3" aria-hidden="true" />
+                    )}
+                    {copiedEnvUrl ? 'Copied URL' : 'Copy VITE_APPS_SCRIPT_URL'}
+                  </button>
+                </div>
+              </div>
+              <p className="font-bengali text-[11px] text-blue-900/85 leading-relaxed">
+                সব মোবাইল ও কাস্টমারের ব্রাউজারে অটোমেটিক সিঙ্ক পেতে Vercel Dashboard →{' '}
+                <span className="font-semibold">Settings → Environment Variables</span>-এ{' '}
+                <code className="px-1 py-0.5 rounded bg-white/80 font-mono text-[10px]">
+                  VITE_APPS_SCRIPT_URL
+                </code>{' '}
+                যোগ করে Redeploy করুন (অথবা দ্রুত টেস্টের জন্য Mobile Auto-Connect Link মোবাইলে ওপেন করুন)।
+              </p>
+            </div>
           )}
         </form>
 

@@ -45,6 +45,7 @@ import {
   buildSectionTabFingerprints,
   pullDatabaseFromAppsScript,
   pushDatabaseToAppsScript,
+  validateAppsScriptUrl,
   type SheetTabName,
 } from '../services/appsScriptDb';
 import {
@@ -128,6 +129,30 @@ export interface PersistedIspState {
 type InternalIspState = PersistedIspState & {
   discordConfig: DiscordWebhookConfig;
 };
+
+function readAppsScriptFromQuery(): {
+  webAppUrl: string | null;
+  secretKey: string | null;
+} {
+  if (typeof window === 'undefined') {
+    return { webAppUrl: null, secretKey: null };
+  }
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const rawDb = params.get('db');
+    if (!rawDb) return { webAppUrl: null, secretKey: null };
+    const validUrl = validateAppsScriptUrl(rawDb);
+    const rawSecret = params.get('secret')?.trim() || null;
+    params.delete('db');
+    params.delete('secret');
+    const remaining = params.toString();
+    const nextUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash || ''}`;
+    window.history.replaceState({}, '', nextUrl);
+    return { webAppUrl: validUrl, secretKey: rawSecret };
+  } catch {
+    return { webAppUrl: null, secretKey: null };
+  }
+}
 
 const ENV_APPS_SCRIPT_URL = readViteEnv('VITE_APPS_SCRIPT_URL') || null;
 const ENV_APPS_SCRIPT_SECRET = readViteEnv('VITE_APPS_SCRIPT_SECRET') || null;
@@ -378,6 +403,7 @@ function removeExpenseFromEmployeePocketLoan(
 }
 
 function loadInitialState(): InternalIspState {
+  const queryDb = readAppsScriptFromQuery();
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -440,6 +466,15 @@ function loadInitialState(): InternalIspState {
             ? parsed.activeEmployeeId
             : employees[0].id;
 
+        const resolvedWebAppUrl =
+          queryDb.webAppUrl ||
+          parsed.appsScriptConfig?.webAppUrl ||
+          DEFAULT_APPS_SCRIPT_CONFIG.webAppUrl;
+        const resolvedSecretKey =
+          queryDb.secretKey ||
+          parsed.appsScriptConfig?.secretKey ||
+          DEFAULT_APPS_SCRIPT_CONFIG.secretKey;
+
         return {
           customers: parsed.customers,
           distributions: Array.isArray(parsed.distributions)
@@ -459,16 +494,13 @@ function loadInitialState(): InternalIspState {
           appsScriptConfig: {
             ...DEFAULT_APPS_SCRIPT_CONFIG,
             ...(parsed.appsScriptConfig || {}),
-            webAppUrl:
-              parsed.appsScriptConfig?.webAppUrl ||
-              DEFAULT_APPS_SCRIPT_CONFIG.webAppUrl,
-            secretKey:
-              parsed.appsScriptConfig?.secretKey ||
-              DEFAULT_APPS_SCRIPT_CONFIG.secretKey,
-            autoSync:
-              parsed.appsScriptConfig?.webAppUrl
-                ? parsed.appsScriptConfig.autoSync !== false
-                : DEFAULT_APPS_SCRIPT_CONFIG.autoSync,
+            webAppUrl: resolvedWebAppUrl,
+            secretKey: resolvedSecretKey,
+            autoSync: resolvedWebAppUrl
+              ? queryDb.webAppUrl
+                ? true
+                : parsed.appsScriptConfig?.autoSync !== false
+              : DEFAULT_APPS_SCRIPT_CONFIG.autoSync,
           },
           discordConfig: mergeDiscordWithEnvDefaults(parsed.discordConfig),
         };
@@ -477,6 +509,7 @@ function loadInitialState(): InternalIspState {
   } catch {
     // Fall back to clean production defaults if storage is unavailable or corrupted
   }
+  const fallbackWebAppUrl = queryDb.webAppUrl || DEFAULT_APPS_SCRIPT_CONFIG.webAppUrl;
   return {
     customers: SEED_CUSTOMERS,
     distributions: SEED_DISTRIBUTIONS,
@@ -489,7 +522,12 @@ function loadInitialState(): InternalIspState {
     employees: SEED_EMPLOYEES,
     roles: SEED_ROLES,
     activeEmployeeId: SEED_EMPLOYEES[0].id,
-    appsScriptConfig: DEFAULT_APPS_SCRIPT_CONFIG,
+    appsScriptConfig: {
+      ...DEFAULT_APPS_SCRIPT_CONFIG,
+      webAppUrl: fallbackWebAppUrl,
+      secretKey: queryDb.secretKey || DEFAULT_APPS_SCRIPT_CONFIG.secretKey,
+      autoSync: Boolean(fallbackWebAppUrl),
+    },
     discordConfig: createEnvAwareDiscordConfig(),
   };
 }
