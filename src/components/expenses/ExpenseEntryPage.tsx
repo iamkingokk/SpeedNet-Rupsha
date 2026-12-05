@@ -138,7 +138,10 @@ export const ExpenseEntryPage: React.FC = () => {
         state: 'syncing',
         message: 'Google Sheet-এ সেভ হচ্ছে… পেজ রিফ্রেশ করবেন না।',
       });
-      void pushChangesNow({ mergeRemoteExpenses: true }).then((res) => {
+      void pushChangesNow({
+        mergeRemoteExpenses: true,
+        onlyTabs: ['Expenses'],
+      }).then((res) => {
         if (res.ok) {
           const expenseCount = res.counts?.Expenses;
           setSheetSyncStatus({
@@ -169,7 +172,10 @@ export const ExpenseEntryPage: React.FC = () => {
       state: 'syncing',
       message: 'Google Sheet-এ আবার সেভ করা হচ্ছে…',
     });
-    const res = await pushChangesNow({ mergeRemoteExpenses: true });
+    const res = await pushChangesNow({
+      mergeRemoteExpenses: true,
+      onlyTabs: ['Expenses'],
+    });
     if (res.ok) {
       const expenseCount = res.counts?.Expenses;
       setSheetSyncStatus({

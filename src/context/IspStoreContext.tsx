@@ -697,6 +697,7 @@ interface IspStoreContextValue {
   pushChangesNow: (options?: {
     mergeRemoteCustomers?: boolean;
     mergeRemoteExpenses?: boolean;
+    onlyTabs?: SheetTabName[];
   }) => Promise<{ ok: boolean; message: string; counts?: Record<string, number> }>;
 
   // Customer actions
@@ -2221,6 +2222,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const pushChangesNow = async (options?: {
     mergeRemoteCustomers?: boolean;
     mergeRemoteExpenses?: boolean;
+    onlyTabs?: SheetTabName[];
   }): Promise<{
     ok: boolean;
     message: string;
@@ -2257,18 +2259,34 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       try {
         let snapshotToPush = latestStateRef.current;
 
-        // Multi-device safety: if this browser hasn't completed an initial pull yet
-        // or is submitting a new registration / expense from mobile, pull remote
-        // records first and union-merge so other devices' entries are never overwritten.
-        const shouldMergeCustomers =
-          Boolean(options?.mergeRemoteCustomers) || !hasCompletedInitialPullRef.current;
-        const shouldMergeExpenses =
-          Boolean(options?.mergeRemoteExpenses) || !hasCompletedInitialPullRef.current;
+        const scopedTabs =
+          options?.onlyTabs && options.onlyTabs.length > 0
+            ? [...options.onlyTabs]
+            : null;
 
-        if (shouldMergeCustomers || shouldMergeExpenses) {
-          const tabsToMerge: SheetTabName[] = [];
-          if (shouldMergeCustomers) tabsToMerge.push('Customers');
-          if (shouldMergeExpenses) tabsToMerge.push('Expenses');
+        // Multi-device safety:
+        // - If scopedTabs is specified (e.g. mobile Registration/Expense submit), pull ONLY the matching
+        //   canonical tab(s) to union-merge and push ONLY scopedTabs so unpulled tabs (Fund_Deposits,
+        //   Business_Loans, Product_Ledger, etc.) are NEVER overwritten!
+        // - If doing a full push while initial pull hasn't completed yet, pull all canonical tabs first
+        //   and union-merge any missing remote records so existing banking/customer records stay safe.
+        const shouldMergeAll = !scopedTabs && !hasCompletedInitialPullRef.current;
+        const shouldMergeCustomers =
+          shouldMergeAll ||
+          Boolean(options?.mergeRemoteCustomers) ||
+          Boolean(scopedTabs?.includes('Customers'));
+        const shouldMergeExpenses =
+          shouldMergeAll ||
+          Boolean(options?.mergeRemoteExpenses) ||
+          Boolean(scopedTabs?.includes('Expenses'));
+
+        if (shouldMergeAll || shouldMergeCustomers || shouldMergeExpenses) {
+          const tabsToMerge: SheetTabName[] | undefined = shouldMergeAll
+            ? undefined
+            : ([
+                ...(shouldMergeCustomers ? (['Customers'] as SheetTabName[]) : []),
+                ...(shouldMergeExpenses ? (['Expenses'] as SheetTabName[]) : []),
+              ] as SheetTabName[]);
 
           try {
             const remoteRes = await pullDatabaseFromAppsScript(
@@ -2348,6 +2366,57 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               }
             }
 
+            if (shouldMergeAll) {
+              const mergeById = <T extends { id: string }>(
+                localArr: T[],
+                remoteArr: T[] | undefined,
+              ): { merged: T[]; changed: boolean } => {
+                if (!Array.isArray(remoteArr) || remoteArr.length === 0) {
+                  return { merged: localArr, changed: false };
+                }
+                const localIds = new Set(localArr.map((x) => x.id));
+                const missing = remoteArr.filter((x) => !localIds.has(x.id));
+                if (missing.length === 0) {
+                  return { merged: localArr, changed: false };
+                }
+                return { merged: [...localArr, ...missing], changed: true };
+              };
+
+              const distMerge = mergeById(
+                currentLatest.distributions,
+                remoteRes.snapshot.distributions,
+              );
+              const loanMerge = mergeById(
+                currentLatest.loans,
+                remoteRes.snapshot.loans,
+              );
+              const fundMerge = mergeById(
+                currentLatest.fundDeposits,
+                remoteRes.snapshot.fundDeposits,
+              );
+              const trMerge = mergeById(
+                currentLatest.transfers,
+                remoteRes.snapshot.transfers,
+              );
+
+              if (
+                distMerge.changed ||
+                loanMerge.changed ||
+                fundMerge.changed ||
+                trMerge.changed
+              ) {
+                currentLatest = {
+                  ...currentLatest,
+                  distributions: distMerge.merged,
+                  loans: loanMerge.merged,
+                  fundDeposits: fundMerge.merged,
+                  transfers: trMerge.merged,
+                };
+                didMerge = true;
+              }
+              hasCompletedInitialPullRef.current = true;
+            }
+
             if (didMerge) {
               snapshotToPush = currentLatest;
               latestStateRef.current = snapshotToPush;
@@ -2359,11 +2428,15 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               setState((prev) => ({
                 ...prev,
                 customers: snapshotToPush.customers,
+                distributions: snapshotToPush.distributions,
                 expenses: snapshotToPush.expenses,
+                loans: snapshotToPush.loans,
+                fundDeposits: snapshotToPush.fundDeposits,
+                transfers: snapshotToPush.transfers,
               }));
             }
           } catch {
-            // If pre-merge pull fails transiently, continue pushing local snapshot
+            // If pre-merge pull fails transiently, continue pushing scoped/local snapshot
           }
         }
 
@@ -2373,7 +2446,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           snapshotToPush,
         );
 
-        if (changedTabs.length === 0) {
+        const targetTabs = scopedTabs ?? changedTabs;
+
+        if (targetTabs.length === 0) {
           lastSyncedFingerprintRef.current = pushedFp;
           hasPendingLocalPushRef.current = false;
           writeSyncCheckpoint(false, pushedFp);
@@ -2386,7 +2461,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         const onlyTabs =
-          changedTabs.length < ALL_SECTION_TABS.length ? changedTabs : undefined;
+          targetTabs.length < ALL_SECTION_TABS.length ? targetTabs : undefined;
 
         const res = await pushDatabaseToAppsScript(
           snapshotToPush.appsScriptConfig,
@@ -2396,15 +2471,27 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (res.counts) {
           recordServerSyncCounts(res.counts);
         }
-        lastSyncedTabFingerprintsRef.current = nextFingerprints;
-        lastSyncedFingerprintRef.current = pushedFp;
+
+        if (scopedTabs) {
+          for (const tab of scopedTabs) {
+            lastSyncedTabFingerprintsRef.current[tab] = nextFingerprints[tab];
+          }
+          // Only mark full fingerprint synced if we already had a full pull baseline
+          if (hasCompletedInitialPullRef.current) {
+            lastSyncedFingerprintRef.current = pushedFp;
+          }
+        } else {
+          lastSyncedTabFingerprintsRef.current = nextFingerprints;
+          lastSyncedFingerprintRef.current = pushedFp;
+        }
+
         const stillSame = buildDataFingerprint(latestStateRef.current) === pushedFp;
         if (stillSame) {
           hasPendingLocalPushRef.current = false;
-          writeSyncCheckpoint(false, pushedFp);
+          writeSyncCheckpoint(false, lastSyncedFingerprintRef.current);
         } else {
           hasPendingLocalPushRef.current = true;
-          writeSyncCheckpoint(true, pushedFp);
+          writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
         }
         setAutoSyncState('idle');
         setLastSyncError(null);
@@ -2655,22 +2742,87 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           return;
         }
 
+        const preservedFromLocal =
+          isInitial &&
+          Boolean(
+            (loaded.snapshot.customers &&
+              loaded.snapshot.customers.length === 0 &&
+              currentState.customers.length > 0) ||
+              (loaded.snapshot.distributions &&
+                loaded.snapshot.distributions.length === 0 &&
+                currentState.distributions.length > 0) ||
+              (loaded.snapshot.expenses &&
+                loaded.snapshot.expenses.length === 0 &&
+                currentState.expenses.length > 0) ||
+              (loaded.snapshot.loans &&
+                loaded.snapshot.loans.length === 0 &&
+                currentState.loans.length > 0) ||
+              (loaded.snapshot.fundDeposits &&
+                loaded.snapshot.fundDeposits.length === 0 &&
+                currentState.fundDeposits.length > 0) ||
+              (loaded.snapshot.transfers &&
+                loaded.snapshot.transfers.length === 0 &&
+                currentState.transfers.length > 0),
+          );
+
+        // Preserve any local unpushed business collections if remote Sheet returned 0 rows for them on initial boot
+        const safeSnapshot = isInitial
+          ? {
+              ...loaded.snapshot,
+              customers:
+                loaded.snapshot.customers &&
+                loaded.snapshot.customers.length === 0 &&
+                currentState.customers.length > 0
+                  ? currentState.customers
+                  : loaded.snapshot.customers,
+              distributions:
+                loaded.snapshot.distributions &&
+                loaded.snapshot.distributions.length === 0 &&
+                currentState.distributions.length > 0
+                  ? currentState.distributions
+                  : loaded.snapshot.distributions,
+              expenses:
+                loaded.snapshot.expenses &&
+                loaded.snapshot.expenses.length === 0 &&
+                currentState.expenses.length > 0
+                  ? currentState.expenses
+                  : loaded.snapshot.expenses,
+              loans:
+                loaded.snapshot.loans &&
+                loaded.snapshot.loans.length === 0 &&
+                currentState.loans.length > 0
+                  ? currentState.loans
+                  : loaded.snapshot.loans,
+              fundDeposits:
+                loaded.snapshot.fundDeposits &&
+                loaded.snapshot.fundDeposits.length === 0 &&
+                currentState.fundDeposits.length > 0
+                  ? currentState.fundDeposits
+                  : loaded.snapshot.fundDeposits,
+              transfers:
+                loaded.snapshot.transfers &&
+                loaded.snapshot.transfers.length === 0 &&
+                currentState.transfers.length > 0
+                  ? currentState.transfers
+                  : loaded.snapshot.transfers,
+            }
+          : loaded.snapshot;
+
+        const mergedAppsScriptConfig = {
+          ...cfg,
+          spreadsheetTitle: loaded.spreadsheetTitle || cfg.spreadsheetTitle,
+          spreadsheetUrl: loaded.spreadsheetUrl || cfg.spreadsheetUrl,
+          lastSyncedAt: new Date().toISOString(),
+        };
+
         const nextMerged = mergeAppsScriptSnapshot(currentState, {
-          ...loaded.snapshot,
-          appsScriptConfig: {
-            ...cfg,
-            spreadsheetTitle: loaded.spreadsheetTitle || cfg.spreadsheetTitle,
-            spreadsheetUrl: loaded.spreadsheetUrl || cfg.spreadsheetUrl,
-            lastSyncedAt: new Date().toISOString(),
-          },
+          ...safeSnapshot,
+          appsScriptConfig: mergedAppsScriptConfig,
         });
 
         const currentFp = buildDataFingerprint(currentState);
         const nextFp = buildDataFingerprint(nextMerged);
-        lastSyncedFingerprintRef.current = nextFp;
-        lastSyncedTabFingerprintsRef.current = buildSectionTabFingerprints(nextMerged);
         hasCompletedInitialPullRef.current = true;
-        writeSyncCheckpoint(false, nextFp);
         lastPullCompletedAtRef.current = Date.now();
         recordServerSyncCounts({
           Customers: loaded.counts.customers,
@@ -2684,6 +2836,25 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           Employees: loaded.counts.employees,
           Roles: loaded.counts.roles,
         });
+
+        if (preservedFromLocal) {
+          const remoteBaselineState = mergeAppsScriptSnapshot(currentState, {
+            ...loaded.snapshot,
+            appsScriptConfig: mergedAppsScriptConfig,
+          });
+          const remoteBaselineFp = buildDataFingerprint(remoteBaselineState);
+          lastSyncedFingerprintRef.current = remoteBaselineFp;
+          lastSyncedTabFingerprintsRef.current =
+            buildSectionTabFingerprints(remoteBaselineState);
+          hasPendingLocalPushRef.current = true;
+          writeSyncCheckpoint(true, remoteBaselineFp);
+          latestStateRef.current = nextMerged;
+        } else {
+          lastSyncedFingerprintRef.current = nextFp;
+          lastSyncedTabFingerprintsRef.current =
+            buildSectionTabFingerprints(nextMerged);
+          writeSyncCheckpoint(false, nextFp);
+        }
 
         if (nextFp !== currentFp) {
           setState(nextMerged);
@@ -2704,6 +2875,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               lastSyncedAt: new Date().toISOString(),
             },
           }));
+        }
+
+        if (preservedFromLocal && cfg.autoSync && !cancelled) {
+          isPullingRef.current = false;
+          await pushChangesNow();
+          return;
         }
 
         if (!cancelled) {
