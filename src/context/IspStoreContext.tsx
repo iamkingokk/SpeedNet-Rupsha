@@ -60,6 +60,40 @@ import {
 import { calculateProductDistributionCosts } from '../utils/calculations';
 
 const STORAGE_KEY = 'speednet_rupsha_isp_state_prod_v1';
+const PENDING_SYNC_STORAGE_KEY = 'speednet_rupsha_pending_sync_v1';
+
+interface SyncCheckpoint {
+  pending: boolean;
+  syncedFingerprint: string | null;
+}
+
+function readSyncCheckpoint(): SyncCheckpoint {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_STORAGE_KEY);
+    if (!raw) return { pending: false, syncedFingerprint: null };
+    const parsed = JSON.parse(raw) as Partial<SyncCheckpoint>;
+    return {
+      pending: Boolean(parsed.pending),
+      syncedFingerprint:
+        typeof parsed.syncedFingerprint === 'string'
+          ? parsed.syncedFingerprint
+          : null,
+    };
+  } catch {
+    return { pending: false, syncedFingerprint: null };
+  }
+}
+
+function writeSyncCheckpoint(pending: boolean, syncedFingerprint: string | null) {
+  try {
+    localStorage.setItem(
+      PENDING_SYNC_STORAGE_KEY,
+      JSON.stringify({ pending, syncedFingerprint }),
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
 
 function readViteEnv(key: string): string | undefined {
   try {
@@ -429,7 +463,7 @@ function loadInitialState(): InternalIspState {
               DEFAULT_APPS_SCRIPT_CONFIG.secretKey,
             autoSync:
               parsed.appsScriptConfig?.webAppUrl
-                ? Boolean(parsed.appsScriptConfig.autoSync)
+                ? parsed.appsScriptConfig.autoSync !== false
                 : DEFAULT_APPS_SCRIPT_CONFIG.autoSync,
           },
           discordConfig: mergeDiscordWithEnvDefaults(parsed.discordConfig),
@@ -568,6 +602,7 @@ interface IspStoreContextValue {
   lastServerCounts: Record<string, number> | null;
   recordServerSyncCounts: (counts: Record<string, number>) => void;
   syncFromDatabaseNow: () => Promise<{ ok: boolean; message: string }>;
+  pushChangesNow: () => Promise<{ ok: boolean; message: string; counts?: Record<string, number> }>;
 
   // Customer actions
   registerCustomer: (input: NewCustomerInput) => Customer;
@@ -749,6 +784,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const initialBootRef = useRef<{
     state: InternalIspState;
     session: SavedPortalSession;
+    checkpoint: SyncCheckpoint;
+    bootPendingPush: boolean;
   } | null>(null);
   if (!initialBootRef.current) {
     const loadedState = loadInitialState();
@@ -756,7 +793,47 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (savedSession.employeeId && savedSession.employeeId !== loadedState.activeEmployeeId) {
       loadedState.activeEmployeeId = savedSession.employeeId;
     }
-    initialBootRef.current = { state: loadedState, session: savedSession };
+    const checkpoint = readSyncCheckpoint();
+    const bootFp = JSON.stringify({
+      customers: loadedState.customers,
+      distributions: loadedState.distributions,
+      expenses: loadedState.expenses,
+      loans: loadedState.loans,
+      transfers: loadedState.transfers,
+      fundDeposits: loadedState.fundDeposits,
+      catalog: loadedState.catalog,
+      expenseCategories: loadedState.expenseCategories,
+      employees: loadedState.employees,
+      roles: loadedState.roles,
+      discordConfig: {
+        newConnection: {
+          url: loadedState.discordConfig.newConnection.url,
+          enabled: loadedState.discordConfig.newConnection.enabled,
+        },
+        connectionCompleted: {
+          url: loadedState.discordConfig.connectionCompleted.url,
+          enabled: loadedState.discordConfig.connectionCompleted.enabled,
+        },
+        expenseRequest: {
+          url: loadedState.discordConfig.expenseRequest.url,
+          enabled: loadedState.discordConfig.expenseRequest.enabled,
+        },
+        expenseApproved: {
+          url: loadedState.discordConfig.expenseApproved.url,
+          enabled: loadedState.discordConfig.expenseApproved.enabled,
+        },
+      },
+    });
+    const bootPendingPush =
+      Boolean(loadedState.appsScriptConfig.webAppUrl) &&
+      (checkpoint.pending ||
+        (checkpoint.syncedFingerprint !== null && checkpoint.syncedFingerprint !== bootFp));
+    initialBootRef.current = {
+      state: loadedState,
+      session: savedSession,
+      checkpoint,
+      bootPendingPush,
+    };
   }
 
   const [state, setState] = useState<InternalIspState>(() => initialBootRef.current!.state);
@@ -783,10 +860,15 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
   const [discordLogs, setDiscordLogs] = useState<DiscordDeliveryLog[]>([]);
   const hasMountedAutoSyncRef = useRef(false);
-  const lastSyncedFingerprintRef = useRef<string | null>(null);
+  const lastSyncedFingerprintRef = useRef<string | null>(
+    initialBootRef.current.checkpoint.syncedFingerprint,
+  );
   const isPullingRef = useRef(false);
   const isPushingRef = useRef(false);
-  const hasPendingLocalPushRef = useRef(false);
+  const inFlightPushPromiseRef = useRef<
+    Promise<{ ok: boolean; message: string; counts?: Record<string, number> }> | null
+  >(null);
+  const hasPendingLocalPushRef = useRef(initialBootRef.current.bootPendingPush);
   const lastPullCompletedAtRef = useRef(0);
 
   const setActiveModule = (mod: MainModule) => {
@@ -982,18 +1064,35 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const registerCustomer = (input: NewCustomerInput): Customer => {
-    const nextNum = 261101 + state.customers.length;
+    const currentCustomers = latestStateRef.current.customers;
+    const maxWorkOrderNum = currentCustomers.reduce((max, c) => {
+      const parsed = parseInt(String(c.workOrderId || '').replace(/\D+/g, ''), 10);
+      return Number.isFinite(parsed) && parsed > max ? parsed : max;
+    }, 261100);
+    const nextNum = Math.max(maxWorkOrderNum + 1, 261101 + currentCustomers.length);
     const newCustomer: Customer = {
       ...input,
-      id: `cust-${Date.now()}`,
+      id: `cust-${Date.now()}-${Math.floor(Math.random() * 1000)
+        .toString()
+        .padStart(3, '0')}`,
       workOrderId: `WO-${nextNum}`,
       status: 'Pending',
       completedAt: null,
     };
-    setState((prev) => ({
-      ...prev,
-      customers: [newCustomer, ...prev.customers],
-    }));
+
+    const nextState: InternalIspState = {
+      ...latestStateRef.current,
+      customers: [newCustomer, ...currentCustomers],
+    };
+    latestStateRef.current = nextState;
+    hasPendingLocalPushRef.current = true;
+    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    } catch {
+      // Ignore quota errors
+    }
+    setState(nextState);
 
     dispatchDiscordEvent(
       'newConnection',
@@ -1009,7 +1108,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     status: ConnectionStatus,
     connectionDate: string,
   ) => {
-    const existing = latestStateRef.current.customers.find(
+    const currentState = latestStateRef.current;
+    const existing = currentState.customers.find(
       (c) => c.id === customerId,
     );
     const shouldNotifyCompleted =
@@ -1026,28 +1126,39 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         : null;
     const matchingDistribution = completedCustomer
-      ? latestStateRef.current.distributions.find(
+      ? currentState.distributions.find(
           (d) => d.customerId === completedCustomer.id,
         ) ?? null
       : null;
 
-    setState((prev) => ({
-      ...prev,
-      customers: prev.customers.map((c) => {
-        if (c.id !== customerId) return c;
-        return {
-          ...c,
-          status,
-          connectionDate,
-          completedAt:
-            status === 'Completed'
-              ? c.completedAt || connectionDate || TODAY_ISO
-              : status === 'Pending' || status === 'Processing'
-                ? null
-                : c.completedAt,
-        };
-      }),
-    }));
+    const nextCustomers = currentState.customers.map((c) => {
+      if (c.id !== customerId) return c;
+      return {
+        ...c,
+        status,
+        connectionDate,
+        completedAt:
+          status === 'Completed'
+            ? c.completedAt || connectionDate || TODAY_ISO
+            : status === 'Pending' || status === 'Processing'
+              ? null
+              : c.completedAt,
+      };
+    });
+
+    const nextState: InternalIspState = {
+      ...currentState,
+      customers: nextCustomers,
+    };
+    latestStateRef.current = nextState;
+    hasPendingLocalPushRef.current = true;
+    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+    } catch {
+      // Ignore quota errors
+    }
+    setState(nextState);
 
     if (completedCustomer) {
       dispatchDiscordEvent(
@@ -1056,7 +1167,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           completedCustomer,
           matchingDistribution,
           new Date(),
-          latestStateRef.current.catalog,
+          currentState.catalog,
         ),
         `Connection Completed · ${completedCustomer.workOrderId} (${completedCustomer.fullName})`,
       );
@@ -1953,10 +2064,107 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const replaceDatabaseFromAppsScript = (snapshot: Partial<PersistedIspState>) => {
     setState((prev) => {
       const merged = mergeAppsScriptSnapshot(prev, snapshot);
-      lastSyncedFingerprintRef.current = buildDataFingerprint(merged);
+      const nextFp = buildDataFingerprint(merged);
+      lastSyncedFingerprintRef.current = nextFp;
+      hasPendingLocalPushRef.current = false;
+      writeSyncCheckpoint(false, nextFp);
       lastPullCompletedAtRef.current = Date.now();
       return merged;
     });
+  };
+
+  const pushChangesNow = async (): Promise<{
+    ok: boolean;
+    message: string;
+    counts?: Record<string, number>;
+  }> => {
+    const cfg = latestStateRef.current.appsScriptConfig;
+    if (!cfg.webAppUrl) {
+      return {
+        ok: false,
+        message: 'Google Sheet database is not connected.',
+      };
+    }
+
+    if (inFlightPushPromiseRef.current) {
+      await inFlightPushPromiseRef.current.catch(() => undefined);
+      // If state changed again while the previous push was running, push the latest snapshot too
+      const latestFpAfterWait = buildDataFingerprint(latestStateRef.current);
+      if (latestFpAfterWait === lastSyncedFingerprintRef.current) {
+        return {
+          ok: true,
+          message: 'Saved to Google Sheet database.',
+        };
+      }
+    }
+
+    const runPush = async (): Promise<{
+      ok: boolean;
+      message: string;
+      counts?: Record<string, number>;
+    }> => {
+      isPushingRef.current = true;
+      setAutoSyncState('syncing');
+      setLastSyncError(null);
+      try {
+        const snapshotToPush = latestStateRef.current;
+        const pushedFp = buildDataFingerprint(snapshotToPush);
+        const res = await pushDatabaseToAppsScript(
+          snapshotToPush.appsScriptConfig,
+          snapshotToPush,
+        );
+        if (res.counts) {
+          recordServerSyncCounts(res.counts);
+        }
+        lastSyncedFingerprintRef.current = pushedFp;
+        const stillSame = buildDataFingerprint(latestStateRef.current) === pushedFp;
+        if (stillSame) {
+          hasPendingLocalPushRef.current = false;
+          writeSyncCheckpoint(false, pushedFp);
+        } else {
+          hasPendingLocalPushRef.current = true;
+          writeSyncCheckpoint(true, pushedFp);
+        }
+        setAutoSyncState('idle');
+        setLastSyncError(null);
+        setState((prev) => ({
+          ...prev,
+          appsScriptConfig: {
+            ...prev.appsScriptConfig,
+            spreadsheetTitle:
+              res.spreadsheetTitle || prev.appsScriptConfig.spreadsheetTitle,
+            spreadsheetUrl:
+              res.spreadsheetUrl || prev.appsScriptConfig.spreadsheetUrl,
+            lastSyncedAt: res.syncedAt || new Date().toISOString(),
+          },
+        }));
+        return {
+          ok: true,
+          message: 'Saved to Google Sheet database.',
+          counts: res.counts,
+        };
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Failed to sync changes to Google Sheet.';
+        hasPendingLocalPushRef.current = true;
+        writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
+        setAutoSyncState('error');
+        setLastSyncError(msg);
+        return {
+          ok: false,
+          message: msg,
+        };
+      } finally {
+        isPushingRef.current = false;
+        inFlightPushPromiseRef.current = null;
+      }
+    };
+
+    const promise = runPush();
+    inFlightPushPromiseRef.current = promise;
+    return promise;
   };
 
   const syncFromDatabaseNow = async (): Promise<{ ok: boolean; message: string }> => {
@@ -1971,11 +2179,22 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     }
 
-    if (isPullingRef.current || isPushingRef.current) {
+    if (isPullingRef.current) {
       return {
         ok: false,
         message: 'Sync is already in progress.',
       };
+    }
+
+    // If a push is currently in flight or local changes haven't pushed yet, flush push first!
+    if (inFlightPushPromiseRef.current) {
+      await inFlightPushPromiseRef.current;
+    }
+    if (hasPendingLocalPushRef.current) {
+      const pushRes = await pushChangesNow();
+      if (!pushRes.ok) {
+        return { ok: false, message: pushRes.message };
+      }
     }
 
     isPullingRef.current = true;
@@ -1983,25 +2202,6 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setLastSyncError(null);
 
     try {
-      // Flush any unsent local change waiting in the debounce window before pulling
-      if (hasPendingLocalPushRef.current && cfg.autoSync) {
-        isPushingRef.current = true;
-        try {
-          const snapshotToPush = latestStateRef.current;
-          const pushedFp = buildDataFingerprint(snapshotToPush);
-          const pushed = await pushDatabaseToAppsScript(cfg, snapshotToPush);
-          if (pushed.counts) {
-            recordServerSyncCounts(pushed.counts);
-          }
-          lastSyncedFingerprintRef.current = pushedFp;
-          if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
-            hasPendingLocalPushRef.current = false;
-          }
-        } finally {
-          isPushingRef.current = false;
-        }
-      }
-
       const loaded = await pullDatabaseFromAppsScript(
         latestStateRef.current.appsScriptConfig,
       );
@@ -2022,6 +2222,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       lastSyncedFingerprintRef.current = nextFp;
       lastPullCompletedAtRef.current = Date.now();
       hasPendingLocalPushRef.current = false;
+      writeSyncCheckpoint(false, nextFp);
 
       recordServerSyncCounts({
         Customers: loaded.counts.customers,
@@ -2105,6 +2306,16 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const cfg = latestStateRef.current.appsScriptConfig;
       if (!cfg.webAppUrl) return;
       if (!isInitial && !cfg.autoSync) return;
+
+      // If unsynced local changes exist from before a refresh or recent edit, push them FIRST
+      // so initial/background pulls never erase new local registrations or status updates!
+      if (hasPendingLocalPushRef.current && !isPushingRef.current) {
+        const flushed = await pushChangesNow();
+        if (!flushed.ok) {
+          return;
+        }
+      }
+
       if (
         isPullingRef.current ||
         isPushingRef.current ||
@@ -2149,44 +2360,14 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         // If remote sheet has 0 business records while local already has records
         // (even if the sheet already has a default Super Admin employee row),
-        // push local records up instead of wiping local Business Loans / Fund Deposits!
+        // push local records up instead of wiping local records!
         if (
           isInitial &&
           remoteTotalRecords === 0 &&
           localTotalRecords > 0 &&
           cfg.autoSync
         ) {
-          isPushingRef.current = true;
-          try {
-            const pushed = await pushDatabaseToAppsScript(cfg, currentState);
-            if (!cancelled) {
-              if (pushed.counts) {
-                recordServerSyncCounts(pushed.counts);
-              }
-              const pushedFp = buildDataFingerprint(currentState);
-              lastSyncedFingerprintRef.current = pushedFp;
-              if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
-                hasPendingLocalPushRef.current = false;
-              }
-              setState((prev) => ({
-                ...prev,
-                appsScriptConfig: {
-                  ...prev.appsScriptConfig,
-                  spreadsheetTitle:
-                    pushed.spreadsheetTitle || prev.appsScriptConfig.spreadsheetTitle,
-                  spreadsheetUrl:
-                    pushed.spreadsheetUrl || prev.appsScriptConfig.spreadsheetUrl,
-                  lastSyncedAt: pushed.syncedAt || new Date().toISOString(),
-                },
-              }));
-            }
-          } finally {
-            isPushingRef.current = false;
-          }
-          if (!cancelled) {
-            setAutoSyncState('idle');
-            setLastSyncError(null);
-          }
+          await pushChangesNow();
           return;
         }
 
@@ -2203,6 +2384,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const currentFp = buildDataFingerprint(currentState);
         const nextFp = buildDataFingerprint(nextMerged);
         lastSyncedFingerprintRef.current = nextFp;
+        writeSyncCheckpoint(false, nextFp);
         lastPullCompletedAtRef.current = Date.now();
         recordServerSyncCounts({
           Customers: loaded.counts.customers,
@@ -2297,13 +2479,19 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     state.appsScriptConfig.autoSync,
   ]);
 
-  // Live Auto-Push to Google Sheet on every local edit (800ms debounce + auto-retry)
+  // Live Auto-Push to Google Sheet on every local edit (300ms debounce + immediate on boot if pending + auto-retry)
   useEffect(() => {
-    if (!hasMountedAutoSyncRef.current) {
+    const isInitialMount = !hasMountedAutoSyncRef.current;
+    if (isInitialMount) {
       hasMountedAutoSyncRef.current = true;
-      return;
+      if (!hasPendingLocalPushRef.current) {
+        return;
+      }
     }
-    if (lastSyncedFingerprintRef.current === dataSyncFingerprint) {
+    if (
+      lastSyncedFingerprintRef.current === dataSyncFingerprint &&
+      !hasPendingLocalPushRef.current
+    ) {
       return;
     }
     const cfg = latestStateRef.current.appsScriptConfig;
@@ -2314,6 +2502,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     let cancelled = false;
     let retryTimer: number | null = null;
     hasPendingLocalPushRef.current = true;
+    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
 
     const executePush = async (attempt: number) => {
       if (cancelled) return;
@@ -2323,66 +2512,30 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         !snapshotToPush.appsScriptConfig.webAppUrl
       ) {
         hasPendingLocalPushRef.current = false;
+        writeSyncCheckpoint(false, lastSyncedFingerprintRef.current);
         return;
       }
       if (isPushingRef.current) {
         retryTimer = window.setTimeout(() => {
           void executePush(attempt);
-        }, 1200);
+        }, 900);
         return;
       }
 
-      isPushingRef.current = true;
-      try {
-        setAutoSyncState('syncing');
-        const pushedFp = buildDataFingerprint(snapshotToPush);
-        const res = await pushDatabaseToAppsScript(
-          snapshotToPush.appsScriptConfig,
-          snapshotToPush,
-        );
-        if (cancelled) return;
-        if (res.counts) {
-          recordServerSyncCounts(res.counts);
-        }
-        lastSyncedFingerprintRef.current = pushedFp;
-        if (buildDataFingerprint(latestStateRef.current) === pushedFp) {
-          hasPendingLocalPushRef.current = false;
-        }
-        setAutoSyncState('idle');
-        setLastSyncError(null);
-        setState((prev) => ({
-          ...prev,
-          appsScriptConfig: {
-            ...prev.appsScriptConfig,
-            spreadsheetTitle:
-              res.spreadsheetTitle || prev.appsScriptConfig.spreadsheetTitle,
-            spreadsheetUrl:
-              res.spreadsheetUrl || prev.appsScriptConfig.spreadsheetUrl,
-            lastSyncedAt: res.syncedAt || new Date().toISOString(),
-          },
-        }));
-      } catch (err) {
-        if (cancelled) return;
-        setAutoSyncState('error');
-        setLastSyncError(
-          err instanceof Error ? err.message : 'Failed to auto-sync to Google Sheet.',
-        );
-        // Keep hasPendingLocalPushRef = true while retrying so a 15s background pull
-        // NEVER wipes out newly added local Business Loans / Fund Deposits!
-        if (attempt < 4) {
-          const backoffMs = Math.min(12000, 2500 * attempt);
-          retryTimer = window.setTimeout(() => {
-            void executePush(attempt + 1);
-          }, backoffMs);
-        }
-      } finally {
-        isPushingRef.current = false;
+      const res = await pushChangesNow();
+      if (cancelled) return;
+      if (!res.ok && attempt < 4) {
+        const backoffMs = Math.min(12000, 2500 * attempt);
+        retryTimer = window.setTimeout(() => {
+          void executePush(attempt + 1);
+        }, backoffMs);
       }
     };
 
+    const delayMs = isInitialMount ? 0 : 300;
     const timer = window.setTimeout(() => {
       void executePush(1);
-    }, 800);
+    }, delayMs);
 
     return () => {
       cancelled = true;
@@ -2392,6 +2545,20 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
   }, [dataSyncFingerprint, state.appsScriptConfig.autoSync, state.appsScriptConfig.webAppUrl]);
+
+  // Warn only if user attempts to close/reload the browser while a Google Sheet save is actively pending/in-flight
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      const cfg = latestStateRef.current.appsScriptConfig;
+      if (!cfg.webAppUrl || !cfg.autoSync) return;
+      if (isPushingRef.current || hasPendingLocalPushRef.current) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
 
   const saveDiscordChannelUrl = (
     eventKey: DiscordEventKey,
@@ -2549,6 +2716,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       lastServerCounts,
       recordServerSyncCounts,
       syncFromDatabaseNow,
+      pushChangesNow,
       registerCustomer,
       updateCustomerStatusAndDate,
       deleteCustomer,

@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Check,
   Clock,
+  RefreshCw,
   Users,
   Wallet,
   Wifi,
@@ -22,6 +24,10 @@ export const CustomerOverview: React.FC = () => {
     customers,
     updateCustomerStatusAndDate,
     setUserSection,
+    appsScriptConfig,
+    autoSyncState,
+    lastSyncError,
+    pushChangesNow,
   } = useIspStore();
 
   // Local draft edits for Pending rows before clicking Update
@@ -108,6 +114,9 @@ export const CustomerOverview: React.FC = () => {
     };
 
     updateCustomerStatusAndDate(customerId, draft.status, draft.date);
+    if (appsScriptConfig.webAppUrl) {
+      void pushChangesNow();
+    }
 
     if (draft.status === 'Processing') {
       setNotice(
@@ -146,6 +155,35 @@ export const CustomerOverview: React.FC = () => {
           </div>
         )}
       </div>
+
+      {appsScriptConfig.webAppUrl && autoSyncState === 'syncing' && (
+        <div
+          role="status"
+          className="rounded-xl px-4 py-2.5 bg-blue-50/90 border border-blue-200 text-xs font-medium text-blue-900 flex items-center gap-2"
+        >
+          <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />
+          <span>Google Sheet-এ ডেটা সিঙ্ক হচ্ছে… (Syncing with Google Sheet)</span>
+        </div>
+      )}
+
+      {appsScriptConfig.webAppUrl && autoSyncState === 'error' && lastSyncError && (
+        <div
+          role="alert"
+          className="rounded-xl px-4 py-2.5 bg-rose-50/95 border border-rose-200 text-xs font-medium text-rose-800 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>Google Sheet Sync Error: {lastSyncError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void pushChangesNow()}
+            className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+          >
+            Retry Sync
+          </button>
+        </div>
+      )}
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

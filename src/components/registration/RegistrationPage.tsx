@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   ArrowRight,
-  Cable,
   Calendar,
   Check,
   CheckCircle2,
@@ -9,18 +9,14 @@ import {
   MessageCircle,
   Phone,
   Receipt,
+  RefreshCw,
   User,
   Users,
 } from 'lucide-react';
 import { useIspStore } from '../../context/IspStoreContext';
 import { INTERNET_PACKAGES, TODAY_ISO } from '../../data/seedData';
-import type { Customer, PreAssignedMaterials } from '../../types/isp';
-import {
-  calculateFiberMeters,
-  calculateRegistrationBill,
-  formatBdt,
-  hasPreAssignedMaterials,
-} from '../../utils/calculations';
+import type { Customer } from '../../types/isp';
+import { calculateRegistrationBill, formatBdt } from '../../utils/calculations';
 import { formatDisplayDate, formatNumericDate } from '../../utils/dateFormat';
 import { GlassDateInput } from '../common/GlassDateInput';
 
@@ -30,8 +26,15 @@ function formatReadableDate(iso: string): string {
 }
 
 export const RegistrationPage: React.FC = () => {
-  const { registerCustomer, catalog, setActiveModule, setUserSection } =
-    useIspStore();
+  const {
+    registerCustomer,
+    setActiveModule,
+    setUserSection,
+    appsScriptConfig,
+    pushChangesNow,
+    setAppsScriptModalOpen,
+    canAccessModule,
+  } = useIspStore();
 
   // Section 01: Applicant info
   const [fullName, setFullName] = useState('');
@@ -48,25 +51,17 @@ export const RegistrationPage: React.FC = () => {
   // Section 03: Date & Service Charge
   const [applicationDate] = useState<string>(TODAY_ISO);
   const [connectionDate, setConnectionDate] = useState<string>(TODAY_ISO);
-  const [serviceCharge, setServiceCharge] = useState<string>('1000');
+  const [serviceCharge, setServiceCharge] = useState<string>('500');
   const [reference, setReference] = useState<string>('');
-
-  // Section 04: Additional Fiber Meter, TJ & Patch Cord (Optional)
-  const [fiberTypeId, setFiberTypeId] = useState<string>(
-    catalog.fiberOptions[0]?.id ?? 'fiber-2c',
-  );
-  const [directFiberMeters, setDirectFiberMeters] = useState<string>('');
-  const [startReading, setStartReading] = useState<string>('');
-  const [endReading, setEndReading] = useState<string>('');
-  const [tjTypeId, setTjTypeId] = useState<string>('none');
-  const [tjQty, setTjQty] = useState<string>('1');
-  const [patchCordTypeId, setPatchCordTypeId] = useState<string>('none');
-  const [patchCordQty, setPatchCordQty] = useState<string>('1');
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submittedCustomer, setSubmittedCustomer] = useState<Customer | null>(
     null,
   );
+  const [sheetSyncStatus, setSheetSyncStatus] = useState<{
+    state: 'idle' | 'syncing' | 'saved' | 'error' | 'unconnected';
+    message: string;
+  }>({ state: 'idle', message: '' });
 
   const selectedPackage = useMemo(
     () =>
@@ -74,14 +69,6 @@ export const RegistrationPage: React.FC = () => {
       INTERNET_PACKAGES[0],
     [selectedPkgId],
   );
-
-  const computedFiberMeters = useMemo(() => {
-    const startVal = startReading.trim() !== '' ? Number(startReading) : null;
-    const endVal = endReading.trim() !== '' ? Number(endReading) : null;
-    const directVal =
-      directFiberMeters.trim() !== '' ? Number(directFiberMeters) : 0;
-    return calculateFiberMeters(directVal, startVal, endVal);
-  }, [directFiberMeters, startReading, endReading]);
 
   const bill = useMemo(
     () =>
@@ -92,32 +79,6 @@ export const RegistrationPage: React.FC = () => {
       ),
     [selectedPackage.monthlyPrice, billingMonths, serviceCharge],
   );
-
-  const previewMaterials: PreAssignedMaterials = useMemo(
-    () => ({
-      fiberTypeId,
-      fiberMeters: computedFiberMeters,
-      startReading: startReading.trim() !== '' ? Number(startReading) : null,
-      endReading: endReading.trim() !== '' ? Number(endReading) : null,
-      tjTypeId,
-      tjQty: tjTypeId === 'none' ? 0 : Math.max(1, Number(tjQty) || 1),
-      patchCordTypeId,
-      patchCordQty:
-        patchCordTypeId === 'none' ? 0 : Math.max(1, Number(patchCordQty) || 1),
-    }),
-    [
-      fiberTypeId,
-      computedFiberMeters,
-      startReading,
-      endReading,
-      tjTypeId,
-      tjQty,
-      patchCordTypeId,
-      patchCordQty,
-    ],
-  );
-
-  const materialsIncluded = hasPreAssignedMaterials(previewMaterials);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,11 +119,64 @@ export const RegistrationPage: React.FC = () => {
       applicationDate,
       serviceCharge: Math.max(0, Number(serviceCharge) || 0),
       reference: reference.trim() || undefined,
-      preAssignedMaterials: materialsIncluded ? previewMaterials : null,
+      preAssignedMaterials: null,
     });
 
     setSubmittedCustomer(created);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (appsScriptConfig.webAppUrl) {
+      setSheetSyncStatus({
+        state: 'syncing',
+        message: 'Google Sheet-এ সেভ হচ্ছে… পেজ রিফ্রেশ করবেন না।',
+      });
+      void pushChangesNow().then((res) => {
+        if (res.ok) {
+          const customerCount = res.counts?.Customers;
+          setSheetSyncStatus({
+            state: 'saved',
+            message:
+              customerCount !== undefined
+                ? `Google Sheet-এ সফলভাবে সেভ হয়েছে (মোট Customers: ${customerCount})।`
+                : 'Google Sheet-এ সফলভাবে সেভ হয়েছে।',
+          });
+        } else {
+          setSheetSyncStatus({
+            state: 'error',
+            message: res.message,
+          });
+        }
+      });
+    } else {
+      setSheetSyncStatus({
+        state: 'unconnected',
+        message:
+          'এই ব্রাউজারে Google Sheet সংযুক্ত নেই — আবেদনটি শুধু লোকাল ব্রাউজারে সেভ হয়েছে।',
+      });
+    }
+  };
+
+  const handleRetrySheetSync = async () => {
+    setSheetSyncStatus({
+      state: 'syncing',
+      message: 'Google Sheet-এ আবার সেভ করা হচ্ছে…',
+    });
+    const res = await pushChangesNow();
+    if (res.ok) {
+      const customerCount = res.counts?.Customers;
+      setSheetSyncStatus({
+        state: 'saved',
+        message:
+          customerCount !== undefined
+            ? `Google Sheet-এ সফলভাবে সেভ হয়েছে (মোট Customers: ${customerCount})।`
+            : 'Google Sheet-এ সফলভাবে সেভ হয়েছে।',
+      });
+    } else {
+      setSheetSyncStatus({
+        state: 'error',
+        message: res.message,
+      });
+    }
   };
 
   const resetForm = () => {
@@ -172,18 +186,11 @@ export const RegistrationPage: React.FC = () => {
     setAddress('');
     setSelectedPkgId(INTERNET_PACKAGES[0].id);
     setConnectionDate(TODAY_ISO);
-    setServiceCharge('1000');
+    setServiceCharge('500');
     setReference('');
-    setFiberTypeId(catalog.fiberOptions[0]?.id ?? 'fiber-2c');
-    setDirectFiberMeters('');
-    setStartReading('');
-    setEndReading('');
-    setTjTypeId('none');
-    setTjQty('1');
-    setPatchCordTypeId('none');
-    setPatchCordQty('1');
     setErrors({});
     setSubmittedCustomer(null);
+    setSheetSyncStatus({ state: 'idle', message: '' });
   };
 
   return (
@@ -265,7 +272,7 @@ export const RegistrationPage: React.FC = () => {
         {submittedCustomer && (
           <section
             aria-live="polite"
-            className="mb-3.5 rounded-2xl glass-panel border-emerald-300/80 bg-emerald-50/70 p-4 sm:p-5"
+            className="mb-3.5 rounded-2xl glass-panel border-emerald-300/80 bg-emerald-50/70 p-4 sm:p-5 space-y-3"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3">
@@ -280,9 +287,6 @@ export const RegistrationPage: React.FC = () => {
                   <p className="text-sm text-emerald-800 mt-1">
                     <strong>{submittedCustomer.fullName}</strong> ({submittedCustomer.packageName}) — Status set to{' '}
                     <strong>Pending</strong> in User Management.
-                    {submittedCustomer.preAssignedMaterials
-                      ? ` Pre-assigned materials (${submittedCustomer.preAssignedMaterials.fiberMeters}m fiber) will auto-load during Product Distribution.`
-                      : ' No pre-assigned materials — technician will enter Fiber, TJ & Patch Cord manually.'}
                   </p>
                 </div>
               </div>
@@ -306,6 +310,50 @@ export const RegistrationPage: React.FC = () => {
                 </button>
               </div>
             </div>
+
+            {sheetSyncStatus.state !== 'idle' && (
+              <div
+                className={`rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 border ${
+                  sheetSyncStatus.state === 'syncing'
+                    ? 'bg-blue-50/90 border-blue-200 text-blue-900'
+                    : sheetSyncStatus.state === 'saved'
+                      ? 'bg-white/85 border-emerald-200 text-emerald-800'
+                      : sheetSyncStatus.state === 'error'
+                        ? 'bg-rose-50/95 border-rose-200 text-rose-800'
+                        : 'bg-amber-50/95 border-amber-200 text-amber-900'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 font-bengali">
+                  {sheetSyncStatus.state === 'syncing' ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />
+                  ) : sheetSyncStatus.state === 'saved' ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  )}
+                  <span>{sheetSyncStatus.message}</span>
+                </span>
+                {sheetSyncStatus.state === 'error' && (
+                  <button
+                    type="button"
+                    onClick={handleRetrySheetSync}
+                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    Retry Sync
+                  </button>
+                )}
+                {sheetSyncStatus.state === 'unconnected' &&
+                  canAccessModule('googleSheetsSync') && (
+                    <button
+                      type="button"
+                      onClick={() => setAppsScriptModalOpen(true)}
+                      className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      Connect Google Sheet
+                    </button>
+                  )}
+              </div>
+            )}
           </section>
         )}
 
@@ -649,7 +697,7 @@ export const RegistrationPage: React.FC = () => {
                 )}
               </div>
 
-              {/* 3rd: Service Charge (default 1000) */}
+              {/* 3rd: Service Charge (default 500) */}
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label
@@ -713,212 +761,6 @@ export const RegistrationPage: React.FC = () => {
             </div>
           </section>
 
-          {/* SECTION 04: Additional Fiber Meter, TJ & Patch Cord (User Requested!) */}
-          <section
-            aria-labelledby="sec-04-title"
-            className="pt-4 border-t border-slate-200/70"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-              <div className="flex items-start gap-3">
-                <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                  04
-                </span>
-                <div>
-                  <h2
-                    id="sec-04-title"
-                    className="font-bengali text-base font-bold text-slate-900"
-                  >
-                    ফাইবার মিটার, টিজে বক্স ও প্যাচ কর্ড বরাদ্দ{' '}
-                    <span className="text-xs font-normal text-slate-500">
-                      (ঐচ্ছিক — Pre-Allocation)
-                    </span>
-                  </h2>
-                  <p className="font-bengali text-xs text-slate-500">
-                    এখানে মালামালের তথ্য দিলে Product Distribution-এ অটো উঠে যাবে;
-                    খালি রাখলে টেকনিশিয়ান পরে ম্যানুয়ালি এন্ট্রি করবেন।
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
-                <Cable className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
-                {materialsIncluded
-                  ? `Auto-fill ready · ${computedFiberMeters}m fiber`
-                  : 'Optional · Manual later'}
-              </span>
-            </div>
-
-            <div className="rounded-2xl glass-subpanel p-3.5 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <div>
-                  <label
-                    htmlFor="reg-fiber-type"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
-                  >
-                    Fiber Cable Type
-                  </label>
-                  <select
-                    id="reg-fiber-type"
-                    value={fiberTypeId}
-                    onChange={(e) => setFiberTypeId(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-                  >
-                    {catalog.fiberOptions.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.name} (৳{opt.ratePerMeter}/m)
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-fiber-meters"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
-                  >
-                    Fiber Meter (মোট মিটার)
-                  </label>
-                  <input
-                    id="reg-fiber-meters"
-                    type="number"
-                    min="0"
-                    placeholder="e.g. 65"
-                    value={
-                      startReading && endReading && Number(endReading) > Number(startReading)
-                        ? String(computedFiberMeters)
-                        : directFiberMeters
-                    }
-                    onChange={(e) => {
-                      setStartReading('');
-                      setEndReading('');
-                      setDirectFiberMeters(e.target.value);
-                    }}
-                    className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 tabular-nums"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-start-reading"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
-                  >
-                    Start Reading (শুরু)
-                  </label>
-                  <input
-                    id="reg-start-reading"
-                    type="number"
-                    min="0"
-                    placeholder="e.g. 1415"
-                    value={startReading}
-                    onChange={(e) => setStartReading(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 tabular-nums"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="reg-end-reading"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
-                  >
-                    End Reading (শেষ)
-                  </label>
-                  <input
-                    id="reg-end-reading"
-                    type="number"
-                    min="0"
-                    placeholder="e.g. 1480"
-                    value={endReading}
-                    onChange={(e) => setEndReading(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2.5 border-t border-slate-200/70">
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                  <div className="col-span-2 min-w-0">
-                    <label
-                      htmlFor="reg-tj-type"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
-                    >
-                      TJ Enclosure (টিজে বক্স)
-                    </label>
-                    <select
-                      id="reg-tj-type"
-                      value={tjTypeId}
-                      onChange={(e) => setTjTypeId(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-                    >
-                      {catalog.tjOptions.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.name}
-                          {opt.unitPrice > 0 ? ` (৳${opt.unitPrice})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="reg-tj-qty"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
-                    >
-                      TJ Qty
-                    </label>
-                    <input
-                      id="reg-tj-qty"
-                      type="number"
-                      min="1"
-                      disabled={tjTypeId === 'none'}
-                      value={tjTypeId === 'none' ? '0' : tjQty}
-                      onChange={(e) => setTjQty(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 tabular-nums"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-                  <div className="col-span-2 min-w-0">
-                    <label
-                      htmlFor="reg-patch-type"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
-                    >
-                      Patch Cord (প্যাচ কর্ড)
-                    </label>
-                    <select
-                      id="reg-patch-type"
-                      value={patchCordTypeId}
-                      onChange={(e) => setPatchCordTypeId(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-                    >
-                      {catalog.patchCordOptions.map((opt) => (
-                        <option key={opt.id} value={opt.id}>
-                          {opt.name}
-                          {opt.unitPrice > 0 ? ` (৳${opt.unitPrice})` : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="reg-patch-qty"
-                      className="block text-xs font-semibold text-slate-700 mb-1.5"
-                    >
-                      Qty
-                    </label>
-                    <input
-                      id="reg-patch-qty"
-                      type="number"
-                      min="1"
-                      disabled={patchCordTypeId === 'none'}
-                      value={patchCordTypeId === 'none' ? '0' : patchCordQty}
-                      onChange={(e) => setPatchCordQty(e.target.value)}
-                      className="w-full px-3 py-2.5 text-sm font-mono rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 tabular-nums"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
           {/* Payable Bill Summary Box */}
           <section className="rounded-2xl glass-summary p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-blue-200/70">
@@ -952,20 +794,6 @@ export const RegistrationPage: React.FC = () => {
                   {formatDisplayDate(connectionDate)}
                 </span>
               </div>
-              {materialsIncluded && (
-                <div className="flex items-center justify-between text-slate-700">
-                  <span className="font-bengali">
-                    প্রাথমিক মালামাল (Auto-fill):
-                  </span>
-                  <span className="font-mono text-xs font-medium text-emerald-700 tabular-nums">
-                    Fiber {computedFiberMeters}m
-                    {tjTypeId !== 'none' ? ` · TJ ×${previewMaterials.tjQty}` : ''}
-                    {patchCordTypeId !== 'none'
-                      ? ` · Patch ×${previewMaterials.patchCordQty}`
-                      : ''}
-                  </span>
-                </div>
-              )}
             </div>
 
             <div className="pt-2.5 border-t border-blue-200/70 flex items-center justify-between gap-4">
