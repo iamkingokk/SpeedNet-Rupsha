@@ -6,10 +6,14 @@ import {defineConfig, loadEnv} from 'vite';
 
 function cleanBuildEnv(val: string | undefined): string {
   if (!val) return '';
-  return val.trim().replace(/^["']|["']$/g, '').trim();
+  const stripped = val.trim().replace(/^["']|["']$/g, '').trim();
+  return stripped
+    .replace(/^[A-Z0-9_]+=\s*(https?:\/\/)/i, '$1')
+    .replace(/^["']|["']$/g, '')
+    .trim();
 }
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({command, mode}) => {
   const fileEnv = loadEnv(mode, process.cwd(), '');
   const pickEnv = (...keys: string[]): string => {
     for (const k of keys) {
@@ -28,11 +32,27 @@ export default defineConfig(({mode}) => {
     'GOOGLE_APPS_SCRIPT_URL',
     'VITE_APPS_SCRIPT_WEB_APP_URL',
     'APPS_SCRIPT_WEB_APP_URL',
+    'VITE_APPS_SCRIPT_API',
+    'APPS_SCRIPT_API',
+    'VITE_APPS_SCRIPT_API_URL',
+    'APPS_SCRIPT_API_URL',
+    'VITE_GOOGLE_SCRIPT_URL',
+    'GOOGLE_SCRIPT_URL',
+    'VITE_SCRIPT_URL',
+    'SCRIPT_URL',
   );
   const appsScriptSecret = pickEnv(
     'VITE_APPS_SCRIPT_SECRET',
     'APPS_SCRIPT_SECRET',
   );
+
+  if (command === 'build') {
+    console.info(
+      appsScriptUrl
+        ? '[SpeedNet Build] Google Apps Script URL detected from environment and bundled for all devices.'
+        : '[SpeedNet Build] No Google Apps Script URL env var set during build (VITE_APPS_SCRIPT_URL / APPS_SCRIPT_URL).',
+    );
+  }
 
   return {
     define: {
