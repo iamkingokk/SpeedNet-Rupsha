@@ -150,7 +150,7 @@ export const RegistrationPage: React.FC = () => {
       setSheetSyncStatus({
         state: 'unconnected',
         message:
-          'এই সাইট বিল্ডের সাথে এখনো Google Sheet সংযুক্ত নেই — আবেদনটি শুধু এই ডিভাইসেই সেভ হয়েছে। কোনো মোবাইলে আলাদা API দিতে হবে না; শুধু এই আপডেটেড কোডটি Vercel-এ Push করে VITE_APPS_SCRIPT_URL সহ Redeploy করলেই সব ডিভাইস অটো-সংযুক্ত হয়ে যাবে।',
+          'এই ডিভাইসে Google Sheet সংযোগ সাময়িকভাবে বিচ্ছিন্ন রয়েছে — আবেদনটি শুধু এই ডিভাইসে সেভ হয়েছে। Database সেটিংস থেকে পুনরায় সংযোগ চালু করুন।',
       });
     }
   };
