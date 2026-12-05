@@ -15,15 +15,32 @@ import type {
   SystemModuleKey,
 } from '../types/isp';
 
-function readViteEnv(key: string): string | undefined {
-  try {
-    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-    const raw = env?.[key];
-    return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : undefined;
-  } catch {
-    return undefined;
-  }
+function cleanEnv(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim().replace(/^["']|["']$/g, '').trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
+
+const ENV_ADMIN_NAME = cleanEnv(
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_ADMIN_NAME
+    : undefined,
+);
+const ENV_ADMIN_EMAIL = cleanEnv(
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_ADMIN_EMAIL
+    : undefined,
+);
+const ENV_ADMIN_PASSWORD = cleanEnv(
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_ADMIN_PASSWORD
+    : undefined,
+);
+const ENV_ADMIN_PHONE = cleanEnv(
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_ADMIN_PHONE
+    : undefined,
+);
 
 export function getTodayIso(): string {
   try {
@@ -496,10 +513,10 @@ export const SEED_EMPLOYEES: PortalEmployee[] = [
   {
     id: 'emp-1',
     employeeCode: 'EMP-001',
-    fullName: readViteEnv('VITE_ADMIN_NAME') || 'Abu Bakkar Siddique',
-    email: readViteEnv('VITE_ADMIN_EMAIL') || 'admin@speednetrupsha.net',
-    password: readViteEnv('VITE_ADMIN_PASSWORD') || 'admin123',
-    phone: readViteEnv('VITE_ADMIN_PHONE') || '01914106656',
+    fullName: ENV_ADMIN_NAME || 'Abu Bakkar Siddique',
+    email: ENV_ADMIN_EMAIL || 'admin@speednetrupsha.net',
+    password: ENV_ADMIN_PASSWORD || 'admin123',
+    phone: ENV_ADMIN_PHONE || '01914106656',
     designation: 'Managing Director',
     roleId: 'role-super-admin',
     role: 'Super Admin',

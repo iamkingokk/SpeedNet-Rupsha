@@ -100,14 +100,10 @@ function writeSyncCheckpoint(pending: boolean, syncedFingerprint: string | null)
   }
 }
 
-function readViteEnv(key: string): string | undefined {
-  try {
-    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-    const raw = env?.[key];
-    return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : undefined;
-  } catch {
-    return undefined;
-  }
+function cleanEnv(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim().replace(/^["']|["']$/g, '').trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 export interface PersistedIspState {
@@ -154,8 +150,18 @@ function readAppsScriptFromQuery(): {
   }
 }
 
-const ENV_APPS_SCRIPT_URL = readViteEnv('VITE_APPS_SCRIPT_URL') || null;
-const ENV_APPS_SCRIPT_SECRET = readViteEnv('VITE_APPS_SCRIPT_SECRET') || null;
+const ENV_APPS_SCRIPT_URL =
+  cleanEnv(
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_APPS_SCRIPT_URL
+      : undefined,
+  ) || null;
+const ENV_APPS_SCRIPT_SECRET =
+  cleanEnv(
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? import.meta.env.VITE_APPS_SCRIPT_SECRET
+      : undefined,
+  ) || null;
 
 const DEFAULT_APPS_SCRIPT_CONFIG: AppsScriptDbConfig = {
   webAppUrl: ENV_APPS_SCRIPT_URL,
@@ -169,10 +175,26 @@ const DEFAULT_APPS_SCRIPT_CONFIG: AppsScriptDbConfig = {
 function createEnvAwareDiscordConfig(): DiscordWebhookConfig {
   const base = createDefaultDiscordWebhookConfig();
   const envMap: Record<DiscordEventKey, string | undefined> = {
-    newConnection: readViteEnv('VITE_DISCORD_NEW_CONNECTION_URL'),
-    connectionCompleted: readViteEnv('VITE_DISCORD_CONNECTION_COMPLETE_URL'),
-    expenseRequest: readViteEnv('VITE_DISCORD_EXPENSE_REQUEST_URL'),
-    expenseApproved: readViteEnv('VITE_DISCORD_EXPENSE_APPROVED_URL'),
+    newConnection: cleanEnv(
+      typeof import.meta !== 'undefined' && import.meta.env
+        ? import.meta.env.VITE_DISCORD_NEW_CONNECTION_URL
+        : undefined,
+    ),
+    connectionCompleted: cleanEnv(
+      typeof import.meta !== 'undefined' && import.meta.env
+        ? import.meta.env.VITE_DISCORD_CONNECTION_COMPLETE_URL
+        : undefined,
+    ),
+    expenseRequest: cleanEnv(
+      typeof import.meta !== 'undefined' && import.meta.env
+        ? import.meta.env.VITE_DISCORD_EXPENSE_REQUEST_URL
+        : undefined,
+    ),
+    expenseApproved: cleanEnv(
+      typeof import.meta !== 'undefined' && import.meta.env
+        ? import.meta.env.VITE_DISCORD_EXPENSE_APPROVED_URL
+        : undefined,
+    ),
   };
   (Object.keys(envMap) as DiscordEventKey[]).forEach((key) => {
     const rawUrl = envMap[key];
@@ -497,9 +519,9 @@ function loadInitialState(): InternalIspState {
             webAppUrl: resolvedWebAppUrl,
             secretKey: resolvedSecretKey,
             autoSync: resolvedWebAppUrl
-              ? queryDb.webAppUrl
+              ? queryDb.webAppUrl || !parsed.appsScriptConfig?.webAppUrl
                 ? true
-                : parsed.appsScriptConfig?.autoSync !== false
+                : parsed.appsScriptConfig.autoSync !== false
               : DEFAULT_APPS_SCRIPT_CONFIG.autoSync,
           },
           discordConfig: mergeDiscordWithEnvDefaults(parsed.discordConfig),
