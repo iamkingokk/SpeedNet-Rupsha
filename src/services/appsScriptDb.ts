@@ -933,7 +933,11 @@ export function buildAllSectionSheetData(
 }
 
 export function validateAppsScriptUrl(rawUrl: string): string {
-  const trimmed = rawUrl.trim();
+  const trimmed = rawUrl
+    .replace(/[\u200B-\u200D\uFEFF\r\n\t]+/g, '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim();
   if (!trimmed) {
     throw new Error('Please enter your Google Apps Script Web App URL.');
   }

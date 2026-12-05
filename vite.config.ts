@@ -64,6 +64,20 @@ export default defineConfig(({command, mode}) => {
     }
   }
 
+  // Ensure invalid/malformed env strings don't override the built-in default
+  if (appsScriptUrl) {
+    try {
+      const u = new URL(appsScriptUrl);
+      if (u.protocol !== 'https:' || u.pathname.endsWith('/dev')) {
+        appsScriptUrl = '';
+      } else {
+        appsScriptUrl = u.toString();
+      }
+    } catch {
+      appsScriptUrl = '';
+    }
+  }
+
   const appsScriptSecret = pickEnv(
     'VITE_APPS_SCRIPT_SECRET',
     'APPS_SCRIPT_SECRET',
@@ -73,7 +87,7 @@ export default defineConfig(({command, mode}) => {
     console.info(
       appsScriptUrl
         ? '[SpeedNet Build] Google Apps Script URL detected from environment and bundled for all devices.'
-        : '[SpeedNet Build] No Google Apps Script URL env var set during build (VITE_APPS_SCRIPT_URL / APPS_SCRIPT_URL).',
+        : '[SpeedNet Build] Using built-in default Google Apps Script URL for all devices.',
     );
   }
 

@@ -150,18 +150,31 @@ function readAppsScriptFromQuery(): {
   }
 }
 
+const BUILTIN_APPS_SCRIPT_URL =
+  'https://script.google.com/macros/s/AKfycbxpVXFmKBo52MNDkIsh9GUPT-r3g4JfUCmg6HLC6k2raKaBOp9fqZsvWBFPm9KuwLY/exec';
+
+function safeValidAppsScriptUrl(raw: unknown): string | null {
+  const cleaned = cleanEnv(raw);
+  if (!cleaned) return null;
+  try {
+    return validateAppsScriptUrl(cleaned);
+  } catch {
+    return null;
+  }
+}
+
 const ENV_APPS_SCRIPT_URL =
-  cleanEnv(
+  safeValidAppsScriptUrl(
     typeof import.meta !== 'undefined' && import.meta.env
       ? import.meta.env.VITE_APPS_SCRIPT_URL
       : undefined,
   ) ||
-  cleanEnv(
+  safeValidAppsScriptUrl(
     typeof __VERCEL_APPS_SCRIPT_URL__ !== 'undefined'
       ? __VERCEL_APPS_SCRIPT_URL__
       : undefined,
   ) ||
-  null;
+  BUILTIN_APPS_SCRIPT_URL;
 const ENV_APPS_SCRIPT_SECRET =
   cleanEnv(
     typeof import.meta !== 'undefined' && import.meta.env
@@ -500,9 +513,12 @@ function loadInitialState(): InternalIspState {
             ? parsed.activeEmployeeId
             : employees[0].id;
 
+        const cachedValidUrl = safeValidAppsScriptUrl(
+          parsed.appsScriptConfig?.webAppUrl,
+        );
         const resolvedWebAppUrl =
           queryDb.webAppUrl ||
-          parsed.appsScriptConfig?.webAppUrl ||
+          cachedValidUrl ||
           DEFAULT_APPS_SCRIPT_CONFIG.webAppUrl;
         const resolvedSecretKey =
           queryDb.secretKey ||
@@ -531,9 +547,9 @@ function loadInitialState(): InternalIspState {
             webAppUrl: resolvedWebAppUrl,
             secretKey: resolvedSecretKey,
             autoSync: resolvedWebAppUrl
-              ? queryDb.webAppUrl || !parsed.appsScriptConfig?.webAppUrl
+              ? queryDb.webAppUrl || !cachedValidUrl
                 ? true
-                : parsed.appsScriptConfig.autoSync !== false
+                : parsed.appsScriptConfig?.autoSync !== false
               : DEFAULT_APPS_SCRIPT_CONFIG.autoSync,
           },
           discordConfig: mergeDiscordWithEnvDefaults(parsed.discordConfig),
