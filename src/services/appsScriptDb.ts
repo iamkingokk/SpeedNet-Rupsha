@@ -1091,8 +1091,17 @@ export async function pushDatabaseToAppsScript(
   return data;
 }
 
+function normalizeCustomerStatus(raw: unknown): Customer['status'] {
+  const clean = String(raw ?? '').trim().toLowerCase();
+  if (clean === 'processing') return 'Processing';
+  if (clean === 'completed' || clean === 'complete') return 'Completed';
+  if (clean === 'cancelled' || clean === 'canceled') return 'Cancelled';
+  return 'Pending';
+}
+
 export async function pullDatabaseFromAppsScript(
   config: AppsScriptDbConfig,
+  onlyTabs?: SheetTabName[],
 ): Promise<{
   spreadsheetTitle: string;
   spreadsheetUrl: string;
@@ -1115,6 +1124,8 @@ export async function pullDatabaseFromAppsScript(
   }
   const baseUrl = validateAppsScriptUrl(config.webAppUrl);
   const secret = config.secretKey?.trim() || '';
+  const requestedTabs =
+    onlyTabs && onlyTabs.length > 0 ? [...onlyTabs] : [...CANONICAL_DB_TABS];
 
   // Use POST action="pull" with explicit CANONICAL_DB_TABS so even older deployed
   // Code.gs versions (whose hardcoded CANONICAL_TABS lacked Fund_Deposits) still
@@ -1129,13 +1140,13 @@ export async function pullDatabaseFromAppsScript(
       body: JSON.stringify({
         action: 'pull',
         secret,
-        tabs: [...CANONICAL_DB_TABS],
+        tabs: requestedTabs,
       }),
     });
   } catch {
     const url = new URL(baseUrl);
     url.searchParams.set('action', 'pull');
-    url.searchParams.set('tabs', CANONICAL_DB_TABS.join(','));
+    url.searchParams.set('tabs', requestedTabs.join(','));
     if (secret) {
       url.searchParams.set('secret', secret);
     }
@@ -1193,7 +1204,7 @@ export async function pullDatabaseFromAppsScript(
         applicationDate: (isExtended ? r[15] : r[12]) || TODAY_ISO,
         serviceCharge: Number(isExtended ? r[12] : r[13]) || 0,
         reference: (isExtended ? r[16] : r[14]) || undefined,
-        status: ((isExtended ? r[17] : r[15]) as Customer['status']) || 'Pending',
+        status: normalizeCustomerStatus(isExtended ? r[17] : r[15]),
         completedAt: (isExtended ? r[18] : r[16]) || null,
         preAssignedMaterials: preAssigned,
       };

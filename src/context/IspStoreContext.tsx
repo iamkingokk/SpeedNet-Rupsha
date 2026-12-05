@@ -606,7 +606,9 @@ interface IspStoreContextValue {
   lastServerCounts: Record<string, number> | null;
   recordServerSyncCounts: (counts: Record<string, number>) => void;
   syncFromDatabaseNow: () => Promise<{ ok: boolean; message: string }>;
-  pushChangesNow: () => Promise<{ ok: boolean; message: string; counts?: Record<string, number> }>;
+  pushChangesNow: (options?: {
+    mergeRemoteCustomers?: boolean;
+  }) => Promise<{ ok: boolean; message: string; counts?: Record<string, number> }>;
 
   // Customer actions
   registerCustomer: (input: NewCustomerInput) => Customer;
@@ -876,6 +878,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     Promise<{ ok: boolean; message: string; counts?: Record<string, number> }> | null
   >(null);
   const hasPendingLocalPushRef = useRef(initialBootRef.current.bootPendingPush);
+  const hasCompletedInitialPullRef = useRef(false);
+  const deletedCustomerIdsRef = useRef<Set<string>>(new Set());
+  const triggerLivePullRef = useRef<(() => void) | null>(null);
   const lastPullCompletedAtRef = useRef(0);
 
   const setActiveModule = (mod: MainModule) => {
@@ -1182,6 +1187,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteCustomer = (customerId: string) => {
+    deletedCustomerIdsRef.current.add(customerId);
     const currentState = latestStateRef.current;
     const nextState: InternalIspState = {
       ...currentState,
@@ -1959,6 +1965,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       patch.webAppUrl !== latestStateRef.current.appsScriptConfig.webAppUrl
     ) {
       lastSyncedTabFingerprintsRef.current = {};
+      hasCompletedInitialPullRef.current = false;
     }
     setState((prev) => ({
       ...prev,
@@ -2102,6 +2109,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const nextFp = buildDataFingerprint(merged);
       lastSyncedFingerprintRef.current = nextFp;
       lastSyncedTabFingerprintsRef.current = buildSectionTabFingerprints(merged);
+      hasCompletedInitialPullRef.current = true;
       hasPendingLocalPushRef.current = false;
       writeSyncCheckpoint(false, nextFp);
       lastPullCompletedAtRef.current = Date.now();
@@ -2109,7 +2117,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
-  const pushChangesNow = async (): Promise<{
+  const pushChangesNow = async (options?: {
+    mergeRemoteCustomers?: boolean;
+  }): Promise<{
     ok: boolean;
     message: string;
     counts?: Record<string, number>;
@@ -2143,7 +2153,60 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setAutoSyncState('syncing');
       setLastSyncError(null);
       try {
-        const snapshotToPush = latestStateRef.current;
+        let snapshotToPush = latestStateRef.current;
+
+        // Multi-device safety: if this browser hasn't completed an initial pull yet
+        // or is submitting a new registration (e.g. from mobile), pull remote Customers
+        // first and union-merge so other devices' customers are never overwritten.
+        if (options?.mergeRemoteCustomers || !hasCompletedInitialPullRef.current) {
+          try {
+            const remoteCustomersRes = await pullDatabaseFromAppsScript(
+              snapshotToPush.appsScriptConfig,
+              ['Customers'],
+            );
+            const remoteCustomers = remoteCustomersRes.snapshot.customers;
+            if (Array.isArray(remoteCustomers) && remoteCustomers.length > 0) {
+              const currentLatest = latestStateRef.current;
+              const localCustomers = currentLatest.customers;
+              const localIds = new Set(localCustomers.map((c) => c.id));
+              const missingRemote = remoteCustomers.filter(
+                (rc) => !localIds.has(rc.id) && !deletedCustomerIdsRef.current.has(rc.id),
+              );
+              if (missingRemote.length > 0) {
+                const remoteWorkOrders = new Set(
+                  missingRemote.map((rc) => rc.workOrderId),
+                );
+                let maxWo = [...localCustomers, ...missingRemote].reduce((max, c) => {
+                  const n = parseInt(
+                    String(c.workOrderId || '').replace(/\D+/g, ''),
+                    10,
+                  );
+                  return Number.isFinite(n) && n > max ? n : max;
+                }, 261100);
+                const resolvedLocal = localCustomers.map((lc) => {
+                  if (!remoteWorkOrders.has(lc.workOrderId)) return lc;
+                  maxWo += 1;
+                  return { ...lc, workOrderId: `WO-${maxWo}` };
+                });
+                const mergedCustomers = [...resolvedLocal, ...missingRemote];
+                snapshotToPush = {
+                  ...currentLatest,
+                  customers: mergedCustomers,
+                };
+                latestStateRef.current = snapshotToPush;
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshotToPush));
+                } catch {
+                  // Ignore quota errors
+                }
+                setState((prev) => ({ ...prev, customers: mergedCustomers }));
+              }
+            }
+          } catch {
+            // If pre-merge pull fails transiently, continue pushing local snapshot
+          }
+        }
+
         const pushedFp = buildDataFingerprint(snapshotToPush);
         const { changedTabs, nextFingerprints } = diffChangedSheetTabs(
           lastSyncedTabFingerprintsRef.current,
@@ -2279,6 +2342,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const nextFp = buildDataFingerprint(nextMerged);
       lastSyncedFingerprintRef.current = nextFp;
       lastSyncedTabFingerprintsRef.current = buildSectionTabFingerprints(nextMerged);
+      hasCompletedInitialPullRef.current = true;
       lastPullCompletedAtRef.current = Date.now();
       hasPendingLocalPushRef.current = false;
       writeSyncCheckpoint(false, nextFp);
@@ -2426,6 +2490,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           localTotalRecords > 0 &&
           cfg.autoSync
         ) {
+          hasCompletedInitialPullRef.current = true;
           await pushChangesNow();
           return;
         }
@@ -2444,6 +2509,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const nextFp = buildDataFingerprint(nextMerged);
         lastSyncedFingerprintRef.current = nextFp;
         lastSyncedTabFingerprintsRef.current = buildSectionTabFingerprints(nextMerged);
+        hasCompletedInitialPullRef.current = true;
         writeSyncCheckpoint(false, nextFp);
         lastPullCompletedAtRef.current = Date.now();
         recordServerSyncCounts({
@@ -2496,6 +2562,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     };
 
+    triggerLivePullRef.current = () => {
+      if (!cancelled) {
+        void runLivePull(false);
+      }
+    };
+
     // Initial pull immediately on mount or newly connected sheet
     if (Date.now() - lastPullCompletedAtRef.current > 2500) {
       void runLivePull(true);
@@ -2504,11 +2576,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!autoSync) {
       return () => {
         cancelled = true;
+        triggerLivePullRef.current = null;
       };
     }
 
-    const POLL_INTERVAL_MS = 15000;
-    const FOCUS_THROTTLE_MS = 3000;
+    const POLL_INTERVAL_MS = 8000;
+    const FOCUS_THROTTLE_MS = 2000;
 
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -2528,6 +2601,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     return () => {
       cancelled = true;
+      triggerLivePullRef.current = null;
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleResumeSync);
       window.removeEventListener('focus', handleResumeSync);
@@ -2536,6 +2610,20 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [
     state.appsScriptConfig.webAppUrl,
     state.appsScriptConfig.secretKey,
+    state.appsScriptConfig.autoSync,
+  ]);
+
+  // Immediately pull latest data when opening User Management or switching operational views
+  useEffect(() => {
+    if (activeModule !== 'users' || !isPortalAuthenticated) return;
+    if (!state.appsScriptConfig.webAppUrl || !state.appsScriptConfig.autoSync) return;
+    if (Date.now() - lastPullCompletedAtRef.current < 2000) return;
+    triggerLivePullRef.current?.();
+  }, [
+    activeModule,
+    isPortalAuthenticated,
+    userSection,
+    state.appsScriptConfig.webAppUrl,
     state.appsScriptConfig.autoSync,
   ]);
 

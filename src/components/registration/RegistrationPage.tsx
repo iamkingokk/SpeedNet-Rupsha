@@ -129,7 +129,7 @@ export const RegistrationPage: React.FC = () => {
         state: 'syncing',
         message: 'Google Sheet-এ সেভ হচ্ছে… পেজ রিফ্রেশ করবেন না।',
       });
-      void pushChangesNow().then((res) => {
+      void pushChangesNow({ mergeRemoteCustomers: true }).then((res) => {
         if (res.ok) {
           const customerCount = res.counts?.Customers;
           setSheetSyncStatus({
@@ -160,7 +160,7 @@ export const RegistrationPage: React.FC = () => {
       state: 'syncing',
       message: 'Google Sheet-এ আবার সেভ করা হচ্ছে…',
     });
-    const res = await pushChangesNow();
+    const res = await pushChangesNow({ mergeRemoteCustomers: true });
     if (res.ok) {
       const customerCount = res.counts?.Customers;
       setSheetSyncStatus({

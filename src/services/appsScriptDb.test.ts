@@ -317,3 +317,40 @@ test('diffChangedSheetTabs isolates Pending expense submission to only Expenses 
   const { changedTabs } = diffChangedSheetTabs(baseline, afterExpense);
   assert.deepEqual(changedTabs, ['Expenses']);
 });
+
+test('pullDatabaseFromAppsScript supports selective Customers pull and normalizes status casing/whitespace', async () => {
+  const sample = createSampleState();
+  const originalFetch = globalThis.fetch;
+  const captured: { tabs?: string[] } = {};
+
+  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    const body = init?.body ? JSON.parse(String(init.body)) : {};
+    captured.tabs = body.tabs;
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        action: 'pull',
+        spreadsheetTitle: 'SpeedNet Live Sheet',
+        spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/test/edit',
+        tabs: {
+          Customers: [
+            ['ID', 'Work Order', 'Full Name', 'WhatsApp', 'Alt', 'Addr', 'PkgId', 'PkgName', 'Mbps', 'Bill', 'Months', 'PkgTotal', 'SC', 'Grand', 'ConnDate', 'AppDate', 'Ref', 'Status', 'CompletedAt', 'F1'],
+            ['cust-1', 'WO-261101', 'Abu Bakkar', '01914106656', '', 'Rupsha', 'super-50', 'Super 50 Mbps', '50', '525', '1', '525', '500', '1025', '2026-12-05', '2026-12-05', '', ' pending ', '', ''],
+          ],
+        },
+        pulledAt: '2026-12-05T10:15:00.000Z',
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const pulled = await pullDatabaseFromAppsScript(sample.appsScriptConfig, ['Customers']);
+    assert.deepEqual(captured.tabs, ['Customers']);
+    assert.equal(pulled.snapshot.customers?.length, 1);
+    assert.equal(pulled.snapshot.customers?.[0]?.fullName, 'Abu Bakkar');
+    assert.equal(pulled.snapshot.customers?.[0]?.status, 'Pending');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
