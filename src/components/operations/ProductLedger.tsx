@@ -234,12 +234,12 @@ export const ProductLedger: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
         <div>
           <p className="text-xs font-semibold text-blue-700 tracking-wide">
             SpeedNet Rupsha · Operations
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
             Product Ledger
           </h1>
         </div>
@@ -249,7 +249,7 @@ export const ProductLedger: React.FC = () => {
             setDraftCatalog(catalog);
             setShowRatesModal(true);
           }}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer"
         >
           <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
           Material Unit Rates
@@ -257,84 +257,84 @@ export const ProductLedger: React.FC = () => {
       </div>
 
       {/* 4 Top KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="glass-panel rounded-2xl p-5 flex items-start gap-3.5">
-          <span className="w-10 h-10 rounded-xl bg-blue-500/12 border border-blue-200/60 text-blue-600 flex items-center justify-center shrink-0">
-            <Activity className="w-5 h-5" aria-hidden="true" />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 flex items-start gap-2.5 sm:gap-3.5">
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-500/12 border border-blue-200/60 text-blue-600 flex items-center justify-center shrink-0">
+            <Activity className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-xs font-semibold text-slate-600">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
               Total Fiber Used
             </p>
             <p
               data-testid="pl-kpi-fiber"
-              className="text-xl font-bold font-mono text-slate-900 mt-1 tabular-nums"
+              className="text-base sm:text-xl font-bold font-mono text-slate-900 mt-0.5 sm:mt-1 tabular-nums"
             >
               {ledgerMetrics.totalFiberUsed} m
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[10.5px] sm:text-[11px] text-slate-500 mt-0.5 hidden sm:block">
               Total optical cable consumed
             </p>
           </div>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 flex items-start gap-3.5">
-          <span className="w-10 h-10 rounded-xl bg-amber-500/12 border border-amber-200/60 text-amber-600 flex items-center justify-center shrink-0">
-            <Package className="w-5 h-5" aria-hidden="true" />
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 flex items-start gap-2.5 sm:gap-3.5">
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/12 border border-amber-200/60 text-amber-600 flex items-center justify-center shrink-0">
+            <Package className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-xs font-semibold text-slate-600">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
               Total Material Cost
             </p>
             <p
               data-testid="pl-kpi-material-cost"
-              className="text-xl font-bold font-mono text-slate-900 mt-1 tabular-nums"
+              className="text-base sm:text-xl font-bold font-mono text-slate-900 mt-0.5 sm:mt-1 tabular-nums"
             >
               {formatBdt(ledgerMetrics.grossMaterialCost, true)}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[10.5px] sm:text-[11px] text-slate-500 mt-0.5 hidden sm:block">
               Fiber, TJ &amp; patch cord expense
             </p>
           </div>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 flex items-start gap-3.5">
-          <span className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shrink-0">
-            <Wallet className="w-5 h-5" aria-hidden="true" />
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 flex items-start gap-2.5 sm:gap-3.5">
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/12 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shrink-0">
+            <Wallet className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-xs font-semibold text-slate-600">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
               Service Fee Collected
             </p>
             <p
               data-testid="pl-kpi-service-fee"
-              className="text-xl font-bold font-mono text-slate-900 mt-1 tabular-nums"
+              className="text-base sm:text-xl font-bold font-mono text-slate-900 mt-0.5 sm:mt-1 tabular-nums"
             >
               {formatBdt(ledgerMetrics.serviceFeeCollected, true)}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[10.5px] sm:text-[11px] text-slate-500 mt-0.5 hidden sm:block">
               Installation &amp; service charges
             </p>
           </div>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 flex items-start gap-3.5">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 flex items-start gap-2.5 sm:gap-3.5">
           <span
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+            className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 border ${
               ledgerMetrics.netBalance >= 0
                 ? 'bg-emerald-500/12 border-emerald-200/60 text-emerald-600'
                 : 'bg-rose-500/12 border-rose-200/60 text-rose-600'
             }`}
           >
-            <TrendingUp className="w-5 h-5" aria-hidden="true" />
+            <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </span>
-          <div>
-            <p className="text-xs font-semibold text-slate-600">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
               Net Margin / Profit
             </p>
             <p
               data-testid="pl-kpi-net-margin"
-              className={`text-xl font-bold font-mono mt-1 tabular-nums ${
+              className={`text-base sm:text-xl font-bold font-mono mt-0.5 sm:mt-1 tabular-nums ${
                 ledgerMetrics.netBalance >= 0
                   ? 'text-emerald-700'
                   : 'text-rose-700'
@@ -342,7 +342,7 @@ export const ProductLedger: React.FC = () => {
             >
               {formatSignedBdt(ledgerMetrics.netBalance, true)}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-[10.5px] sm:text-[11px] text-slate-500 mt-0.5 hidden sm:block">
               {ledgerMetrics.netBalance >= 0
                 ? 'Overall Profit (Surplus)'
                 : 'Overall Loss (Deficit)'}
@@ -413,7 +413,7 @@ export const ProductLedger: React.FC = () => {
                   id="pl-customer"
                   value={customerId}
                   onChange={(e) => applyCustomerSelection(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full px-3 py-2.5 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                 >
                   <option value="">-- Choose Customer --</option>
                   {customers
@@ -441,7 +441,7 @@ export const ProductLedger: React.FC = () => {
                   id="pl-fiber-type"
                   value={fiberTypeId}
                   onChange={(e) => setFiberTypeId(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                  className="w-full px-3 py-2.5 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                 >
                   {catalog.fiberOptions.length === 0 ? (
                     <option value="">-- No Fiber Cable in Catalog --</option>
@@ -494,7 +494,7 @@ export const ProductLedger: React.FC = () => {
                       setEndReading('');
                       setDirectMeters(e.target.value);
                     }}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                   />
                 </div>
 
@@ -512,7 +512,7 @@ export const ProductLedger: React.FC = () => {
                     placeholder="e.g. 1415"
                     value={startReading}
                     onChange={(e) => setStartReading(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                   />
                 </div>
 
@@ -530,7 +530,7 @@ export const ProductLedger: React.FC = () => {
                     placeholder="e.g. 1475"
                     value={endReading}
                     onChange={(e) => setEndReading(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                   />
                 </div>
               </div>
@@ -554,7 +554,7 @@ export const ProductLedger: React.FC = () => {
                     id="pl-patch-cord"
                     value={patchCordTypeId}
                     onChange={(e) => setPatchCordTypeId(e.target.value)}
-                    className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white truncate"
+                    className="flex-1 min-w-0 px-3 py-2.5 sm:py-2 min-h-[42px] text-xs rounded-lg border border-slate-200 bg-white truncate"
                   >
                     {catalog.patchCordOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -570,7 +570,7 @@ export const ProductLedger: React.FC = () => {
                     disabled={patchCordTypeId === 'none'}
                     value={patchCordTypeId === 'none' ? '0' : patchCordQty}
                     onChange={(e) => setPatchCordQty(e.target.value)}
-                    className="w-16 shrink-0 px-2.5 py-2 text-xs font-mono text-center rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 tabular-nums"
+                    className="w-16 shrink-0 px-2.5 py-2.5 sm:py-2 min-h-[42px] text-xs font-mono text-center rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 tabular-nums"
                   />
                 </div>
               </div>
@@ -587,7 +587,7 @@ export const ProductLedger: React.FC = () => {
                     id="pl-tj"
                     value={tjTypeId}
                     onChange={(e) => setTjTypeId(e.target.value)}
-                    className="flex-1 min-w-0 px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white truncate"
+                    className="flex-1 min-w-0 px-3 py-2.5 sm:py-2 min-h-[42px] text-xs rounded-lg border border-slate-200 bg-white truncate"
                   >
                     {catalog.tjOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>
@@ -603,7 +603,7 @@ export const ProductLedger: React.FC = () => {
                     disabled={tjTypeId === 'none'}
                     value={tjTypeId === 'none' ? '0' : tjQty}
                     onChange={(e) => setTjQty(e.target.value)}
-                    className="w-16 shrink-0 px-2.5 py-2 text-xs font-mono text-center rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 tabular-nums"
+                    className="w-16 shrink-0 px-2.5 py-2.5 sm:py-2 min-h-[42px] text-xs font-mono text-center rounded-lg border border-slate-200 bg-white disabled:bg-slate-100 disabled:text-slate-400 tabular-nums"
                   />
                 </div>
               </div>
@@ -623,7 +623,7 @@ export const ProductLedger: React.FC = () => {
                   min="0"
                   value={serviceCharge}
                   onChange={(e) => setServiceCharge(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono font-semibold rounded-lg border border-slate-200 bg-white tabular-nums"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono font-semibold rounded-lg border border-slate-200 bg-white tabular-nums"
                 />
               </div>
 
@@ -723,7 +723,7 @@ export const ProductLedger: React.FC = () => {
 
             <button
               type="submit"
-              className="mt-5 w-full py-2.5 px-4 rounded-xl glass-btn-primary text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="mt-5 w-full py-3 sm:py-2.5 px-4 min-h-[46px] rounded-xl glass-btn-primary text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Check className="w-4 h-4" aria-hidden="true" />
               Confirm &amp; Deduct Stock
@@ -733,7 +733,7 @@ export const ProductLedger: React.FC = () => {
       </section>
 
       {/* Tier 2: Product Ledger Table */}
-      <section className="glass-panel rounded-2xl p-5">
+      <section className="glass-panel rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <p className="text-[11px] font-semibold text-blue-700">
@@ -749,9 +749,9 @@ export const ProductLedger: React.FC = () => {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
+        <div className="md:overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm block md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
                 <th className="py-2.5 pr-4 whitespace-nowrap">Customer Profile</th>
                 <th className="py-2.5 pr-4 whitespace-nowrap">Fiber / Reading</th>
@@ -763,55 +763,82 @@ export const ProductLedger: React.FC = () => {
                 <th className="py-2.5 text-right whitespace-nowrap">Slip</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="block md:table-row-group space-y-3 md:space-y-0 md:divide-y md:divide-slate-100">
               {distributions.length === 0 ? (
-                <tr>
+                <tr className="block md:table-row">
                   <td
                     colSpan={8}
-                    className="py-10 text-center text-xs text-slate-500"
+                    className="block md:table-cell py-10 text-center text-xs text-slate-500"
                   >
                     No product distributions have been recorded yet.
                   </td>
                 </tr>
               ) : (
                 distributions.map((d) => (
-                  <tr key={d.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 pr-3">
-                      <p className="font-semibold text-slate-900">
-                        {d.customerName}
-                      </p>
-                      <p className="text-xs text-slate-500 font-mono">
-                        {d.workOrderId} · {d.source === 'auto' ? 'Auto' : 'Manual'}
-                      </p>
-                    </td>
-                    <td className="py-3 pr-3 text-xs">
-                      <p className="font-mono font-semibold text-slate-900 tabular-nums">
-                        {d.fiberMeters} m ({formatBdt(d.cableCost)})
-                      </p>
-                      {d.startReading != null && d.endReading != null && (
-                        <p className="font-mono text-[11px] text-slate-500 tabular-nums">
-                          {d.startReading} → {d.endReading}
+                  <tr
+                    key={d.id}
+                    className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/80 md:bg-transparent p-3.5 md:p-0 shadow-xs md:shadow-none md:hover:bg-slate-50/70"
+                  >
+                    <td className="flex items-start justify-between gap-2 md:table-cell pb-2.5 mb-2 border-b border-slate-100 md:border-0 md:mb-0 md:py-3 md:pr-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900">
+                          {d.customerName}
                         </p>
-                      )}
+                        <p className="text-xs text-slate-500 font-mono">
+                          {d.workOrderId} · {d.source === 'auto' ? 'Auto' : 'Manual'}
+                        </p>
+                      </div>
+                      <span className="md:hidden text-[11px] font-medium text-slate-500 tabular-nums whitespace-nowrap shrink-0">
+                        {formatDisplayDate(d.distributedAt)}
+                      </span>
                     </td>
-                    <td className="py-3 pr-3 text-xs text-slate-700">
-                      <p>
-                        TJ: {d.tjQty > 0 ? `${d.tjName} ×${d.tjQty}` : 'None'}
-                      </p>
-                      <p className="text-slate-500">
-                        Patch:{' '}
-                        {d.patchCordQty > 0
-                          ? `${d.patchCordName} ×${d.patchCordQty}`
-                          : 'None'}
-                      </p>
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-3 text-xs">
+                      <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                        Fiber
+                      </span>
+                      <div className="text-right md:text-left">
+                        <p className="font-mono font-semibold text-slate-900 tabular-nums">
+                          {d.fiberMeters} m ({formatBdt(d.cableCost)})
+                        </p>
+                        {d.startReading != null && d.endReading != null && (
+                          <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+                            {d.startReading} → {d.endReading}
+                          </p>
+                        )}
+                      </div>
                     </td>
-                    <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-amber-800 tabular-nums whitespace-nowrap">
-                      {formatBdt(d.totalMaterialCost, true)}
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-3 text-xs text-slate-700">
+                      <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                        Accessories
+                      </span>
+                      <div className="text-right md:text-left">
+                        <p>
+                          TJ: {d.tjQty > 0 ? `${d.tjName} ×${d.tjQty}` : 'None'}
+                        </p>
+                        <p className="text-slate-500">
+                          Patch:{' '}
+                          {d.patchCordQty > 0
+                            ? `${d.patchCordName} ×${d.patchCordQty}`
+                            : 'None'}
+                        </p>
+                      </div>
                     </td>
-                    <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                      {formatBdt(d.serviceChargeCollected, true)}
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-4 text-right font-mono text-xs font-semibold text-amber-800 tabular-nums whitespace-nowrap">
+                      <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        Product Cost
+                      </span>
+                      <span>{formatBdt(d.totalMaterialCost, true)}</span>
                     </td>
-                    <td className="py-3 pr-4 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                      <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        Service Charge
+                      </span>
+                      <span>{formatBdt(d.serviceChargeCollected, true)}</span>
+                    </td>
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-4 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                      <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        Profit / Loss
+                      </span>
                       <span
                         className={
                           d.netProfitLoss >= 0
@@ -823,15 +850,15 @@ export const ProductLedger: React.FC = () => {
                         {d.netProfitLoss >= 0 ? 'Profit' : 'Loss'}
                       </span>
                     </td>
-                    <td className="py-3 pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
+                    <td className="hidden md:table-cell py-3 pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
                       {formatDisplayDate(d.distributedAt)}
                     </td>
-                    <td className="py-3 text-right whitespace-nowrap space-x-1">
+                    <td className="flex items-center justify-end gap-2 md:table-cell pt-2.5 mt-2 border-t border-slate-100 md:border-0 md:mt-0 md:py-3 text-right whitespace-nowrap md:space-x-1">
                       <button
                         type="button"
                         onClick={() => setInvoiceTarget(d)}
                         aria-label={`Open invoice for ${d.customerName}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer"
+                        className="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 md:px-2.5 md:py-1.5 min-h-[40px] md:min-h-0 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer"
                       >
                         <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                         Invoice
@@ -840,9 +867,9 @@ export const ProductLedger: React.FC = () => {
                         type="button"
                         onClick={() => deleteProductDistribution(d.id)}
                         aria-label={`Delete distribution for ${d.customerName}`}
-                        className="inline-flex items-center p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        className="inline-flex items-center justify-center p-2.5 md:p-1.5 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 text-slate-500 hover:text-rose-600 bg-slate-100 md:bg-transparent hover:bg-rose-50 rounded-lg cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <Trash2 className="w-4 h-4 md:w-3.5 md:h-3.5" aria-hidden="true" />
                       </button>
                     </td>
                   </tr>
@@ -859,9 +886,9 @@ export const ProductLedger: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="rates-modal-title"
-          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
         >
-          <div className="glass-modal rounded-2xl w-full max-w-lg p-6 space-y-5">
+          <div className="glass-modal rounded-2xl w-full max-w-lg p-4 sm:p-6 my-auto max-h-[92dvh] flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <h2
                 id="rates-modal-title"
@@ -873,7 +900,7 @@ export const ProductLedger: React.FC = () => {
                 type="button"
                 onClick={() => setShowRatesModal(false)}
                 aria-label="Close rates modal"
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -903,7 +930,7 @@ export const ProductLedger: React.FC = () => {
                           };
                           setDraftCatalog({ ...draftCatalog, fiberOptions: next });
                         }}
-                        className="w-24 px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 text-right tabular-nums"
+                        className="w-24 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono rounded-lg border border-slate-200 text-right tabular-nums"
                       />
                     </div>
                   ))}
@@ -941,7 +968,7 @@ export const ProductLedger: React.FC = () => {
                             );
                             setDraftCatalog({ ...draftCatalog, tjOptions: next });
                           }}
-                          className="w-24 px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 text-right tabular-nums"
+                          className="w-24 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono rounded-lg border border-slate-200 text-right tabular-nums"
                         />
                       </div>
                     ))}
@@ -982,7 +1009,7 @@ export const ProductLedger: React.FC = () => {
                               patchCordOptions: next,
                             });
                           }}
-                          className="w-24 px-2.5 py-1.5 font-mono rounded-lg border border-slate-200 text-right tabular-nums"
+                          className="w-24 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 font-mono rounded-lg border border-slate-200 text-right tabular-nums"
                         />
                       </div>
                     ))}
@@ -990,18 +1017,18 @@ export const ProductLedger: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => setShowRatesModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 sm:border-0 rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveRates}
-                className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
               >
                 Save Unit Rates
               </button>

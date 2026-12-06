@@ -19,6 +19,7 @@ import type {
   PortalEmployee,
   PortalRole,
   ProductDistribution,
+  RoleModulePermissions,
   ServiceChargeTransfer,
 } from '../types/isp';
 import { normalizeDiscordWebhookConfig } from './discordWebhook';
@@ -803,7 +804,7 @@ export function buildAllSectionSheetData(
     ],
   ];
 
-  // 14. Employees (Includes password!)
+  // 14. Employees (Includes password + optional per-employee custom permissions!)
   const employeeRows: (string | number)[][] = [
     [
       'ID',
@@ -817,20 +818,30 @@ export function buildAllSectionSheetData(
       'Role Name',
       'Status',
       'Created At',
+      'Permission Mode',
+      'Custom Permissions JSON',
     ],
-    ...state.employees.map((emp) => [
-      emp.id,
-      emp.employeeCode,
-      emp.fullName,
-      emp.email,
-      emp.password,
-      emp.phone || '',
-      emp.designation,
-      emp.roleId,
-      emp.role,
-      emp.status,
-      emp.createdAt,
-    ]),
+    ...state.employees.map((emp) => {
+      const isCustom =
+        emp.permissionMode === 'custom' && Boolean(emp.customPermissions);
+      return [
+        emp.id,
+        emp.employeeCode,
+        emp.fullName,
+        emp.email,
+        emp.password,
+        emp.phone || '',
+        emp.designation,
+        emp.roleId,
+        emp.role,
+        emp.status,
+        emp.createdAt,
+        isCustom ? 'custom' : 'role',
+        isCustom
+          ? JSON.stringify(normalizeRolePermissions(emp.customPermissions))
+          : '',
+      ];
+    }),
   ];
 
   // 15. Roles
@@ -1424,12 +1435,13 @@ export async function pullDatabaseFromAppsScript(
 
   const effectiveRoles = roles.length > 0 ? roles : SEED_ROLES;
 
-  // Employees (supports new 11-col layout with Password and legacy 10-col layout)
+  // Employees (supports 13-col with custom permissions, 11-col with Password, and legacy 10-col layout)
   const employees: PortalEmployee[] = (byTab.Employees || [])
     .slice(1)
     .filter((r) => r[0] && r[2])
     .map((r) => {
       const hasPasswordCol = r.length >= 11;
+      const hasCustomPermsCols = r.length >= 13;
       const roleIdVal = hasPasswordCol ? r[7] : r[6];
       const roleNameVal = hasPasswordCol ? r[8] : r[7];
       const matchedRole =
@@ -1441,6 +1453,17 @@ export async function pullDatabaseFromAppsScript(
         ) || effectiveRoles[effectiveRoles.length - 1];
       const roleName =
         matchedRole?.name || roleNameVal || roleIdVal || 'Field Technician';
+      const rawPermMode = hasCustomPermsCols
+        ? String(r[11] || '').trim().toLowerCase()
+        : '';
+      const rawCustomJson = hasCustomPermsCols ? r[12] : '';
+      const parsedCustom = rawCustomJson
+        ? safeJsonParse<Partial<RoleModulePermissions> | undefined>(
+            rawCustomJson,
+            undefined,
+          )
+        : undefined;
+      const isCustom = rawPermMode === 'custom' && Boolean(parsedCustom);
       return {
         id: r[0],
         employeeCode: r[1] || 'EMP-001',
@@ -1453,6 +1476,10 @@ export async function pullDatabaseFromAppsScript(
         designation: (hasPasswordCol ? r[6] : r[5]) || roleName,
         roleId: matchedRole?.id || 'role-field-tech',
         role: roleName,
+        permissionMode: isCustom ? 'custom' : 'role',
+        customPermissions: isCustom
+          ? normalizeRolePermissions(parsedCustom)
+          : undefined,
         status:
           (hasPasswordCol ? r[9] : r[8]) === 'Inactive'
             ? 'Inactive'

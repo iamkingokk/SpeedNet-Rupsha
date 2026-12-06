@@ -51,11 +51,11 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="invoice-modal-title"
-      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto print:static print:bg-white print:p-0"
+      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-md flex items-start sm:items-center justify-center p-2 sm:p-5 overflow-y-auto print:static print:bg-white print:p-0"
     >
-      <div className="glass-modal rounded-3xl w-full max-w-[850px] overflow-hidden my-auto max-h-[94vh] overflow-y-auto print:max-w-none print:max-h-none print:overflow-visible print:rounded-none print:shadow-none print:border-0 print:bg-white">
+      <div className="glass-modal rounded-2xl sm:rounded-3xl w-full max-w-[850px] overflow-hidden my-auto max-h-[94dvh] overflow-y-auto print:max-w-none print:max-h-none print:overflow-visible print:rounded-none print:shadow-none print:border-0 print:bg-white">
         {/* Top Modal Header */}
-        <div className="px-5 py-3.5 glass-sidebar text-white flex items-center justify-between gap-4 no-print">
+        <div className="px-4 sm:px-5 py-3.5 glass-sidebar text-white flex items-center justify-between gap-3 no-print">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="invoice-modal-title" className="text-sm sm:text-base font-bold">
@@ -74,19 +74,19 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close invoice modal"
-            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+            className="p-2 min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Invoice Type Tabs & Actions */}
-        <div className="px-5 py-3 border-b border-white/60 flex flex-wrap items-center justify-between gap-2.5 bg-white/45 no-print">
-          <div className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl">
+        <div className="px-4 sm:px-5 py-3 border-b border-white/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white/45 no-print">
+          <div className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl overflow-x-auto no-scrollbar w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setTab('product')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 tab === 'product'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -98,7 +98,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             <button
               type="button"
               onClick={() => setTab('financial')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 tab === 'financial'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -109,11 +109,11 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               Print A5
@@ -125,7 +125,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                   ? generateProductInvoicePdf(distribution, customer)
                   : generateFinancialProfitInvoicePdf(distribution, customer)
               }
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Download A5 PDF
@@ -522,7 +522,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
               )}
 
               {/* Executive Signature Block */}
-              <div className="pt-2 grid grid-cols-2 gap-12 text-center text-[10.5px] text-slate-600">
+              <div className="pt-2 grid grid-cols-2 gap-6 sm:gap-12 text-center text-[10.5px] text-slate-600">
                 <div className="pt-4">
                   <div className="border-t border-dashed border-slate-300 pt-1.5 font-medium">
                     Technician / Storekeeper

@@ -392,12 +392,12 @@ export const ExpenseAuditReport: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
         <div>
           <p className="text-xs font-semibold text-blue-700 tracking-wide">
             Expense Management · Financial Reconciliation
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
             Expense Audit Report
           </h1>
           <p className="font-bengali text-xs text-slate-500 mt-1">
@@ -406,11 +406,11 @@ export const ExpenseAuditReport: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
           <button
             type="button"
             onClick={() => setUserSection('fund-management')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Wallet className="w-3.5 h-3.5" aria-hidden="true" />
             Manage Funds
@@ -420,7 +420,7 @@ export const ExpenseAuditReport: React.FC = () => {
             disabled={isScPoolLocked}
             onClick={() => !isScPoolLocked && setShowTransferModal(true)}
             data-testid="audit-provide-daily-btn"
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap ${
+            className={`col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold rounded-xl whitespace-nowrap ${
               isScPoolLocked
                 ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
                 : 'text-white glass-btn-primary cursor-pointer'
@@ -449,7 +449,7 @@ export const ExpenseAuditReport: React.FC = () => {
               })
             }
             data-testid="audit-download-pdf-btn"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             {flowFilter === 'SC Statement'
@@ -469,7 +469,7 @@ export const ExpenseAuditReport: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
             Export CSV
@@ -478,12 +478,12 @@ export const ExpenseAuditReport: React.FC = () => {
       </div>
 
       {/* Comprehensive Filter Bar (Period + Reference Date + Custom Range + Flow Type + Search) */}
-      <section className="glass-panel rounded-2xl p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="glass-panel rounded-2xl p-3.5 sm:p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
           <div
             role="tablist"
             aria-label="Audit period"
-            className="flex items-center gap-1 p-1 glass-segment rounded-xl"
+            className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl overflow-x-auto no-scrollbar max-w-full"
           >
             {(['Daily', 'Monthly', 'Yearly', 'All'] as const).map((p) => (
               <button
@@ -496,7 +496,7 @@ export const ExpenseAuditReport: React.FC = () => {
                   setToDate('');
                   setPeriod(p);
                 }}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                className={`flex-1 sm:flex-none px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   !hasCustomRange && period === p
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -507,8 +507,8 @@ export const ExpenseAuditReport: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-slate-500 font-medium">Reference Date:</span>
+          <div className="flex items-center justify-between sm:justify-end gap-2 text-xs">
+            <span className="text-slate-500 font-medium whitespace-nowrap">Reference Date:</span>
             <GlassDateInput
               size="sm"
               ariaLabel="Audit reference date"
@@ -518,31 +518,35 @@ export const ExpenseAuditReport: React.FC = () => {
                 setToDate('');
                 setReferenceDate(val);
               }}
+              className="flex-1 sm:flex-none"
             />
           </div>
         </div>
 
-        <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="pt-3 border-t border-slate-200/70 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 font-semibold text-slate-600">
               <Filter className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
               Filters:
             </span>
-            <GlassDateInput
-              size="sm"
-              ariaLabel="Filter from date"
-              placeholder="From dd-mm-yyyy"
-              value={fromDate}
-              onChange={setFromDate}
-            />
-            <span className="text-slate-400">to</span>
-            <GlassDateInput
-              size="sm"
-              ariaLabel="Filter to date"
-              placeholder="To dd-mm-yyyy"
-              value={toDate}
-              onChange={setToDate}
-            />
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
+              <GlassDateInput
+                size="sm"
+                ariaLabel="Filter from date"
+                placeholder="From dd-mm-yyyy"
+                value={fromDate}
+                onChange={setFromDate}
+                className="w-full sm:w-auto"
+              />
+              <GlassDateInput
+                size="sm"
+                ariaLabel="Filter to date"
+                placeholder="To dd-mm-yyyy"
+                value={toDate}
+                onChange={setToDate}
+                className="w-full sm:w-auto"
+              />
+            </div>
 
             <select
               aria-label="Filter audit flow type"
@@ -558,7 +562,7 @@ export const ExpenseAuditReport: React.FC = () => {
                   setSourceFilter('All');
                 }
               }}
-              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white"
+              className="w-full sm:w-auto px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg border border-slate-200 bg-white"
             >
               <option value="SC Statement">Service Charge Statement</option>
               <option value="Office Fund Statement">Office Fund Statement</option>
@@ -579,7 +583,7 @@ export const ExpenseAuditReport: React.FC = () => {
                 onChange={(e) =>
                   setSourceFilter(e.target.value as FundingSourceFilter)
                 }
-                className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white"
+                className="w-full sm:w-auto px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg border border-slate-200 bg-white"
               >
                 <option value="All">All Funding Sources</option>
                 <option value="Service Charge Pool">Service Charge Pool</option>
@@ -592,7 +596,7 @@ export const ExpenseAuditReport: React.FC = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 w-full xl:w-auto">
             <div className="relative flex-1 sm:w-52">
               <Search
                 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -604,7 +608,7 @@ export const ExpenseAuditReport: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search person, fund, expense..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white/80 focus:bg-white"
+                className="w-full pl-8 pr-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs rounded-lg border border-slate-200 bg-white/80 focus:bg-white"
               />
             </div>
             {(hasCustomRange ||
@@ -615,7 +619,7 @@ export const ExpenseAuditReport: React.FC = () => {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Reset
@@ -626,7 +630,7 @@ export const ExpenseAuditReport: React.FC = () => {
       </section>
 
       {/* 4 Interactive Headline KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <button
           type="button"
           onClick={() => {
@@ -635,28 +639,28 @@ export const ExpenseAuditReport: React.FC = () => {
               prev === 'Service Charge' ? 'SC Statement' : 'Service Charge',
             );
           }}
-          className={`text-left glass-panel rounded-2xl p-5 transition-all cursor-pointer ${
+          className={`text-left glass-panel rounded-2xl p-3.5 sm:p-5 transition-all cursor-pointer ${
             flowFilter === 'Service Charge'
               ? 'ring-2 ring-emerald-500 bg-emerald-50/70'
               : 'hover:bg-white/75'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-emerald-700">
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-bold text-emerald-700">
               Total Service Charge Receive
             </p>
             <ArrowDownLeft
-              className="w-4 h-4 text-emerald-600"
+              className="w-4 h-4 text-emerald-600 shrink-0"
               aria-hidden="true"
             />
           </div>
           <p
             data-testid="audit-sc-received"
-            className="text-2xl font-extrabold font-mono text-emerald-800 mt-2 tabular-nums"
+            className="text-lg sm:text-2xl font-extrabold font-mono text-emerald-800 mt-1.5 sm:mt-2 tabular-nums"
           >
             {formatBdt(audit.totalServiceChargeReceived)}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[10.5px] sm:text-[11px] text-slate-500 mt-1 hidden sm:block">
             Click to view service charge inflows only
           </p>
         </button>
@@ -669,26 +673,26 @@ export const ExpenseAuditReport: React.FC = () => {
               prev === 'Daily Expense' ? 'SC Statement' : 'Daily Expense',
             );
           }}
-          className={`text-left glass-panel rounded-2xl p-5 transition-all cursor-pointer ${
+          className={`text-left glass-panel rounded-2xl p-3.5 sm:p-5 transition-all cursor-pointer ${
             flowFilter === 'Daily Expense'
               ? 'ring-2 ring-blue-500 bg-blue-50/70'
               : 'hover:bg-white/75'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-blue-700">
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-bold text-blue-700">
               Total Daily Expense
             </p>
-            <Receipt className="w-4 h-4 text-blue-600" aria-hidden="true" />
+            <Receipt className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
           </div>
           <p
             data-testid="audit-total-daily"
-            className="text-2xl font-extrabold font-mono text-slate-900 mt-2 tabular-nums"
+            className="text-lg sm:text-2xl font-extrabold font-mono text-slate-900 mt-1.5 sm:mt-2 tabular-nums"
           >
             {formatBdt(audit.totalDailyExpensesAllSources)}
           </p>
-          <p className="text-[11px] text-blue-700 font-medium mt-1 tabular-nums">
-            From SC Pool: {formatBdt(audit.providedToDailyExpense)} · Click for daily report
+          <p className="text-[10.5px] sm:text-[11px] text-blue-700 font-medium mt-1 tabular-nums">
+            SC Pool: {formatBdt(audit.providedToDailyExpense)}
           </p>
         </button>
 
@@ -700,26 +704,26 @@ export const ExpenseAuditReport: React.FC = () => {
               prev === 'Product Expense' ? 'SC Statement' : 'Product Expense',
             );
           }}
-          className={`text-left glass-panel rounded-2xl p-5 transition-all cursor-pointer ${
+          className={`text-left glass-panel rounded-2xl p-3.5 sm:p-5 transition-all cursor-pointer ${
             flowFilter === 'Product Expense'
               ? 'ring-2 ring-amber-500 bg-amber-50/70'
               : 'hover:bg-white/75'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-amber-700">
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-bold text-amber-700">
               Total Product Expense
             </p>
-            <Package className="w-4 h-4 text-amber-600" aria-hidden="true" />
+            <Package className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
           </div>
           <p
             data-testid="audit-total-product"
-            className="text-2xl font-extrabold font-mono text-slate-900 mt-2 tabular-nums"
+            className="text-lg sm:text-2xl font-extrabold font-mono text-slate-900 mt-1.5 sm:mt-2 tabular-nums"
           >
             {formatBdt(audit.totalProductExpensesAllSources)}
           </p>
-          <p className="text-[11px] text-amber-700 font-medium mt-1 tabular-nums">
-            From SC Pool: {formatBdt(audit.providedToProductExpense)} · Click for product report
+          <p className="text-[10.5px] sm:text-[11px] text-amber-700 font-medium mt-1 tabular-nums">
+            SC Pool: {formatBdt(audit.providedToProductExpense)}
           </p>
         </button>
 
@@ -729,7 +733,7 @@ export const ExpenseAuditReport: React.FC = () => {
             setSourceFilter('All');
             setFlowFilter('SC Statement');
           }}
-          className={`text-left glass-panel rounded-2xl p-5 transition-all cursor-pointer ${
+          className={`text-left glass-panel rounded-2xl p-3.5 sm:p-5 transition-all cursor-pointer ${
             flowFilter === 'SC Statement'
               ? 'ring-2 ring-slate-800 bg-white/85'
               : audit.closingServiceChargeBalance < 0
@@ -737,12 +741,12 @@ export const ExpenseAuditReport: React.FC = () => {
                 : 'hover:bg-white/75'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-slate-700">
-              Remaining Service Charge Balance
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-bold text-slate-700">
+              Remaining SC Balance
             </p>
             <Wallet
-              className={`w-4 h-4 ${
+              className={`w-4 h-4 shrink-0 ${
                 audit.closingServiceChargeBalance >= 0
                   ? 'text-emerald-600'
                   : 'text-rose-600'
@@ -752,7 +756,7 @@ export const ExpenseAuditReport: React.FC = () => {
           </div>
           <p
             data-testid="audit-remaining-balance"
-            className={`text-2xl font-extrabold font-mono mt-2 tabular-nums ${
+            className={`text-lg sm:text-2xl font-extrabold font-mono mt-1.5 sm:mt-2 tabular-nums ${
               audit.closingServiceChargeBalance >= 0
                 ? 'text-slate-900'
                 : 'text-rose-700'
@@ -760,10 +764,10 @@ export const ExpenseAuditReport: React.FC = () => {
           >
             {formatBdt(audit.closingServiceChargeBalance)}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[10.5px] sm:text-[11px] text-slate-500 mt-1">
             {audit.closingServiceChargeBalance > 0
-              ? 'Click to view running SC statement'
-              : 'Pool locked at ৳ 0 — collect SC to unlock'}
+              ? 'Running SC balance'
+              : 'Pool locked at ৳ 0'}
           </p>
         </button>
       </div>
@@ -890,7 +894,7 @@ export const ExpenseAuditReport: React.FC = () => {
       </div>
 
       {/* Statement / Filtered Report Table */}
-      <section className="glass-panel rounded-2xl p-5 space-y-4">
+      <section className="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -981,7 +985,7 @@ export const ExpenseAuditReport: React.FC = () => {
           <div
             role="tablist"
             aria-label="Statement report view"
-            className="inline-flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl text-xs"
+            className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl text-xs overflow-x-auto no-scrollbar max-w-full"
           >
             {(
               [
@@ -1010,7 +1014,7 @@ export const ExpenseAuditReport: React.FC = () => {
                     setSourceFilter('All');
                   }
                 }}
-                className={`px-3 py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-2 sm:py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   flowFilter === tab.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -1022,9 +1026,9 @@ export const ExpenseAuditReport: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white/60">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
+        <div className="md:overflow-x-auto md:rounded-xl md:border md:border-slate-200/80 md:bg-white/60">
+          <table className="w-full text-left border-collapse text-sm block md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="bg-slate-50/90 border-b border-slate-200 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
                 <th className="pl-3.5 pr-2 py-2.5 whitespace-nowrap">Date</th>
                 <th className="px-2 py-2.5 whitespace-nowrap">
@@ -1057,46 +1061,49 @@ export const ExpenseAuditReport: React.FC = () => {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="block md:table-row-group space-y-3 md:space-y-0 md:divide-y md:divide-slate-100">
               {/* Opening Balance Carry-Forward row for bounded periods */}
               {isStatementTableView &&
                 activeOpeningBalance !== 0 &&
                 sourceFilter === 'All' && (
-                  <tr className="bg-blue-50/60 align-middle">
-                    <td className="pl-3.5 pr-2 py-2.5 text-xs font-semibold text-blue-800 whitespace-nowrap">
-                      Opening
+                  <tr className="block md:table-row rounded-2xl md:rounded-none bg-blue-50/70 md:bg-blue-50/60 border border-blue-200/70 md:border-0 p-3.5 md:p-0 align-middle">
+                    <td className="flex items-center justify-between md:table-cell md:pl-3.5 md:pr-2 md:py-2.5 text-xs font-semibold text-blue-800 whitespace-nowrap">
+                      <span>Opening · Brought Forward</span>
+                      <span className="md:hidden font-mono font-extrabold text-blue-900">
+                        {formatBdt(activeOpeningBalance)}
+                      </span>
                     </td>
-                    <td className="px-2 py-2.5 text-xs font-semibold text-blue-800 whitespace-nowrap">
+                    <td className="hidden md:table-cell px-2 py-2.5 text-xs font-semibold text-blue-800 whitespace-nowrap">
                       Brought Forward
                     </td>
-                    <td className="px-2 py-2.5 text-xs text-blue-700 whitespace-nowrap">
+                    <td className="hidden md:table-cell px-2 py-2.5 text-xs text-blue-700 whitespace-nowrap">
                       —
                     </td>
                     {!isSingleFundStatementView && (
-                      <td className="px-2 py-2.5 text-xs font-semibold text-blue-700 whitespace-nowrap">
+                      <td className="hidden md:table-cell px-2 py-2.5 text-xs font-semibold text-blue-700 whitespace-nowrap">
                         {activeFundName}
                       </td>
                     )}
-                    <td className="px-2 py-2.5 text-xs font-semibold text-blue-900">
+                    <td className="block md:table-cell md:px-2 md:py-2.5 mt-1 md:mt-0 text-xs font-semibold text-blue-900">
                       Opening {activeFundName} Balance before selected period
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-xs text-slate-400 whitespace-nowrap">
+                    <td className="hidden md:table-cell px-2 py-2.5 text-right font-mono text-xs text-slate-400 whitespace-nowrap">
                       —
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-xs text-slate-400 whitespace-nowrap">
+                    <td className="hidden md:table-cell px-2 py-2.5 text-right font-mono text-xs text-slate-400 whitespace-nowrap">
                       —
                     </td>
-                    <td className="px-2 py-2.5 text-right font-mono text-xs font-extrabold text-blue-900 tabular-nums whitespace-nowrap">
+                    <td className="hidden md:table-cell px-2 py-2.5 text-right font-mono text-xs font-extrabold text-blue-900 tabular-nums whitespace-nowrap">
                       {formatBdt(activeOpeningBalance)}
                     </td>
-                    <td className="pl-2 pr-3.5 py-2.5 text-right text-[11px] font-semibold text-blue-600 whitespace-nowrap">
+                    <td className="hidden md:table-cell pl-2 pr-3.5 py-2.5 text-right text-[11px] font-semibold text-blue-600 whitespace-nowrap">
                       Opening
                     </td>
                   </tr>
                 )}
 
               {filteredLedger.length === 0 ? (
-                <tr>
+                <tr className="block md:table-row">
                   <td
                     colSpan={
                       isStatementTableView
@@ -1107,7 +1114,7 @@ export const ExpenseAuditReport: React.FC = () => {
                           ? 5
                           : 6
                     }
-                    className="px-4 py-10 text-center text-xs text-slate-500"
+                    className="block md:table-cell px-4 py-10 text-center text-xs text-slate-500"
                   >
                     No entries match the selected filters.
                   </td>
@@ -1139,12 +1146,23 @@ export const ExpenseAuditReport: React.FC = () => {
                     <tr
                       key={row.id}
                       data-testid={`statement-row-${row.id}`}
-                      className="hover:bg-blue-50/35 transition-colors align-middle"
+                      className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/85 md:bg-transparent p-3.5 md:p-0 shadow-xs md:shadow-none md:hover:bg-blue-50/35 transition-colors align-middle"
                     >
-                      <td className="pl-3.5 pr-2 py-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap align-middle">
-                        {formatDisplayDate(row.date)}
+                      <td className="flex items-center justify-between gap-2 md:table-cell pb-2 mb-2 border-b border-slate-100 md:border-0 md:mb-0 md:pl-3.5 md:pr-2 md:py-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap align-middle">
+                        <span>{formatDisplayDate(row.date)}</span>
+                        <span
+                          className={`md:hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                            row.direction === 'inflow'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
+                              : row.sourceType === 'Product Expense'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200/70'
+                                : 'bg-blue-50 text-blue-700 border-blue-200/70'
+                          }`}
+                        >
+                          {row.sourceType}
+                        </span>
                       </td>
-                      <td className="px-2 py-3 text-xs whitespace-nowrap align-middle">
+                      <td className="hidden md:table-cell px-2 py-3 text-xs whitespace-nowrap align-middle">
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                             row.direction === 'inflow'
@@ -1168,15 +1186,21 @@ export const ExpenseAuditReport: React.FC = () => {
                           {row.sourceType}
                         </span>
                       </td>
-                      <td className="px-2 py-3 text-xs align-middle">
-                        <span className="font-semibold text-slate-800 leading-snug">
+                      <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:px-2 md:py-3 text-xs align-middle">
+                        <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                          Person
+                        </span>
+                        <span className="font-semibold text-slate-800 leading-snug text-right md:text-left">
                           {row.personName || 'Office Staff'}
                         </span>
                       </td>
                       {!isPureServiceChargeView && !isSingleFundStatementView && (
-                        <td className="px-2 py-3 text-xs align-middle">
+                        <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:px-2 md:py-3 text-xs align-middle">
+                          <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                            Fund From
+                          </span>
                           <span
-                            className={`font-semibold leading-snug ${
+                            className={`font-semibold leading-snug text-right md:text-left ${
                               row.fundingSource === 'Service Charge Pool'
                                 ? 'text-blue-700'
                                 : isEmployeePocket
@@ -1192,7 +1216,7 @@ export const ExpenseAuditReport: React.FC = () => {
                           </span>
                         </td>
                       )}
-                      <td className="px-2 py-3 text-xs align-middle">
+                      <td className="block md:table-cell py-1.5 md:px-2 md:py-3 text-xs align-middle">
                         <p className="font-semibold text-slate-900 leading-snug">
                           {row.title}
                         </p>
@@ -1203,16 +1227,22 @@ export const ExpenseAuditReport: React.FC = () => {
 
                       {isStatementTableView ? (
                         <>
-                          <td className="px-2 py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle">
+                          <td className="flex items-center justify-between md:table-cell py-1 md:px-2 md:py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle">
+                            <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                              {row.direction === 'inflow' ? 'Added (+)' : 'Deducted (−)'}
+                            </span>
                             {row.direction === 'inflow' ? (
                               <span className="text-emerald-700">
                                 +{formatBdt(row.amount)}
                               </span>
                             ) : (
-                              <span className="text-slate-300">—</span>
+                              <span className="text-rose-700 md:text-slate-300">
+                                <span className="md:hidden">−{formatBdt(row.amount)}</span>
+                                <span className="hidden md:inline">—</span>
+                              </span>
                             )}
                           </td>
-                          <td className="px-2 py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle">
+                          <td className="hidden md:table-cell px-2 py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle">
                             {row.direction === 'outflow' ? (
                               <span className="text-rose-700">
                                 -{formatBdt(row.amount)}
@@ -1221,7 +1251,10 @@ export const ExpenseAuditReport: React.FC = () => {
                               <span className="text-slate-300">—</span>
                             )}
                           </td>
-                          <td className="px-2 py-3 text-right font-mono tabular-nums whitespace-nowrap align-middle">
+                          <td className="flex items-center justify-between md:table-cell py-1 md:px-2 md:py-3 text-right font-mono tabular-nums whitespace-nowrap align-middle">
+                            <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                              Running Balance
+                            </span>
                             {showNumericRunningBalance ? (
                               <div className="inline-flex flex-col items-end">
                                 <p
@@ -1252,7 +1285,7 @@ export const ExpenseAuditReport: React.FC = () => {
                               </span>
                             )}
                           </td>
-                          <td className="pl-2 pr-3.5 py-3 text-right whitespace-nowrap align-middle">
+                          <td className="flex items-center justify-end md:table-cell pt-2 mt-1.5 border-t border-slate-100 md:border-0 md:mt-0 md:pl-2 md:pr-3.5 md:py-3 text-right whitespace-nowrap align-middle">
                             {rawTrId ? (
                               <button
                                 type="button"
@@ -1260,10 +1293,10 @@ export const ExpenseAuditReport: React.FC = () => {
                                   deleteServiceChargeTransfer(rawTrId)
                                 }
                                 aria-label={`Remove transfer ${row.title}`}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                                className="p-2 md:p-1.5 min-w-[38px] min-h-[38px] md:min-w-0 md:min-h-0 inline-flex items-center justify-center text-slate-500 hover:text-rose-600 bg-slate-100 md:bg-transparent hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
                                 <Trash2
-                                  className="w-3.5 h-3.5"
+                                  className="w-4 h-4 md:w-3.5 md:h-3.5"
                                   aria-hidden="true"
                                 />
                               </button>
@@ -1274,10 +1307,10 @@ export const ExpenseAuditReport: React.FC = () => {
                                   deleteFundDeposit(rawFundDepositId)
                                 }
                                 aria-label={`Remove fund deposit ${row.title}`}
-                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                                className="p-2 md:p-1.5 min-w-[38px] min-h-[38px] md:min-w-0 md:min-h-0 inline-flex items-center justify-center text-slate-500 hover:text-rose-600 bg-slate-100 md:bg-transparent hover:bg-rose-50 rounded-lg cursor-pointer"
                               >
                                 <Trash2
-                                  className="w-3.5 h-3.5"
+                                  className="w-4 h-4 md:w-3.5 md:h-3.5"
                                   aria-hidden="true"
                                 />
                               </button>
@@ -1290,13 +1323,16 @@ export const ExpenseAuditReport: React.FC = () => {
                         </>
                       ) : (
                         <td
-                          className={`pl-2 pr-3.5 py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle ${
+                          className={`flex items-center justify-between md:table-cell pt-2 mt-1.5 border-t border-slate-100 md:border-0 md:mt-0 md:pl-2 md:pr-3.5 md:py-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap align-middle ${
                             row.direction === 'inflow'
                               ? 'text-emerald-700'
                               : 'text-slate-900'
                           }`}
                         >
-                          {formatBdt(row.amount)}
+                          <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                            Amount
+                          </span>
+                          <span>{formatBdt(row.amount)}</span>
                         </td>
                       )}
                     </tr>
@@ -1308,11 +1344,11 @@ export const ExpenseAuditReport: React.FC = () => {
             {/* Footer Totals / Closing Balance */}
             {isStatementTableView &&
               (filteredLedger.length > 0 || activeOpeningBalance !== 0) && (
-                <tfoot>
-                  <tr className="border-t-2 border-slate-200 bg-slate-50/95 text-xs font-bold text-slate-900">
+                <tfoot className="block md:table-footer-group mt-3 md:mt-0">
+                  <tr className="block md:table-row rounded-2xl md:rounded-none border border-slate-200 md:border-0 md:border-t-2 md:border-slate-200 bg-slate-100/90 md:bg-slate-50/95 p-3.5 md:p-0 text-xs font-bold text-slate-900">
                     <td
                       colSpan={isSingleFundStatementView ? 4 : 5}
-                      className="pl-3.5 pr-2 py-3 whitespace-nowrap"
+                      className="block md:table-cell pb-2 md:pb-3 md:pl-3.5 md:pr-2 md:py-3 whitespace-nowrap"
                     >
                       {isSingleFundStatementView
                         ? `Closing ${activeFundName} Balance`
@@ -1320,20 +1356,28 @@ export const ExpenseAuditReport: React.FC = () => {
                           ? 'Closing Service Charge Balance'
                           : `Total ${sourceFilter} (${filteredLedger.length} entries)`}
                     </td>
-                    <td className="px-2 py-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
-                      +{formatBdt(filteredAmountSummary.totalInflow)}
+                    <td className="flex items-center justify-between md:table-cell py-1 md:px-2 md:py-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
+                      <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        Total Added
+                      </span>
+                      <span>+{formatBdt(filteredAmountSummary.totalInflow)}</span>
                     </td>
-                    <td className="px-2 py-3 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
-                      -
-                      {formatBdt(
-                        isScStatementView
-                          ? filteredAmountSummary.totalScOutflow
-                          : filteredAmountSummary.totalOutflow,
-                      )}
+                    <td className="flex items-center justify-between md:table-cell py-1 md:px-2 md:py-3 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
+                      <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        Total Deducted
+                      </span>
+                      <span>
+                        -
+                        {formatBdt(
+                          isScStatementView
+                            ? filteredAmountSummary.totalScOutflow
+                            : filteredAmountSummary.totalOutflow,
+                        )}
+                      </span>
                     </td>
                     <td
                       data-testid="statement-closing-balance"
-                      className={`px-2 py-3 text-right font-mono text-sm font-extrabold tabular-nums whitespace-nowrap ${
+                      className={`flex items-center justify-between md:table-cell pt-2 mt-1 border-t border-slate-200 md:border-0 md:mt-0 md:px-2 md:py-3 text-right font-mono text-sm font-extrabold tabular-nums whitespace-nowrap ${
                         sourceFilter !== 'All' && !isSingleFundStatementView
                           ? 'text-slate-900'
                           : activeClosingBalance >= 0
@@ -1341,11 +1385,18 @@ export const ExpenseAuditReport: React.FC = () => {
                             : 'text-rose-700'
                       }`}
                     >
-                      {sourceFilter !== 'All' && !isSingleFundStatementView
-                        ? formatBdt(filteredAmountSummary.totalOutflow)
-                        : formatBdt(activeClosingBalance)}
+                      <span className="font-sans text-[11px] font-semibold text-slate-600 md:hidden">
+                        {sourceFilter !== 'All' && !isSingleFundStatementView
+                          ? 'Total'
+                          : 'Closing Balance'}
+                      </span>
+                      <span>
+                        {sourceFilter !== 'All' && !isSingleFundStatementView
+                          ? formatBdt(filteredAmountSummary.totalOutflow)
+                          : formatBdt(activeClosingBalance)}
+                      </span>
                     </td>
-                    <td className="pl-2 pr-3.5 py-3 text-right whitespace-nowrap">
+                    <td className="hidden md:table-cell pl-2 pr-3.5 py-3 text-right whitespace-nowrap">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/75 text-slate-700">
                         {sourceFilter !== 'All' && !isSingleFundStatementView
                           ? 'Total'
@@ -1357,20 +1408,33 @@ export const ExpenseAuditReport: React.FC = () => {
               )}
 
             {!isStatementTableView && filteredLedger.length > 0 && (
-              <tfoot>
-                <tr className="border-t-2 border-slate-200 bg-slate-50/95 text-xs font-bold text-slate-900">
+              <tfoot className="block md:table-footer-group mt-3 md:mt-0">
+                <tr className="block md:table-row rounded-2xl md:rounded-none border border-slate-200 md:border-0 md:border-t-2 md:border-slate-200 bg-slate-100/90 md:bg-slate-50/95 p-3.5 md:p-0 text-xs font-bold text-slate-900">
                   <td
                     colSpan={isPureServiceChargeView ? 4 : 5}
-                    className="pl-3.5 pr-2 py-3 whitespace-nowrap"
+                    className="flex items-center justify-between md:table-cell md:pl-3.5 md:pr-2 md:py-3 whitespace-nowrap"
                   >
-                    {flowFilter === 'Daily Expense'
-                      ? `Total Daily Expense (${filteredLedger.length} entries)`
-                      : flowFilter === 'Product Expense'
-                        ? `Total Product Expense (${filteredLedger.length} entries)`
-                        : `Total Service Charge Received (${filteredLedger.length} entries)`}
+                    <span>
+                      {flowFilter === 'Daily Expense'
+                        ? `Total Daily Expense (${filteredLedger.length} entries)`
+                        : flowFilter === 'Product Expense'
+                          ? `Total Product Expense (${filteredLedger.length} entries)`
+                          : `Total Service Charge Received (${filteredLedger.length} entries)`}
+                    </span>
+                    <span
+                      className={`md:hidden font-mono tabular-nums ${
+                        isPureServiceChargeView
+                          ? 'text-emerald-700'
+                          : 'text-slate-900'
+                      }`}
+                    >
+                      {isPureServiceChargeView
+                        ? formatBdt(filteredAmountSummary.totalInflow)
+                        : formatBdt(filteredAmountSummary.totalOutflow)}
+                    </span>
                   </td>
                   <td
-                    className={`pl-2 pr-3.5 py-3 text-right font-mono tabular-nums whitespace-nowrap ${
+                    className={`hidden md:table-cell pl-2 pr-3.5 py-3 text-right font-mono tabular-nums whitespace-nowrap ${
                       isPureServiceChargeView
                         ? 'text-emerald-700'
                         : 'text-slate-900'
@@ -1393,9 +1457,9 @@ export const ExpenseAuditReport: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="transfer-modal-title"
-          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
         >
-          <div className="glass-modal rounded-2xl w-full max-w-md p-6">
+          <div className="glass-modal rounded-2xl w-full max-w-md p-4 sm:p-6 my-auto max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2
@@ -1431,7 +1495,7 @@ export const ExpenseAuditReport: React.FC = () => {
               onSubmit={handleTransferSubmit}
               className="space-y-3.5 text-xs"
             >
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="tr-dest"
@@ -1453,7 +1517,7 @@ export const ExpenseAuditReport: React.FC = () => {
                           : (expenseCategories.product[0] ?? ''),
                       );
                     }}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-white"
                   >
                     <option value="Daily Expense">Daily Expense</option>
                     <option value="Product Stock">Product Stock</option>
@@ -1475,12 +1539,12 @@ export const ExpenseAuditReport: React.FC = () => {
                     placeholder="e.g. 400"
                     value={trAmount}
                     onChange={(e) => setTrAmount(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="tr-cat"
@@ -1492,7 +1556,7 @@ export const ExpenseAuditReport: React.FC = () => {
                     id="tr-cat"
                     value={trCategory}
                     onChange={(e) => setTrCategory(e.target.value)}
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-white"
                   >
                     {(trDestination === 'Daily Expense'
                       ? expenseCategories.daily
@@ -1533,21 +1597,21 @@ export const ExpenseAuditReport: React.FC = () => {
                   placeholder="e.g. Provided cash from service charge for daily transport"
                   value={trDescription}
                   onChange={(e) => setTrDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-white"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowTransferModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-600 border border-slate-200 sm:border-0 rounded-lg cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
                 >
                   Confirm Flow Transfer
                 </button>

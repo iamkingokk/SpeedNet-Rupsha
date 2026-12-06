@@ -13,6 +13,7 @@ import type {
   RoleModulePermissions,
   ServiceChargeTransfer,
   SystemModuleKey,
+  UserSection,
 } from '../types/isp';
 
 function cleanEnv(raw: unknown): string | undefined {
@@ -283,6 +284,44 @@ export const SYSTEM_MODULES: SystemModuleMeta[] = [
   },
 ];
 
+export const SECTION_MODULE_MAP: Record<UserSection, SystemModuleKey> = {
+  overview: 'customerOverview',
+  schedule: 'connectionSchedule',
+  status: 'statusManager',
+  'completed-connections': 'completedConnections',
+  'add-product': 'addProduct',
+  'product-ledger': 'productLedger',
+  'cost-ledger': 'costLedger',
+  'fund-management': 'fundManagement',
+  'expense-approval': 'expenseApproval',
+  'expenses-ledger': 'expenseReport',
+  'business-loan': 'businessLoan',
+  'audit-report': 'expenseAudit',
+  'expense-category': 'expenseCategory',
+  'employee-management': 'employeeManagement',
+  'role-management': 'roleManagement',
+  'discord-webhooks': 'discordWebhooks',
+};
+
+export const ORDERED_USER_SECTIONS: UserSection[] = [
+  'overview',
+  'schedule',
+  'status',
+  'completed-connections',
+  'add-product',
+  'product-ledger',
+  'cost-ledger',
+  'fund-management',
+  'expense-approval',
+  'expenses-ledger',
+  'business-loan',
+  'audit-report',
+  'expense-category',
+  'employee-management',
+  'role-management',
+  'discord-webhooks',
+];
+
 const crud = (
   view: boolean,
   add = false,
@@ -393,6 +432,30 @@ export function normalizeRolePermissions(
     }
   }
   return base;
+}
+
+export function cloneRolePermissions(
+  perms: RoleModulePermissions,
+): RoleModulePermissions {
+  const normalized = normalizeRolePermissions(perms);
+  const copy = createEmptyRolePermissions();
+  for (const mod of SYSTEM_MODULES) {
+    copy[mod.key] = { ...normalized[mod.key] };
+  }
+  return copy;
+}
+
+export function resolveEmployeePermissions(
+  employee?: Pick<PortalEmployee, 'permissionMode' | 'customPermissions'> | null,
+  role?: Pick<PortalRole, 'permissions'> | null,
+): RoleModulePermissions {
+  if (employee?.permissionMode === 'custom' && employee.customPermissions) {
+    return normalizeRolePermissions(employee.customPermissions);
+  }
+  if (role?.permissions) {
+    return normalizeRolePermissions(role.permissions);
+  }
+  return createEmptyRolePermissions();
 }
 
 export const SEED_ROLES: PortalRole[] = [

@@ -238,14 +238,14 @@ export const BusinessLoanManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-4">
         <div>
           <p className="text-xs font-semibold text-blue-700 tracking-wide">
             Banking · Capital &amp; Repayment Ledger
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
             Business Loan
           </h1>
           <p className="font-bengali text-xs text-slate-500 mt-1">
@@ -256,7 +256,7 @@ export const BusinessLoanManager: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowAddLoan(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Add Business Loan
@@ -264,17 +264,20 @@ export const BusinessLoanManager: React.FC = () => {
       </div>
 
       {/* 4 Loan Summary KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-600">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600 leading-tight">
               Total Loan &amp; Employee Due
             </p>
-            <Landmark className="w-4 h-4 text-blue-600" aria-hidden="true" />
+            <Landmark
+              className="w-4 h-4 text-blue-600 shrink-0"
+              aria-hidden="true"
+            />
           </div>
           <p
             data-testid="loan-kpi-taken"
-            className="text-2xl font-bold font-mono text-slate-900 mt-2 tabular-nums"
+            className="text-base sm:text-2xl font-bold font-mono text-slate-900 mt-2 tabular-nums"
           >
             {formatBdt(summary.totalLoanTaken)}
           </p>
@@ -284,19 +287,19 @@ export const BusinessLoanManager: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-emerald-700">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-emerald-700 leading-tight">
               Principal Cleared (আসল পরিশোধ)
             </p>
             <CheckCircle2
-              className="w-4 h-4 text-emerald-600"
+              className="w-4 h-4 text-emerald-600 shrink-0"
               aria-hidden="true"
             />
           </div>
           <p
             data-testid="loan-kpi-principal-paid"
-            className="text-2xl font-bold font-mono text-emerald-700 mt-2 tabular-nums"
+            className="text-base sm:text-2xl font-bold font-mono text-emerald-700 mt-2 tabular-nums"
           >
             {formatBdt(summary.totalPrincipalPaid)}
           </p>
@@ -305,19 +308,19 @@ export const BusinessLoanManager: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-amber-700">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-amber-700 leading-tight">
               Monthly Extra Paid (অতিরিক্ত প্রদান)
             </p>
             <CalendarClock
-              className="w-4 h-4 text-amber-600"
+              className="w-4 h-4 text-amber-600 shrink-0"
               aria-hidden="true"
             />
           </div>
           <p
             data-testid="loan-kpi-extra-paid"
-            className="text-2xl font-bold font-mono text-amber-700 mt-2 tabular-nums"
+            className="text-base sm:text-2xl font-bold font-mono text-amber-700 mt-2 tabular-nums"
           >
             {formatBdt(summary.totalExtraPaid)}
           </p>
@@ -329,16 +332,19 @@ export const BusinessLoanManager: React.FC = () => {
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-rose-700">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1.5">
+            <p className="text-[11px] sm:text-xs font-semibold text-rose-700 leading-tight">
               Remaining Payable (বাকি আসল/পাওনা)
             </p>
-            <Wallet className="w-4 h-4 text-rose-600" aria-hidden="true" />
+            <Wallet
+              className="w-4 h-4 text-rose-600 shrink-0"
+              aria-hidden="true"
+            />
           </div>
           <p
             data-testid="loan-kpi-remaining"
-            className="text-2xl font-bold font-mono text-rose-700 mt-2 tabular-nums"
+            className="text-base sm:text-2xl font-bold font-mono text-rose-700 mt-2 tabular-nums"
           >
             {formatBdt(summary.remainingPrincipal)}
           </p>
@@ -356,7 +362,7 @@ export const BusinessLoanManager: React.FC = () => {
       </div>
 
       {/* Live Loan Fund Remaining Balance Bar */}
-      <section className="glass-panel rounded-2xl p-4 sm:p-5 border-l-4 border-l-violet-500 flex flex-wrap items-center justify-between gap-4">
+      <section className="glass-panel rounded-2xl p-4 sm:p-5 border-l-4 border-l-violet-500 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-bold text-violet-700">
             Loan Fund Remaining Balance{' '}
@@ -370,7 +376,7 @@ export const BusinessLoanManager: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5 sm:gap-6">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-3.5 sm:gap-6">
           <div className="text-xs tabular-nums">
             <p className="text-slate-500">Added to Loan Fund</p>
             <p className="font-mono font-bold text-emerald-700 mt-0.5">
@@ -387,7 +393,7 @@ export const BusinessLoanManager: React.FC = () => {
             <p className="text-violet-700 font-semibold">Remaining Balance</p>
             <p
               data-testid="business-loan-fund-remaining"
-              className={`text-lg font-extrabold font-mono mt-0.5 ${
+              className={`text-base sm:text-lg font-extrabold font-mono mt-0.5 ${
                 liveFundBalances.loanFund.balance > 0
                   ? 'text-violet-900'
                   : 'text-rose-700'
@@ -399,7 +405,7 @@ export const BusinessLoanManager: React.FC = () => {
           <button
             type="button"
             onClick={() => setUserSection('fund-management')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-violet-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-violet-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             Open Fund
@@ -441,11 +447,11 @@ export const BusinessLoanManager: React.FC = () => {
       )}
 
       {/* Filter Tabs: All | Employee Pocket Dues | Business Loans */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div
           role="tablist"
           aria-label="Filter loan and employee due accounts"
-          className="inline-flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl text-xs"
+          className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl text-xs overflow-x-auto no-scrollbar max-w-full"
         >
           {(
             [
@@ -466,7 +472,7 @@ export const BusinessLoanManager: React.FC = () => {
               role="tab"
               aria-selected={loanFilterTab === tab.id}
               onClick={() => setLoanFilterTab(tab.id)}
-              className={`px-3 py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 loanFilterTab === tab.id
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -478,8 +484,8 @@ export const BusinessLoanManager: React.FC = () => {
         </div>
 
         {summary.employeePocketRemaining > 0 && (
-          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-800 bg-violet-50/80 border border-violet-200 px-3 py-1.5 rounded-xl">
-            <UserCheck className="w-3.5 h-3.5 text-violet-600" aria-hidden="true" />
+          <p className="inline-flex items-center justify-center sm:justify-start gap-1.5 text-xs font-semibold text-violet-800 bg-violet-50/80 border border-violet-200 px-3 py-2 sm:py-1.5 rounded-xl">
+            <UserCheck className="w-3.5 h-3.5 text-violet-600 shrink-0" aria-hidden="true" />
             Employee Payable Due (টাকা পাবে):{' '}
             <span className="font-mono font-extrabold tabular-nums">
               {formatBdt(summary.employeePocketRemaining)}
@@ -489,7 +495,7 @@ export const BusinessLoanManager: React.FC = () => {
       </div>
 
       {/* Individual Loan & Employee Due Facilities */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
         {visibleLoans.map((loan) => {
           const isEmployeeDue = loan.loanType === 'Employee Pocket Due';
           const pPaid = loan.repayments.reduce((s, r) => s + r.principalPaid, 0);
@@ -508,7 +514,7 @@ export const BusinessLoanManager: React.FC = () => {
                   ? `employee-due-card-${loan.id}`
                   : `business-loan-card-${loan.id}`
               }
-              className={`glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4 ${
+              className={`glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 ${
                 isEmployeeDue
                   ? 'border-l-4 border-l-violet-500 bg-violet-50/25'
                   : ''
@@ -516,7 +522,7 @@ export const BusinessLoanManager: React.FC = () => {
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-base font-bold text-slate-900">
                         {loan.lenderName}
@@ -546,7 +552,7 @@ export const BusinessLoanManager: React.FC = () => {
                     type="button"
                     onClick={() => deleteBusinessLoan(loan.id)}
                     aria-label={`Delete loan ${loan.lenderName}`}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                    className="p-2 sm:p-1.5 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer shrink-0"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -681,11 +687,11 @@ export const BusinessLoanManager: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-3 border-t border-slate-100">
                 <span className="text-xs text-slate-500">
                   {loan.repayments.length} repayments logged
                 </span>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   {!isEmployeeDue && (
                     <button
                       type="button"
@@ -709,7 +715,7 @@ export const BusinessLoanManager: React.FC = () => {
                         );
                         setFundTransferError(null);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-xl cursor-pointer whitespace-nowrap"
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 border border-violet-200 rounded-xl cursor-pointer whitespace-nowrap"
                     >
                       <ArrowRightLeft className="w-3.5 h-3.5" aria-hidden="true" />
                       Add to Loan Fund
@@ -735,7 +741,7 @@ export const BusinessLoanManager: React.FC = () => {
                       );
                       setRepError(null);
                     }}
-                    className={`px-3.5 py-1.5 text-xs font-semibold text-white rounded-xl cursor-pointer whitespace-nowrap ${
+                    className={`flex-1 sm:flex-none px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white rounded-xl cursor-pointer whitespace-nowrap text-center ${
                       isEmployeeDue
                         ? 'bg-violet-600 hover:bg-violet-700'
                         : 'glass-btn-primary'
@@ -753,13 +759,13 @@ export const BusinessLoanManager: React.FC = () => {
       </div>
 
       {/* Repayment History Table */}
-      <section className="glass-panel rounded-2xl p-5">
+      <section className="glass-panel rounded-2xl p-4 sm:p-5">
         <h2 className="text-base font-bold text-slate-900 mb-4">
           Repayment History (Principal vs Monthly Fixed Extra Ledger)
         </h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
+        <div className="md:overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm block md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
                 <th className="py-2.5 pr-3">Date</th>
                 <th className="py-2.5 pr-3">Lender</th>
@@ -771,40 +777,63 @@ export const BusinessLoanManager: React.FC = () => {
                 <th className="py-2.5">Method &amp; Note</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="block md:table-row-group space-y-3 md:space-y-0 md:divide-y md:divide-slate-100">
               {allRepayments.length === 0 ? (
-                <tr>
+                <tr className="block md:table-row">
                   <td
                     colSpan={6}
-                    className="py-8 text-center text-xs text-slate-500"
+                    className="block md:table-cell py-8 text-center text-xs text-slate-500"
                   >
                     No loan repayments recorded yet.
                   </td>
                 </tr>
               ) : (
                 allRepayments.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
-                      {formatDisplayDate(r.date)}
+                  <tr
+                    key={r.id}
+                    className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/85 md:bg-transparent p-3.5 md:p-0 shadow-xs md:shadow-none hover:bg-slate-50/70"
+                  >
+                    <td className="flex items-center justify-between gap-2 md:table-cell pb-1 md:py-3 md:pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
+                      <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                        Date
+                      </span>
+                      <span>{formatDisplayDate(r.date)}</span>
                     </td>
-                    <td className="py-3 pr-3 text-xs font-semibold text-slate-900">
-                      {r.lenderName}
-                      {r.isEmployeeDue && (
-                        <span className="ml-1.5 text-[10px] font-bold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">
-                          Employee Due
-                        </span>
-                      )}
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-3 md:pr-3 text-xs font-semibold text-slate-900">
+                      <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                        Lender
+                      </span>
+                      <span className="text-right md:text-left">
+                        {r.lenderName}
+                        {r.isEmployeeDue && (
+                          <span className="ml-1.5 text-[10px] font-bold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded">
+                            Employee Due
+                          </span>
+                        )}
+                      </span>
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs font-bold text-emerald-700 tabular-nums">
-                      {formatBdt(r.principalPaid)}
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-3 md:pr-3 md:text-right font-mono text-xs font-bold text-emerald-700 tabular-nums">
+                      <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        Principal Paid (আসল)
+                      </span>
+                      <span>{formatBdt(r.principalPaid)}</span>
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs font-bold text-amber-700 tabular-nums">
-                      {formatBdt(r.extraPaid)}
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-3 md:pr-3 md:text-right font-mono text-xs font-bold text-amber-700 tabular-nums">
+                      <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        Monthly Extra (অতিরিক্ত)
+                      </span>
+                      <span>{formatBdt(r.extraPaid)}</span>
                     </td>
-                    <td className="py-3 pr-3 text-right font-mono text-xs font-bold text-slate-900 tabular-nums">
-                      {formatBdt(r.principalPaid + r.extraPaid)}
+                    <td className="flex items-center justify-between gap-2 md:table-cell py-1 mt-1 border-t border-slate-100 md:border-0 md:mt-0 md:py-3 md:pr-3 md:text-right font-mono text-xs font-bold text-slate-900 tabular-nums">
+                      <span className="font-sans text-[11px] font-semibold text-slate-600 md:hidden">
+                        Total Paid
+                      </span>
+                      <span>{formatBdt(r.principalPaid + r.extraPaid)}</span>
                     </td>
-                    <td className="py-3 text-xs text-slate-500">
+                    <td className="block md:table-cell pt-1.5 md:py-3 text-xs text-slate-500">
+                      <span className="text-[11px] font-semibold text-slate-500 md:hidden mr-1.5">
+                        Method &amp; Note:
+                      </span>
                       {r.paymentMethod}
                       {r.note ? ` · ${r.note}` : ''}
                     </td>
@@ -822,9 +851,9 @@ export const BusinessLoanManager: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-loan-title"
-          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
         >
-          <div className="glass-modal rounded-2xl w-full max-w-md p-6">
+          <div className="glass-modal rounded-2xl w-full max-w-md p-4 sm:p-6 my-auto max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2
                 id="add-loan-title"
@@ -836,7 +865,7 @@ export const BusinessLoanManager: React.FC = () => {
                 type="button"
                 onClick={() => setShowAddLoan(false)}
                 aria-label="Close add loan modal"
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-2 sm:p-1 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -862,7 +891,7 @@ export const BusinessLoanManager: React.FC = () => {
                   value={lenderName}
                   onChange={(e) => setLenderName(e.target.value)}
                   placeholder="e.g. City Bank SME / Partner"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white"
                 />
               </div>
 
@@ -879,11 +908,11 @@ export const BusinessLoanManager: React.FC = () => {
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
                   placeholder="e.g. OLT Upgrade & Fiber Stock"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="loan-principal"
@@ -898,7 +927,7 @@ export const BusinessLoanManager: React.FC = () => {
                     value={principalAmount}
                     onChange={(e) => setPrincipalAmount(e.target.value)}
                     placeholder="e.g. 50000"
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                   />
                 </div>
                 <div>
@@ -916,7 +945,7 @@ export const BusinessLoanManager: React.FC = () => {
                     value={monthlyExtraAmount}
                     onChange={(e) => setMonthlyExtraAmount(e.target.value)}
                     placeholder="e.g. 1000"
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                   />
                 </div>
               </div>
@@ -954,7 +983,7 @@ export const BusinessLoanManager: React.FC = () => {
                   value={loanNotes}
                   onChange={(e) => setLoanNotes(e.target.value)}
                   placeholder="e.g. Monthly ৳1000 fixed charge aside from principal"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white"
                 />
               </div>
 
@@ -965,7 +994,7 @@ export const BusinessLoanManager: React.FC = () => {
                     type="checkbox"
                     checked={autoAddToLoanFund}
                     onChange={(e) => setAutoAddToLoanFund(e.target.checked)}
-                    className="mt-0.5 rounded border-violet-300 text-violet-600 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded border-violet-300 text-violet-600 cursor-pointer shrink-0"
                   />
                   <span className="text-xs leading-snug">
                     <strong className="text-violet-900">
@@ -988,7 +1017,7 @@ export const BusinessLoanManager: React.FC = () => {
                           e.target.value as FundDeposit['paymentMethod'],
                         )
                       }
-                      className="px-2.5 py-1.5 text-xs rounded-lg border border-violet-200 bg-white cursor-pointer"
+                      className="px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs rounded-lg border border-violet-200 bg-white cursor-pointer"
                     >
                       <option value="Bank Transfer">Bank Transfer</option>
                       <option value="Cash">Cash</option>
@@ -1008,17 +1037,17 @@ export const BusinessLoanManager: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowAddLoan(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-600 rounded-lg border border-slate-200 sm:border-0 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
                 >
                   Save Loan
                 </button>
@@ -1034,9 +1063,9 @@ export const BusinessLoanManager: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="loan-to-fund-title"
-          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
         >
-          <div className="glass-modal rounded-2xl w-full max-w-md p-6">
+          <div className="glass-modal rounded-2xl w-full max-w-md p-4 sm:p-6 my-auto max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2
@@ -1056,7 +1085,7 @@ export const BusinessLoanManager: React.FC = () => {
                 type="button"
                 onClick={() => setFundTransferLoan(null)}
                 aria-label="Close add to loan fund modal"
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-2 sm:p-1 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1123,11 +1152,11 @@ export const BusinessLoanManager: React.FC = () => {
                         value={fundTransferAmount}
                         onChange={(e) => setFundTransferAmount(e.target.value)}
                         placeholder="e.g. 25000"
-                        className="w-full px-3 py-2 text-sm font-mono font-bold rounded-lg border border-slate-200 bg-white tabular-nums"
+                        className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono font-bold rounded-lg border border-slate-200 bg-white tabular-nums"
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <label
                           htmlFor="loan-fund-date"
@@ -1157,7 +1186,7 @@ export const BusinessLoanManager: React.FC = () => {
                               e.target.value as FundDeposit['paymentMethod'],
                             )
                           }
-                          className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                          className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white"
                         >
                           <option value="Bank Transfer">Bank Transfer</option>
                           <option value="Cash">Cash</option>
@@ -1180,31 +1209,31 @@ export const BusinessLoanManager: React.FC = () => {
                         value={fundTransferNote}
                         onChange={(e) => setFundTransferNote(e.target.value)}
                         placeholder="e.g. Capital transferred from business loan to Loan Fund"
-                        className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                        className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white"
                       />
                     </div>
 
-                    <div className="rounded-xl bg-violet-50/80 border border-violet-200 px-3.5 py-2.5 flex items-center justify-between text-xs tabular-nums">
+                    <div className="rounded-xl bg-violet-50/80 border border-violet-200 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs tabular-nums">
                       <span className="text-violet-900 font-medium">
                         Updated Loan Fund Remaining Balance
                       </span>
-                      <span className="font-mono font-extrabold text-violet-900">
+                      <span className="font-mono font-extrabold text-violet-900 shrink-0">
                         {formatBdt(projectedRemaining)}
                       </span>
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
                       <button
                         type="button"
                         onClick={() => setFundTransferLoan(null)}
-                        className="px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
+                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-600 rounded-lg border border-slate-200 sm:border-0 cursor-pointer"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         data-testid="confirm-add-to-loan-fund-btn"
-                        className="px-4 py-2 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-lg cursor-pointer"
+                        className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-violet-600 hover:bg-violet-700 rounded-lg cursor-pointer"
                       >
                         Add to Loan Fund
                       </button>
@@ -1223,9 +1252,9 @@ export const BusinessLoanManager: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="repay-modal-title"
-          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
         >
-          <div className="glass-modal rounded-2xl w-full max-w-md p-6">
+          <div className="glass-modal rounded-2xl w-full max-w-md p-4 sm:p-6 my-auto max-h-[92dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2
@@ -1245,7 +1274,7 @@ export const BusinessLoanManager: React.FC = () => {
                 type="button"
                 onClick={() => setRepayLoan(null)}
                 aria-label="Close repayment modal"
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-2 sm:p-1 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1261,7 +1290,7 @@ export const BusinessLoanManager: React.FC = () => {
               onSubmit={handleRepaymentSubmit}
               className="space-y-3.5 text-xs"
             >
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="rep-principal"
@@ -1276,7 +1305,7 @@ export const BusinessLoanManager: React.FC = () => {
                     placeholder="e.g. 15000"
                     value={repPrincipal}
                     onChange={(e) => setRepPrincipal(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                   />
                 </div>
                 <div>
@@ -1293,12 +1322,12 @@ export const BusinessLoanManager: React.FC = () => {
                     placeholder="e.g. 1000"
                     value={repExtra}
                     onChange={(e) => setRepExtra(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
                     htmlFor="rep-date"
@@ -1332,7 +1361,7 @@ export const BusinessLoanManager: React.FC = () => {
                           | 'Bank Transfer',
                       )
                     }
-                    className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white"
                   >
                     <option value="Bank Transfer">Bank Transfer</option>
                     <option value="Cash">Cash</option>
@@ -1355,21 +1384,21 @@ export const BusinessLoanManager: React.FC = () => {
                   value={repNote}
                   onChange={(e) => setRepNote(e.target.value)}
                   placeholder="e.g. Monthly principal + ৳1000 extra payable"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-lg border border-slate-200 bg-white"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setRepayLoan(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-600 rounded-lg border border-slate-200 sm:border-0 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
                 >
                   Confirm Repayment
                 </button>

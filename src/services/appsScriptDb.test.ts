@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  createEmptyRolePermissions,
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_MATERIAL_CATALOG,
+  resolveEmployeePermissions,
   SEED_EMPLOYEES,
   SEED_ROLES,
 } from '../data/seedData';
@@ -350,6 +352,94 @@ test('pullDatabaseFromAppsScript supports selective Customers pull and normalize
     assert.equal(pulled.snapshot.customers?.length, 1);
     assert.equal(pulled.snapshot.customers?.[0]?.fullName, 'Abu Bakkar');
     assert.equal(pulled.snapshot.customers?.[0]?.status, 'Pending');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('per-employee customPermissions round-trip cleanly via Employees tab and override base role permissions', async () => {
+  const customPerms = createEmptyRolePermissions();
+  customPerms.customerOverview = { view: true, add: true, edit: false, delete: false };
+  customPerms.fundManagement = { view: true, add: false, edit: false, delete: false };
+
+  const base = createSampleState();
+  const withCustomEmp: PersistedIspState = {
+    ...base,
+    employees: [
+      ...base.employees,
+      {
+        id: 'emp-custom-2',
+        employeeCode: 'EMP-002',
+        fullName: 'Sabbir',
+        email: 'sabbir',
+        password: '123456',
+        designation: 'Officer',
+        roleId: 'role-field-tech',
+        role: 'Field Technician',
+        permissionMode: 'custom',
+        customPermissions: customPerms,
+        status: 'Active',
+        createdAt: '2026-12-06',
+      },
+    ],
+  };
+
+  // Verify resolveEmployeePermissions uses custom permissions over base role
+  const fieldTechRole = SEED_ROLES.find((r) => r.id === 'role-field-tech');
+  const resolvedCustom = resolveEmployeePermissions(
+    withCustomEmp.employees[1],
+    fieldTechRole,
+  );
+  assert.equal(resolvedCustom.fundManagement.view, true);
+  assert.equal(resolvedCustom.customerOverview.add, true);
+  assert.equal(resolvedCustom.statusManager.view, false);
+
+  const resolvedDefault = resolveEmployeePermissions(
+    { permissionMode: 'role' },
+    fieldTechRole,
+  );
+  assert.equal(resolvedDefault.fundManagement.view, false);
+  assert.equal(resolvedDefault.statusManager.view, true);
+
+  // Round-trip through buildAllSectionSheetData + pullDatabaseFromAppsScript
+  const built = buildAllSectionSheetData(withCustomEmp);
+  const serializedEmployees = built.Employees.map((row) =>
+    row.map((cell) => String(cell ?? '')),
+  );
+  const serializedRoles = built.Roles.map((row) =>
+    row.map((cell) => String(cell ?? '')),
+  );
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        action: 'pull',
+        spreadsheetTitle: 'SpeedNet Live Sheet',
+        spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/test/edit',
+        tabs: {
+          Employees: serializedEmployees,
+          Roles: serializedRoles,
+        },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const pulled = await pullDatabaseFromAppsScript(withCustomEmp.appsScriptConfig, [
+      'Employees',
+      'Roles',
+    ]);
+    const pulledEmp = pulled.snapshot.employees?.find(
+      (e) => e.id === 'emp-custom-2',
+    );
+    assert.ok(pulledEmp);
+    assert.equal(pulledEmp.permissionMode, 'custom');
+    assert.equal(pulledEmp.customPermissions?.fundManagement.view, true);
+    assert.equal(pulledEmp.customPermissions?.customerOverview.add, true);
+    assert.equal(pulledEmp.customPermissions?.statusManager.view, false);
   } finally {
     globalThis.fetch = originalFetch;
   }

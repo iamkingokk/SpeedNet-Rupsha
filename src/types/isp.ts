@@ -74,6 +74,8 @@ export interface PortalEmployee {
   designation: string;
   roleId: string;
   role: string;
+  permissionMode?: 'role' | 'custom';
+  customPermissions?: RoleModulePermissions;
   status: 'Active' | 'Inactive';
   createdAt: string; // YYYY-MM-DD
 }

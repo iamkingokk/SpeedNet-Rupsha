@@ -107,7 +107,7 @@ export const TopModuleBar: React.FC = () => {
               aria-label={mobileNavOpen ? 'Close sections menu' : 'Open sections menu'}
               aria-expanded={mobileNavOpen}
               data-testid="mobile-nav-toggle"
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/80 hover:bg-white border border-slate-200/80 text-slate-800 shrink-0 cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/85 hover:bg-white border border-slate-200/80 text-slate-800 shrink-0 cursor-pointer"
             >
               {mobileNavOpen ? (
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -154,7 +154,7 @@ export const TopModuleBar: React.FC = () => {
             title={syncTooltip}
             aria-label="Sync data from database"
             data-testid="topbar-sync-btn"
-            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
+            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
               syncFeedback?.kind === 'ok'
                 ? 'bg-emerald-50/95 border-emerald-200 text-emerald-700'
                 : syncFeedback?.kind === 'error'
@@ -190,7 +190,7 @@ export const TopModuleBar: React.FC = () => {
             type="button"
             onClick={() => setActiveModule('portal')}
             data-testid="topbar-portal-home"
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white/75 hover:bg-white border border-slate-200/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white/75 hover:bg-white border border-slate-200/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="sm:hidden">Portal</span>
@@ -202,10 +202,10 @@ export const TopModuleBar: React.FC = () => {
               type="button"
               onClick={logoutFromUserManagement}
               data-testid="topbar-logout-btn"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-white bg-slate-900/90 hover:bg-slate-900 border border-white/15 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] text-xs font-semibold text-white bg-slate-900/90 hover:bg-slate-900 border border-white/15 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Logout</span>
+              <span className="hidden sm:inline">Logout</span>
             </button>
           )}
         </div>

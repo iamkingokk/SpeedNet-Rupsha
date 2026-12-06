@@ -178,12 +178,12 @@ export const AddProductPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
         <div>
           <p className="text-xs font-semibold text-blue-700 tracking-wide">
             Store Management · Product Catalog &amp; Pricing
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
             Add Product &amp; Master Price List
           </h1>
           <p className="font-bengali text-xs text-slate-500 mt-1">
@@ -195,7 +195,7 @@ export const AddProductPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setUserSection('product-ledger')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
         >
           Open Product Ledger →
         </button>
@@ -223,11 +223,11 @@ export const AddProductPage: React.FC = () => {
       )}
 
       {/* 3 Category Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-panel rounded-2xl p-5 flex items-center justify-between">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div className="glass-panel rounded-2xl p-4 sm:p-5 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-blue-700">Fiber Cables</p>
-            <p className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
               {catalog.fiberOptions.length}
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
@@ -239,12 +239,12 @@ export const AddProductPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 flex items-center justify-between">
+        <div className="glass-panel rounded-2xl p-4 sm:p-5 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-amber-700">
               TJ Boxes / Enclosures
             </p>
-            <p className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
               {catalog.tjOptions.filter((t) => t.id !== 'none').length}
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
@@ -256,12 +256,12 @@ export const AddProductPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 flex items-center justify-between">
+        <div className="glass-panel rounded-2xl p-4 sm:p-5 flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-emerald-700">
               Patch Cords &amp; Total Items
             </p>
-            <p className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
               {catalog.patchCordOptions.filter((p) => p.id !== 'none').length}{' '}
               <span className="text-xs font-sans font-normal text-slate-500">
                 ({totalProducts} total)
@@ -278,7 +278,7 @@ export const AddProductPage: React.FC = () => {
       </div>
 
       {/* Add New Product Form */}
-      <section className="glass-panel rounded-2xl p-6">
+      <section className="glass-panel rounded-2xl p-4 sm:p-6">
         <div className="flex items-center gap-2.5 mb-4">
           <span className="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-700 flex items-center justify-center">
             <PackagePlus className="w-4 h-4" aria-hidden="true" />
@@ -318,7 +318,7 @@ export const AddProductPage: React.FC = () => {
               id="add-prod-group"
               value={group}
               onChange={(e) => setGroup(e.target.value as ProductGroup)}
-              className="w-full px-3 py-2.5 text-sm rounded-xl glass-input"
+              className="w-full px-3 py-2.5 min-h-[44px] text-sm rounded-xl glass-input"
             >
               <option value="fiber">Fiber Cable (৳/meter)</option>
               <option value="tj">TJ Box / Enclosure (৳/piece)</option>
@@ -345,7 +345,7 @@ export const AddProductPage: React.FC = () => {
                     ? 'e.g. 16-Core Waterproof TJ Box'
                     : 'e.g. SC-APC Armored Patch Cord (5m)'
               }
-              className="w-full px-3.5 py-2.5 text-sm rounded-xl glass-input"
+              className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-xl glass-input"
             />
           </div>
 
@@ -364,7 +364,7 @@ export const AddProductPage: React.FC = () => {
               value={productPrice}
               onChange={(e) => setProductPrice(e.target.value)}
               placeholder="e.g. 25"
-              className="w-full px-3.5 py-2.5 text-sm font-mono font-bold rounded-xl glass-input tabular-nums"
+              className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono font-bold rounded-xl glass-input tabular-nums"
             />
           </div>
 
@@ -372,7 +372,7 @@ export const AddProductPage: React.FC = () => {
             <button
               type="submit"
               data-testid="add-product-submit-btn"
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] text-sm font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               Add Product
@@ -382,9 +382,9 @@ export const AddProductPage: React.FC = () => {
       </section>
 
       {/* Master Catalog Lists (3 Columns) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
         {/* Fiber Cables */}
-        <section className="glass-panel rounded-2xl p-5">
+        <section className="glass-panel rounded-2xl p-4 sm:p-5">
           <h2 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
             <Cable className="w-4 h-4 text-blue-600" aria-hidden="true" />
             Fiber Cables (৳ / meter)
@@ -425,18 +425,18 @@ export const AddProductPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => saveEdit('fiber', item.id)}
-                          className="p-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer"
+                          className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white cursor-pointer"
                           aria-label="Save changes"
                         >
-                          <Check className="w-3.5 h-3.5" />
+                          <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingKey(null)}
-                          className="p-1.5 rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
+                          className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
                           aria-label="Cancel editing"
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                         </button>
                       </div>
                     </div>
@@ -457,7 +457,7 @@ export const AddProductPage: React.FC = () => {
                             startEdit('fiber', item.id, item.name, item.ratePerMeter)
                           }
                           aria-label={`Edit ${item.name}`}
-                          className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg cursor-pointer"
+                          className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
@@ -465,7 +465,7 @@ export const AddProductPage: React.FC = () => {
                           type="button"
                           onClick={() => deleteItem('fiber', item.id, item.name)}
                           aria-label={`Delete ${item.name}`}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                          className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -479,7 +479,7 @@ export const AddProductPage: React.FC = () => {
         </section>
 
         {/* TJ Boxes */}
-        <section className="glass-panel rounded-2xl p-5">
+        <section className="glass-panel rounded-2xl p-4 sm:p-5">
           <h2 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
             <Layers className="w-4 h-4 text-amber-600" aria-hidden="true" />
             TJ Boxes / Enclosures (৳ / pc)
@@ -503,7 +503,7 @@ export const AddProductPage: React.FC = () => {
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg glass-input"
+                          className="w-full px-2.5 py-2 sm:py-1.5 text-xs rounded-lg glass-input"
                         />
                         <div className="flex items-center gap-2">
                           <input
@@ -512,23 +512,23 @@ export const AddProductPage: React.FC = () => {
                             step="1"
                             value={editPrice}
                             onChange={(e) => setEditPrice(e.target.value)}
-                            className="w-24 px-2.5 py-1.5 text-xs font-mono rounded-lg glass-input tabular-nums"
+                            className="w-24 px-2.5 py-2 sm:py-1.5 text-xs font-mono rounded-lg glass-input tabular-nums"
                           />
                           <button
                             type="button"
                             onClick={() => saveEdit('tj', item.id)}
-                            className="p-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer"
+                            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white cursor-pointer"
                             aria-label="Save changes"
                           >
-                            <Check className="w-3.5 h-3.5" />
+                            <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingKey(null)}
-                            className="p-1.5 rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
+                            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
                             aria-label="Cancel editing"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                           </button>
                         </div>
                       </div>
@@ -549,7 +549,7 @@ export const AddProductPage: React.FC = () => {
                               startEdit('tj', item.id, item.name, item.unitPrice)
                             }
                             aria-label={`Edit ${item.name}`}
-                            className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg cursor-pointer"
+                            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -557,7 +557,7 @@ export const AddProductPage: React.FC = () => {
                             type="button"
                             onClick={() => deleteItem('tj', item.id, item.name)}
                             aria-label={`Delete ${item.name}`}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -571,7 +571,7 @@ export const AddProductPage: React.FC = () => {
         </section>
 
         {/* Patch Cords */}
-        <section className="glass-panel rounded-2xl p-5">
+        <section className="glass-panel rounded-2xl p-4 sm:p-5">
           <h2 className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
             <PlugZap className="w-4 h-4 text-emerald-600" aria-hidden="true" />
             Patch Cords (৳ / pc)
@@ -595,7 +595,7 @@ export const AddProductPage: React.FC = () => {
                           type="text"
                           value={editName}
                           onChange={(e) => setEditName(e.target.value)}
-                          className="w-full px-2.5 py-1.5 text-xs rounded-lg glass-input"
+                          className="w-full px-2.5 py-2 sm:py-1.5 text-xs rounded-lg glass-input"
                         />
                         <div className="flex items-center gap-2">
                           <input
@@ -604,23 +604,23 @@ export const AddProductPage: React.FC = () => {
                             step="1"
                             value={editPrice}
                             onChange={(e) => setEditPrice(e.target.value)}
-                            className="w-24 px-2.5 py-1.5 text-xs font-mono rounded-lg glass-input tabular-nums"
+                            className="w-24 px-2.5 py-2 sm:py-1.5 text-xs font-mono rounded-lg glass-input tabular-nums"
                           />
                           <button
                             type="button"
                             onClick={() => saveEdit('patch', item.id)}
-                            className="p-1.5 rounded-lg bg-emerald-600 text-white cursor-pointer"
+                            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white cursor-pointer"
                             aria-label="Save changes"
                           >
-                            <Check className="w-3.5 h-3.5" />
+                            <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingKey(null)}
-                            className="p-1.5 rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
+                            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-slate-200 text-slate-700 cursor-pointer"
                             aria-label="Cancel editing"
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                           </button>
                         </div>
                       </div>
@@ -641,7 +641,7 @@ export const AddProductPage: React.FC = () => {
                               startEdit('patch', item.id, item.name, item.unitPrice)
                             }
                             aria-label={`Edit ${item.name}`}
-                            className="p-1.5 text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg cursor-pointer"
+                            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-500 hover:text-blue-700 hover:bg-blue-50 rounded-lg cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -649,7 +649,7 @@ export const AddProductPage: React.FC = () => {
                             type="button"
                             onClick={() => deleteItem('patch', item.id, item.name)}
                             aria-label={`Delete ${item.name}`}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                            className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

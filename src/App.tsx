@@ -28,26 +28,8 @@ import { EmployeeManagementPage } from './components/employees/EmployeeManagemen
 import { RoleManagementPage } from './components/employees/RoleManagementPage';
 import { AppsScriptDbModal } from './components/common/AppsScriptDbModal';
 import { DiscordWebhookPage } from './components/common/DiscordWebhookPage';
-import type { SystemModuleKey, UserSection } from './types/isp';
-
-const SECTION_MODULE_MAP: Record<UserSection, SystemModuleKey> = {
-  overview: 'customerOverview',
-  schedule: 'connectionSchedule',
-  status: 'statusManager',
-  'completed-connections': 'completedConnections',
-  'add-product': 'addProduct',
-  'product-ledger': 'productLedger',
-  'cost-ledger': 'costLedger',
-  'fund-management': 'fundManagement',
-  'expense-approval': 'expenseApproval',
-  'expenses-ledger': 'expenseReport',
-  'business-loan': 'businessLoan',
-  'audit-report': 'expenseAudit',
-  'expense-category': 'expenseCategory',
-  'employee-management': 'employeeManagement',
-  'role-management': 'roleManagement',
-  'discord-webhooks': 'discordWebhooks',
-};
+import { SECTION_MODULE_MAP } from './data/seedData';
+import type { MainModule } from './types/isp';
 
 const IspWorkspace: React.FC = () => {
   const {
@@ -58,7 +40,9 @@ const IspWorkspace: React.FC = () => {
     activeRole,
     canAccessModule,
     employees,
-    setActiveEmployeeId,
+    adminPreviewOriginId,
+    exitEmployeePreview,
+    logoutFromUserManagement,
   } = useIspStore();
 
   useEffect(() => {
@@ -71,9 +55,9 @@ const IspWorkspace: React.FC = () => {
 
   const requiredModule = SECTION_MODULE_MAP[userSection];
   const hasAccess = canAccessModule(requiredModule);
-  const superAdmin = employees.find(
-    (e) => e.roleId === 'role-super-admin' || e.role === 'Super Admin',
-  );
+  const previewOriginEmployee = adminPreviewOriginId
+    ? employees.find((e) => e.id === adminPreviewOriginId)
+    : undefined;
 
   return (
     <div className="min-h-[100dvh] flex flex-col text-slate-900">
@@ -89,28 +73,55 @@ const IspWorkspace: React.FC = () => {
         <div className="print-form-wrapper flex-1 flex flex-col lg:flex-row gap-3 lg:gap-5 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-5">
           <OperationsSidebar />
           <main className="flex-1 min-w-0 pb-6 sm:pb-8 print:pb-0">
+            {adminPreviewOriginId && previewOriginEmployee && (
+              <div className="mb-4 rounded-2xl glass-panel border-indigo-300/80 bg-indigo-50/85 px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-indigo-950 no-print">
+                <span>
+                  Previewing portal access as{' '}
+                  <strong>{activeEmployee.fullName}</strong> ({activeRole.name}
+                  {activeEmployee.permissionMode === 'custom'
+                    ? ' · Custom Permissions'
+                    : ''}
+                  )
+                </span>
+                <button
+                  type="button"
+                  onClick={exitEmployeePreview}
+                  className="w-full sm:w-auto px-3.5 py-2 text-xs font-semibold text-white glass-btn-primary rounded-lg cursor-pointer text-center whitespace-nowrap"
+                >
+                  Exit Preview ({previewOriginEmployee.fullName})
+                </button>
+              </div>
+            )}
+
             {!hasAccess ? (
-              <section className="glass-panel rounded-3xl p-10 text-center max-w-lg mx-auto mt-10 space-y-3">
+              <section className="glass-panel rounded-3xl p-6 sm:p-10 text-center max-w-lg mx-auto mt-4 sm:mt-10 space-y-3">
                 <span className="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-700 flex items-center justify-center mx-auto">
                   <Lock className="w-6 h-6" aria-hidden="true" />
                 </span>
                 <h1 className="text-lg font-bold text-slate-900">
-                  Access Restricted for {activeRole.name}
+                  No Portal Modules Assigned
                 </h1>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  <strong>{activeEmployee.fullName}</strong> does not have{' '}
-                  <strong>View</strong> permission for this module under the{' '}
-                  <strong>{activeRole.name}</strong> role. Update module CRUD
-                  permissions in <strong>Role Management</strong> or switch to a
-                  Super Admin session.
+                  <strong>{activeEmployee.fullName}</strong> ({activeRole.name}
+                  ) currently does not have <strong>View</strong> permission for
+                  any portal section. Please contact your Super Admin to assign
+                  module access in Employee Management or Role Management.
                 </p>
-                {superAdmin && (
+                {adminPreviewOriginId ? (
                   <button
                     type="button"
-                    onClick={() => setActiveEmployeeId(superAdmin.id)}
-                    className="mt-2 px-4 py-2 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer"
+                    onClick={exitEmployeePreview}
+                    className="mt-2 w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer"
                   >
-                    Switch to {superAdmin.fullName} (Super Admin)
+                    Exit Preview &amp; Return
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={logoutFromUserManagement}
+                    className="mt-2 w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer"
+                  >
+                    Sign Out
                   </button>
                 )}
               </section>

@@ -417,19 +417,19 @@ export const AppsScriptDbModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="apps-script-modal-title"
-      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
     >
-      <div className="glass-modal rounded-3xl w-full max-w-3xl p-6 sm:p-7 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+      <div className="glass-modal rounded-2xl sm:rounded-3xl w-full max-w-3xl p-4 sm:p-7 space-y-4 sm:space-y-5 my-auto max-h-[92dvh] overflow-y-auto">
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200/70">
+        <div className="flex items-start justify-between gap-3 sm:gap-4 pb-3.5 sm:pb-4 border-b border-slate-200/70">
           <div className="flex items-start gap-3">
-            <span className="w-10 h-10 rounded-2xl bg-emerald-600/12 border border-emerald-300/60 text-emerald-700 flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-emerald-600/12 border border-emerald-300/60 text-emerald-700 flex items-center justify-center shrink-0">
               <Database className="w-5 h-5" aria-hidden="true" />
             </span>
             <div>
               <h2
                 id="apps-script-modal-title"
-                className="text-lg font-bold text-slate-900"
+                className="text-base sm:text-lg font-bold text-slate-900"
               >
                 Google Apps Script Sheet Database
               </h2>
@@ -531,7 +531,7 @@ export const AppsScriptDbModal: React.FC = () => {
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="https://script.google.com/macros/s/.../exec"
-                className="w-full px-3 py-2 text-xs rounded-xl glass-input font-mono"
+                className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs rounded-xl glass-input font-mono"
               />
             </div>
 
@@ -548,13 +548,13 @@ export const AppsScriptDbModal: React.FC = () => {
                 value={secretInput}
                 onChange={(e) => setSecretInput(e.target.value)}
                 placeholder="Leave blank if unset"
-                className="w-full px-3 py-2 text-xs rounded-xl glass-input font-mono"
+                className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs rounded-xl glass-input font-mono"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <label className="inline-flex items-start sm:items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={appsScriptConfig.autoSync}
@@ -562,9 +562,9 @@ export const AppsScriptDbModal: React.FC = () => {
                 onChange={(e) =>
                   updateAppsScriptConfig({ autoSync: e.target.checked })
                 }
-                className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                className="mt-0.5 sm:mt-0 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 shrink-0"
               />
-              <span className="font-medium">
+              <span className="font-medium leading-snug">
                 Live Two-Way Auto-Sync (instant push on edit + auto-pull from Google Sheet every 8s &amp; on tab focus)
               </span>
               {autoSyncState === 'syncing' && (
@@ -583,7 +583,7 @@ export const AppsScriptDbModal: React.FC = () => {
               type="submit"
               disabled={!trimmedUrl || isBusy}
               data-testid="apps-script-test-btn"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white glass-btn-primary rounded-xl disabled:opacity-45 cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl disabled:opacity-45 cursor-pointer whitespace-nowrap"
             >
               {isBusy ? (
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -657,11 +657,11 @@ export const AppsScriptDbModal: React.FC = () => {
                 Web App (Execute as: <strong>Me</strong>, Access: <strong>Anyone</strong>).
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
               >
                 {copiedCode ? (
                   <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
@@ -673,7 +673,7 @@ export const AppsScriptDbModal: React.FC = () => {
               <button
                 type="button"
                 onClick={handleDownloadCode}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
                 Download
@@ -681,7 +681,7 @@ export const AppsScriptDbModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowScriptCode((v) => !v)}
-                className="px-2.5 py-1.5 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer"
+                className="flex-1 sm:flex-none px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer text-center"
               >
                 {showScriptCode ? 'Hide Script' : 'View Script'}
               </button>
@@ -783,18 +783,18 @@ export const AppsScriptDbModal: React.FC = () => {
                 )}
               </div>
             </div>
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => setPendingConfirm(null)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer"
+                className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={executeConfirmedAction}
-                className="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl cursor-pointer"
               >
                 {pendingConfirm === 'push'
                   ? 'Confirm & Sync All Sections'
@@ -805,13 +805,13 @@ export const AppsScriptDbModal: React.FC = () => {
         )}
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/70">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pt-2 border-t border-slate-200/70">
           <button
             type="button"
             disabled={!trimmedUrl || isBusy}
             onClick={() => setPendingConfirm('pull')}
             data-testid="apps-script-pull-btn"
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-800 glass-btn-secondary rounded-xl disabled:opacity-45 cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-semibold text-slate-800 glass-btn-secondary rounded-xl disabled:opacity-45 cursor-pointer"
           >
             <CloudDownload className="w-4 h-4 text-blue-600" aria-hidden="true" />
             Load from Google Sheet
@@ -822,7 +822,7 @@ export const AppsScriptDbModal: React.FC = () => {
             disabled={!trimmedUrl || isBusy}
             onClick={() => setPendingConfirm('push')}
             data-testid="apps-script-push-btn"
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white glass-btn-primary rounded-xl disabled:opacity-45 cursor-pointer"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[42px] text-xs font-semibold text-white glass-btn-primary rounded-xl disabled:opacity-45 cursor-pointer"
           >
             {isBusy ? (
               <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />

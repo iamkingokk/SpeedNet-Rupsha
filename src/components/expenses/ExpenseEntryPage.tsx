@@ -209,15 +209,15 @@ export const ExpenseEntryPage: React.FC = () => {
 
   return (
     <main className="min-h-[calc(100vh-4rem)] pb-6">
-      <div className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-3">
+      <div className="max-w-[1160px] mx-auto px-3 sm:px-6 pt-3">
         {/* Refined Glossy Hero Banner */}
-        <section className="rounded-3xl glass-hero text-white px-5 sm:px-7 py-4 sm:py-5 mb-4 relative overflow-hidden">
+        <section className="rounded-2xl sm:rounded-3xl glass-hero text-white px-4 sm:px-7 py-4 sm:py-5 mb-4 relative overflow-hidden">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="max-w-2xl">
               <p className="font-bengali text-xs font-semibold text-sky-200 tracking-wide mb-1.5">
                 SPEEDNET RUPSHA · এক্সপেন্স রিকুয়েস্ট পোর্টাল
               </p>
-              <h1 className="font-bengali text-2xl sm:text-3xl font-bold leading-snug tracking-tight [text-wrap:balance]">
+              <h1 className="font-bengali text-xl sm:text-3xl font-bold leading-snug tracking-tight [text-wrap:balance]">
                 দৈনিক ও প্রোডাক্ট{' '}
                 <span className="text-sky-300">খরচের ডিজিটাল ভাউচার</span>
               </h1>
@@ -230,8 +230,8 @@ export const ExpenseEntryPage: React.FC = () => {
             </div>
 
             {/* Clean 3-step Flow Summary inside Hero */}
-            <div className="grid grid-cols-3 gap-2 lg:w-[370px] shrink-0 text-xs">
-              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
+            <div className="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-3 gap-2 lg:w-[370px] shrink-0 text-xs">
+              <div className="min-w-[126px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
                 <p className="font-mono text-[10.5px] text-sky-300 font-bold">
                   STEP 01
                 </p>
@@ -240,7 +240,7 @@ export const ExpenseEntryPage: React.FC = () => {
                   Submit voucher
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
+              <div className="min-w-[126px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
                 <p className="font-mono text-[10.5px] text-amber-300 font-bold">
                   STEP 02
                 </p>
@@ -249,7 +249,7 @@ export const ExpenseEntryPage: React.FC = () => {
                   Admin review
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
+              <div className="min-w-[126px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
                 <p className="font-mono text-[10.5px] text-emerald-300 font-bold">
                   STEP 03
                 </p>
@@ -294,7 +294,7 @@ export const ExpenseEntryPage: React.FC = () => {
               <button
                 type="button"
                 onClick={resetForm}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 New Entry
               </button>
@@ -383,7 +383,7 @@ export const ExpenseEntryPage: React.FC = () => {
                       id="exp-form-staff"
                       value={selectedStaffId}
                       onChange={(e) => setSelectedStaffId(e.target.value)}
-                      className={`w-full h-[38px] pl-10 pr-4 text-sm font-medium rounded-xl glass-input cursor-pointer ${
+                      className={`w-full h-[44px] sm:h-[38px] pl-10 pr-4 text-sm font-medium rounded-xl glass-input cursor-pointer ${
                         errors.staff ? 'border-rose-400' : ''
                       }`}
                     >
@@ -539,7 +539,7 @@ export const ExpenseEntryPage: React.FC = () => {
                   id="exp-form-category"
                   value={effectiveCategory}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-4 py-2 text-sm font-medium rounded-xl glass-input cursor-pointer"
+                  className="w-full px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm font-medium rounded-xl glass-input cursor-pointer"
                 >
                   {categories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -594,7 +594,7 @@ export const ExpenseEntryPage: React.FC = () => {
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
                         placeholder="0"
-                        className={`w-full pl-9 pr-4 py-2 text-base font-mono font-bold rounded-xl glass-input tabular-nums ${
+                        className={`w-full pl-9 pr-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-base font-mono font-bold rounded-xl glass-input tabular-nums ${
                           errors.amount ? 'border-rose-400' : ''
                         }`}
                       />
@@ -627,7 +627,7 @@ export const ExpenseEntryPage: React.FC = () => {
                         value={reference}
                         onChange={(e) => setReference(e.target.value)}
                         placeholder="e.g. VOC-1126"
-                        className="w-full pl-10 pr-4 py-2 text-sm font-mono rounded-xl glass-input"
+                        className="w-full pl-10 pr-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm font-mono rounded-xl glass-input"
                       />
                     </div>
                   </div>
@@ -645,7 +645,7 @@ export const ExpenseEntryPage: React.FC = () => {
                           key={method}
                           type="button"
                           onClick={() => setPaymentMethod(method)}
-                          className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
+                          className={`py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                             active
                               ? 'border-blue-500/80 bg-blue-50/80 text-blue-700 shadow-sm'
                               : 'glass-subpanel text-slate-700 hover:bg-white/75'
@@ -799,7 +799,7 @@ export const ExpenseEntryPage: React.FC = () => {
               <button
                 type="submit"
                 data-testid="submit-expense-request-btn"
-                className="w-full py-3.5 px-5 rounded-2xl font-bengali font-bold text-sm sm:text-base flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 glass-btn-primary text-white cursor-pointer"
+                className="w-full py-3.5 min-h-[48px] px-5 rounded-2xl font-bengali font-bold text-sm sm:text-base flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 glass-btn-primary text-white cursor-pointer"
               >
                 <span>খরচের আবেদন জমা দিন (Submit Pending)</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />

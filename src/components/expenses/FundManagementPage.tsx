@@ -388,12 +388,12 @@ export const FundManagementPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
         <div>
           <p className="text-xs font-semibold text-blue-700 tracking-wide">
             Banking · Treasury Vault &amp; Fund Ledger
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
             Fund Management
           </h1>
           <p className="font-bengali text-xs text-slate-500 mt-1">
@@ -403,11 +403,11 @@ export const FundManagementPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
           <button
             type="button"
             onClick={() => setUserSection('business-loan')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-violet-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-violet-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Landmark className="w-3.5 h-3.5" aria-hidden="true" />
             Business Loan
@@ -415,15 +415,15 @@ export const FundManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setUserSection('audit-report')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
-            Expense Audit Report
+            Audit Report
           </button>
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             Statement PDF
@@ -431,7 +431,7 @@ export const FundManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
             Export CSV
@@ -576,7 +576,7 @@ export const FundManagementPage: React.FC = () => {
                   setFundType(nextType);
                   if (nextType !== 'Loan Fund') setSelectedLoanId('');
                 }}
-                className="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-slate-200 bg-white cursor-pointer"
+                className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-semibold rounded-xl border border-slate-200 bg-white cursor-pointer"
               >
                 {FUND_ACCOUNTS.map((f) => (
                   <option key={f} value={f}>
@@ -601,7 +601,7 @@ export const FundManagementPage: React.FC = () => {
                 placeholder="e.g. 15000"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-mono font-bold rounded-xl border border-slate-200 bg-white tabular-nums"
+                className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono font-bold rounded-xl border border-slate-200 bg-white tabular-nums"
               />
             </div>
 
@@ -639,7 +639,7 @@ export const FundManagementPage: React.FC = () => {
                       | 'Bank Transfer',
                   )
                 }
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white cursor-pointer"
+                className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-xl border border-slate-200 bg-white cursor-pointer"
               >
                 {PAYMENT_METHODS.map((m) => (
                   <option key={m} value={m}>
@@ -747,7 +747,7 @@ export const FundManagementPage: React.FC = () => {
                 id="fund-deposit-person"
                 value={addedBy}
                 onChange={(e) => setAddedBy(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white cursor-pointer"
+                className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-xl border border-slate-200 bg-white cursor-pointer"
               >
                 {employees.map((emp) => (
                   <option key={emp.id} value={emp.fullName}>
@@ -770,7 +770,7 @@ export const FundManagementPage: React.FC = () => {
                 placeholder="e.g. OFF-DEP-02"
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-slate-200 bg-white"
+                className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm font-mono rounded-xl border border-slate-200 bg-white"
               />
             </div>
 
@@ -788,13 +788,13 @@ export const FundManagementPage: React.FC = () => {
                   placeholder="e.g. Monthly billing cash allocation to Office Fund"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-xl border border-slate-200 bg-white"
                 />
               </div>
               <button
                 type="submit"
                 data-testid="fund-add-deposit-btn"
-                className="px-5 py-2.5 text-xs font-bold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap shrink-0"
+                className="px-5 py-3 sm:py-2.5 min-h-[44px] text-xs font-bold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap shrink-0"
               >
                 Add to {fundType}
               </button>
@@ -804,8 +804,8 @@ export const FundManagementPage: React.FC = () => {
       </section>
 
       {/* Complete Chronological Fund Statement & Log */}
-      <section className="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 className="text-base font-bold text-slate-900">
               {statementTab === 'All'
@@ -821,7 +821,7 @@ export const FundManagementPage: React.FC = () => {
           <div
             role="tablist"
             aria-label="Fund statement account"
-            className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl text-xs"
+            className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl text-xs overflow-x-auto no-scrollbar max-w-full"
           >
             {(
               [
@@ -837,7 +837,7 @@ export const FundManagementPage: React.FC = () => {
                 role="tab"
                 aria-selected={statementTab === tab.id}
                 onClick={() => setStatementTab(tab.id)}
-                className={`px-3 py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   statementTab === tab.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -850,12 +850,12 @@ export const FundManagementPage: React.FC = () => {
         </div>
 
         {/* Period & Date Range Filter Row */}
-        <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="pt-3 border-t border-slate-200/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="tablist"
               aria-label="Statement period"
-              className="flex items-center gap-1 p-1 glass-segment rounded-xl"
+              className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl overflow-x-auto no-scrollbar max-w-full"
             >
               {(['Daily', 'Monthly', 'Yearly', 'All'] as const).map((p) => (
                 <button
@@ -868,7 +868,7 @@ export const FundManagementPage: React.FC = () => {
                     setToDate('');
                     setPeriod(p);
                   }}
-                  className={`px-2.5 py-1 font-semibold rounded-md transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     !hasCustomRange && period === p
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -879,36 +879,47 @@ export const FundManagementPage: React.FC = () => {
               ))}
             </div>
 
-            <GlassDateInput
-              size="sm"
-              ariaLabel="Statement reference date"
-              value={referenceDate}
-              onChange={(val) => {
-                setFromDate('');
-                setToDate('');
-                setReferenceDate(val);
-              }}
-            />
+            <div className="w-full sm:w-auto">
+              <GlassDateInput
+                size="sm"
+                ariaLabel="Statement reference date"
+                value={referenceDate}
+                onChange={(val) => {
+                  setFromDate('');
+                  setToDate('');
+                  setReferenceDate(val);
+                }}
+                className="w-full sm:w-auto"
+              />
+            </div>
 
-            <GlassDateInput
-              size="sm"
-              ariaLabel="From date"
-              placeholder="From dd-mm-yyyy"
-              value={fromDate}
-              onChange={setFromDate}
-            />
-            <span className="text-slate-400">to</span>
-            <GlassDateInput
-              size="sm"
-              ariaLabel="To date"
-              placeholder="To dd-mm-yyyy"
-              value={toDate}
-              onChange={setToDate}
-            />
+            <div className="flex items-center gap-1.5 w-full sm:w-auto">
+              <div className="flex-1 sm:flex-none">
+                <GlassDateInput
+                  size="sm"
+                  ariaLabel="From date"
+                  placeholder="From dd-mm-yyyy"
+                  value={fromDate}
+                  onChange={setFromDate}
+                  className="w-full sm:w-auto"
+                />
+              </div>
+              <span className="text-slate-400 shrink-0">to</span>
+              <div className="flex-1 sm:flex-none">
+                <GlassDateInput
+                  size="sm"
+                  ariaLabel="To date"
+                  placeholder="To dd-mm-yyyy"
+                  value={toDate}
+                  onChange={setToDate}
+                  className="w-full sm:w-auto"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-52">
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <div className="relative flex-1 lg:w-52">
               <Search
                 className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
@@ -919,7 +930,7 @@ export const FundManagementPage: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search particulars, person..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white/80 focus:bg-white"
+                className="w-full pl-8 pr-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs rounded-lg border border-slate-200 bg-white/80 focus:bg-white"
               />
             </div>
             {(hasCustomRange || period !== 'All' || search.trim()) && (
@@ -932,7 +943,7 @@ export const FundManagementPage: React.FC = () => {
                   setToDate('');
                   setSearch('');
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Reset
@@ -942,9 +953,9 @@ export const FundManagementPage: React.FC = () => {
         </div>
 
         {/* Statement Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
+        <div className="md:overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm block md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
                 <th className="py-2.5 pr-3">Date</th>
                 <th className="py-2.5 pr-3">Type</th>
@@ -965,40 +976,51 @@ export const FundManagementPage: React.FC = () => {
                 <th className="py-2.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="block md:table-row-group space-y-3 md:space-y-0 md:divide-y md:divide-slate-100">
               {statementTab !== 'All' && activeOpeningBalance !== 0 && (
-                <tr className="bg-blue-50/60">
-                  <td className="py-2.5 pr-3 text-xs font-semibold text-blue-800 whitespace-nowrap">
-                    Opening
+                <tr className="block md:table-row rounded-2xl md:rounded-none border border-blue-200/80 md:border-0 bg-blue-50/70 md:bg-blue-50/60 p-3.5 md:p-0">
+                  <td className="flex items-center justify-between gap-2 md:table-cell pb-1.5 md:py-2.5 md:pr-3 text-xs font-semibold text-blue-800 whitespace-nowrap">
+                    <span className="text-[11px] text-blue-600 md:hidden">
+                      Opening Balance
+                    </span>
+                    <span>Opening</span>
                   </td>
-                  <td className="py-2.5 pr-3 text-xs font-semibold text-blue-800 whitespace-nowrap">
-                    Brought Forward
+                  <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-2.5 md:pr-3 text-xs font-semibold text-blue-800 whitespace-nowrap">
+                    <span className="text-[11px] text-blue-600 md:hidden">
+                      Type
+                    </span>
+                    <span>Brought Forward</span>
                   </td>
-                  <td className="py-2.5 pr-3 text-xs text-blue-700">—</td>
-                  <td className="py-2.5 pr-3 text-xs font-semibold text-blue-900">
+                  <td className="hidden md:table-cell py-2.5 pr-3 text-xs text-blue-700">
+                    —
+                  </td>
+                  <td className="block md:table-cell py-1 md:py-2.5 md:pr-3 text-xs font-semibold text-blue-900">
                     Opening {statementTab.replace(' Statement', '')} Balance
                     before selected period
                   </td>
-                  <td className="py-2.5 pr-3 text-right font-mono text-xs text-slate-400">
+                  <td className="hidden md:table-cell py-2.5 pr-3 text-right font-mono text-xs text-slate-400">
                     —
                   </td>
-                  <td className="py-2.5 pr-3 text-right font-mono text-xs text-slate-400">
+                  <td className="hidden md:table-cell py-2.5 pr-3 text-right font-mono text-xs text-slate-400">
                     —
                   </td>
-                  <td className="py-2.5 pr-3 text-right font-mono text-xs font-extrabold text-blue-900 tabular-nums whitespace-nowrap">
-                    {formatBdt(activeOpeningBalance)}
+                  <td className="flex items-center justify-between gap-2 md:table-cell pt-2 mt-2 border-t border-blue-200/70 md:border-0 md:pt-2.5 md:mt-0 md:pb-2.5 md:pr-3 md:text-right font-mono text-xs font-extrabold text-blue-900 tabular-nums whitespace-nowrap">
+                    <span className="font-sans text-[11px] font-semibold text-blue-700 md:hidden">
+                      Opening Balance
+                    </span>
+                    <span>{formatBdt(activeOpeningBalance)}</span>
                   </td>
-                  <td className="py-2.5 text-right text-[11px] text-blue-600">
+                  <td className="hidden md:table-cell py-2.5 text-right text-[11px] text-blue-600">
                     Opening
                   </td>
                 </tr>
               )}
 
               {activeRows.length === 0 ? (
-                <tr>
+                <tr className="block md:table-row">
                   <td
                     colSpan={statementTab === 'All' ? 9 : 8}
-                    className="py-10 text-center text-xs text-slate-500"
+                    className="block md:table-cell py-10 text-center text-xs text-slate-500"
                   >
                     No fund transactions recorded for the selected filters.
                   </td>
@@ -1012,11 +1034,20 @@ export const FundManagementPage: React.FC = () => {
                   const prevBal = row.previousBalance ?? 0;
 
                   return (
-                    <tr key={row.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
-                        {formatDisplayDate(row.date)}
+                    <tr
+                      key={row.id}
+                      className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/85 md:bg-transparent p-3.5 md:p-0 shadow-xs md:shadow-none hover:bg-slate-50/70"
+                    >
+                      <td className="flex items-center justify-between gap-2 md:table-cell pb-1 md:py-3 md:pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
+                        <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                          Date
+                        </span>
+                        <span>{formatDisplayDate(row.date)}</span>
                       </td>
-                      <td className="py-3 pr-3 text-xs whitespace-nowrap">
+                      <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-3 md:pr-3 text-xs whitespace-nowrap">
+                        <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                          Type
+                        </span>
                         <span
                           className={`inline-flex items-center gap-1 font-semibold ${
                             row.direction === 'inflow'
@@ -1041,20 +1072,29 @@ export const FundManagementPage: React.FC = () => {
                         </span>
                       </td>
                       {statementTab === 'All' && (
-                        <td className="py-3 pr-3 text-xs font-semibold text-slate-700 whitespace-nowrap">
-                          {row.fundingSource}
+                        <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-3 md:pr-3 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                          <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                            Fund Account
+                          </span>
+                          <span>{row.fundingSource}</span>
                         </td>
                       )}
-                      <td className="py-3 pr-3 text-xs font-semibold text-slate-800 whitespace-nowrap">
-                        {row.personName || 'Office Treasury'}
+                      <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-3 md:pr-3 text-xs font-semibold text-slate-800 whitespace-nowrap">
+                        <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                          Person
+                        </span>
+                        <span>{row.personName || 'Office Treasury'}</span>
                       </td>
-                      <td className="py-3 pr-3 text-xs">
+                      <td className="block md:table-cell py-1.5 my-1 border-y border-slate-100 md:border-0 md:my-0 md:py-3 md:pr-3 text-xs">
                         <p className="font-semibold text-slate-900">
                           {row.title}
                         </p>
                         <p className="text-slate-500">{row.subtitle}</p>
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                      <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-3 md:pr-3 md:text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                        <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                          Added (+)
+                        </span>
                         {row.direction === 'inflow' ? (
                           <span className="text-emerald-700">
                             +{formatBdt(row.amount)}
@@ -1063,7 +1103,10 @@ export const FundManagementPage: React.FC = () => {
                           <span className="text-slate-300">—</span>
                         )}
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                      <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-3 md:pr-3 md:text-right font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                        <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                          Deducted (−)
+                        </span>
                         {row.direction === 'outflow' ? (
                           <span className="text-rose-700">
                             −{formatBdt(row.amount)}
@@ -1072,31 +1115,39 @@ export const FundManagementPage: React.FC = () => {
                           <span className="text-slate-300">—</span>
                         )}
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono tabular-nums whitespace-nowrap">
-                        <p
-                          className={`text-xs font-extrabold ${
-                            row.runningBalance >= 0
-                              ? 'text-slate-900'
-                              : 'text-rose-700'
-                          }`}
-                        >
-                          {formatBdt(row.runningBalance)}
-                        </p>
-                        {(prevBal !== 0 || row.direction === 'outflow') && (
-                          <p className="text-[10px] text-slate-400 font-medium">
-                            {formatBdt(prevBal)}{' '}
-                            {row.direction === 'inflow' ? '+' : '−'}{' '}
-                            {formatBdt(row.amount)}
+                      <td className="flex items-center justify-between gap-2 md:table-cell pt-1.5 mt-1 border-t border-slate-100 md:border-0 md:mt-0 md:py-3 md:pr-3 md:text-right font-mono tabular-nums whitespace-nowrap">
+                        <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                          Running Balance
+                        </span>
+                        <div className="text-right">
+                          <p
+                            className={`text-xs font-extrabold ${
+                              row.runningBalance >= 0
+                                ? 'text-slate-900'
+                                : 'text-rose-700'
+                            }`}
+                          >
+                            {formatBdt(row.runningBalance)}
                           </p>
-                        )}
+                          {(prevBal !== 0 || row.direction === 'outflow') && (
+                            <p className="text-[10px] text-slate-400 font-medium">
+                              {formatBdt(prevBal)}{' '}
+                              {row.direction === 'inflow' ? '+' : '−'}{' '}
+                              {formatBdt(row.amount)}
+                            </p>
+                          )}
+                        </div>
                       </td>
-                      <td className="py-3 text-right whitespace-nowrap">
+                      <td className="flex items-center justify-between gap-2 md:table-cell pt-1.5 md:py-3 md:text-right whitespace-nowrap">
+                        <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                          Action
+                        </span>
                         {rawDepositId ? (
                           <button
                             type="button"
                             onClick={() => deleteFundDeposit(rawDepositId)}
                             aria-label={`Delete deposit ${row.title}`}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                            className="p-2 sm:p-1.5 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                           >
                             <Trash2
                               className="w-3.5 h-3.5"
@@ -1116,33 +1167,42 @@ export const FundManagementPage: React.FC = () => {
             </tbody>
 
             {(activeRows.length > 0 || activeOpeningBalance !== 0) && (
-              <tfoot>
-                <tr className="border-t-2 border-slate-200 bg-slate-50/85 text-xs font-bold text-slate-900">
+              <tfoot className="block md:table-footer-group mt-3 md:mt-0">
+                <tr className="block md:table-row rounded-2xl md:rounded-none border border-slate-200 md:border-0 md:border-t-2 md:border-slate-200 bg-slate-50/90 md:bg-slate-50/85 p-3.5 md:p-0 text-xs font-bold text-slate-900">
                   <td
                     colSpan={statementTab === 'All' ? 5 : 4}
-                    className="py-3 pr-3"
+                    className="block md:table-cell pb-2 md:py-3 md:pr-3"
                   >
                     {statementTab === 'All'
                       ? 'Total In / Out & Combined Available Liquidity'
                       : `Closing ${statementTab.replace(' Statement', '')} Balance`}
                   </td>
-                  <td className="py-3 pr-3 text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
-                    +{formatBdt(rowTotals.totalAdded)}
+                  <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-3 md:text-right font-mono tabular-nums text-emerald-700 whitespace-nowrap">
+                    <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                      Total Added (+)
+                    </span>
+                    <span>+{formatBdt(rowTotals.totalAdded)}</span>
                   </td>
-                  <td className="py-3 pr-3 text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
-                    −{formatBdt(rowTotals.totalDeducted)}
+                  <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-3 md:text-right font-mono tabular-nums text-rose-700 whitespace-nowrap">
+                    <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                      Total Deducted (−)
+                    </span>
+                    <span>−{formatBdt(rowTotals.totalDeducted)}</span>
                   </td>
                   <td
                     data-testid="fund-statement-closing-balance"
-                    className={`py-3 pr-3 text-right font-mono text-sm font-extrabold tabular-nums whitespace-nowrap ${
+                    className={`flex items-center justify-between gap-2 md:table-cell pt-2 mt-1 border-t border-slate-200 md:border-0 md:mt-0 md:py-3 md:pr-3 md:text-right font-mono text-sm font-extrabold tabular-nums whitespace-nowrap ${
                       activeClosingBalance >= 0
                         ? 'text-slate-900'
                         : 'text-rose-700'
                     }`}
                   >
-                    {formatBdt(activeClosingBalance)}
+                    <span className="font-sans text-[11px] font-semibold text-slate-600 md:hidden">
+                      Closing Balance
+                    </span>
+                    <span>{formatBdt(activeClosingBalance)}</span>
                   </td>
-                  <td className="py-3 text-right text-[11px] text-slate-500">
+                  <td className="hidden md:table-cell py-3 text-right text-[11px] text-slate-500">
                     Closing
                   </td>
                 </tr>

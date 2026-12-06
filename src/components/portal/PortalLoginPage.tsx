@@ -50,8 +50,8 @@ export const PortalLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] flex items-center justify-center px-3 sm:px-6 py-5 sm:py-8 lg:py-12">
-      <div className="w-full max-w-[1200px] grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+    <div className="min-h-[100dvh] flex items-center justify-center px-3 sm:px-6 py-4 sm:py-8 lg:py-12">
+      <div className="w-full max-w-[1200px] grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
         {/* Left Column: Brand + 3 Gateway Modules */}
         <section className="lg:col-span-7 flex flex-col justify-between gap-6">
           <div className="space-y-3">
@@ -81,7 +81,7 @@ export const PortalLoginPage: React.FC = () => {
               type="button"
               onClick={() => setActiveModule('registration')}
               data-testid="portal-card-registration"
-              className="group w-full text-left glass-panel rounded-2xl p-5 hover:border-blue-400/80 hover:bg-white/85 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="group w-full text-left glass-panel rounded-2xl p-4 sm:p-5 hover:border-blue-400/80 hover:bg-white/85 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-start gap-4 min-w-0">
@@ -111,7 +111,7 @@ export const PortalLoginPage: React.FC = () => {
               type="button"
               onClick={() => setActiveModule('expense-entry')}
               data-testid="portal-card-expense-entry"
-              className="group w-full text-left glass-panel rounded-2xl p-5 hover:border-amber-400/80 hover:bg-white/85 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="group w-full text-left glass-panel rounded-2xl p-4 sm:p-5 hover:border-amber-400/80 hover:bg-white/85 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-start gap-4 min-w-0">
@@ -141,7 +141,7 @@ export const PortalLoginPage: React.FC = () => {
               type="button"
               onClick={handleUserManagementCardClick}
               data-testid="portal-card-user-management"
-              className="group w-full text-left glass-panel rounded-2xl p-5 hover:border-indigo-400/80 hover:bg-white/85 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              className="group w-full text-left glass-panel rounded-2xl p-4 sm:p-5 hover:border-indigo-400/80 hover:bg-white/85 transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-start gap-4 min-w-0">
@@ -187,7 +187,7 @@ export const PortalLoginPage: React.FC = () => {
         {/* Right Column: User Management Login Form */}
         <section className="lg:col-span-5 flex flex-col">
           <div
-            className={`glass-panel rounded-3xl p-6 sm:p-8 flex-1 flex flex-col justify-center transition-all duration-200 ${
+            className={`glass-panel rounded-3xl p-5 sm:p-8 flex-1 flex flex-col justify-center transition-all duration-200 ${
               highlightLogin
                 ? 'ring-2 ring-blue-500 shadow-[0_20px_50px_rgba(37,99,235,0.22)]'
                 : ''
@@ -241,7 +241,7 @@ export const PortalLoginPage: React.FC = () => {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="e.g. admin@speednetrupsha.net or EMP-001"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl glass-input"
+                    className="w-full px-3.5 py-3 sm:py-2.5 text-sm rounded-xl glass-input"
                   />
                 </div>
 
@@ -260,13 +260,13 @@ export const PortalLoginPage: React.FC = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter portal password"
-                      className="w-full pl-3.5 pr-11 py-2.5 text-sm rounded-xl glass-input"
+                      className="w-full pl-3.5 pr-12 py-3 sm:py-2.5 text-sm rounded-xl glass-input"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -280,7 +280,7 @@ export const PortalLoginPage: React.FC = () => {
                 <button
                   type="submit"
                   data-testid="portal-login-submit"
-                  className="w-full py-3 px-4 rounded-xl text-sm font-semibold text-white glass-btn-primary cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="w-full py-3.5 sm:py-3 min-h-[48px] px-4 rounded-xl text-sm font-semibold text-white glass-btn-primary cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <span>Login to User Management</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />

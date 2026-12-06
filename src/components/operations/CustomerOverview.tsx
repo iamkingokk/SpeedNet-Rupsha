@@ -158,7 +158,7 @@ export const CustomerOverview: React.FC = () => {
           <p className="text-xs font-semibold text-blue-700 tracking-wide">
             SpeedNet Rupsha · Operations
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
             Customer Overview
           </h1>
         </div>
@@ -211,79 +211,79 @@ export const CustomerOverview: React.FC = () => {
       )}
 
       {/* 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="glass-panel rounded-2xl p-5 flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold text-slate-600">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
               Total Customers
             </p>
             <p
               data-testid="kpi-total-customers"
-              className="text-2xl font-bold font-mono text-slate-900 mt-1.5 tabular-nums"
+              className="text-xl sm:text-2xl font-bold font-mono text-slate-900 mt-1 sm:mt-1.5 tabular-nums"
             >
               {metrics.totalCustomers}
             </p>
-            <p className="text-xs text-slate-500 mt-1">All registered users</p>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">All registered users</p>
           </div>
-          <span className="w-10 h-10 rounded-xl bg-blue-500/12 border border-blue-200/60 text-blue-600 flex items-center justify-center shrink-0">
-            <Users className="w-5 h-5" aria-hidden="true" />
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-blue-500/12 border border-blue-200/60 text-blue-600 flex items-center justify-center shrink-0">
+            <Users className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </span>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold text-amber-700">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-amber-700">
               Pending Action
             </p>
             <p
               data-testid="kpi-pending-count"
-              className="text-2xl font-bold font-mono text-slate-900 mt-1.5 tabular-nums"
+              className="text-xl sm:text-2xl font-bold font-mono text-slate-900 mt-1 sm:mt-1.5 tabular-nums"
             >
               {metrics.pendingCount}
             </p>
-            <p className="text-xs text-slate-500 mt-1">Needs status review</p>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">Needs status review</p>
           </div>
-          <span className="w-10 h-10 rounded-xl bg-amber-500/12 border border-amber-200/60 text-amber-600 flex items-center justify-center shrink-0">
-            <Clock className="w-5 h-5" aria-hidden="true" />
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/12 border border-amber-200/60 text-amber-600 flex items-center justify-center shrink-0">
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </span>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold text-violet-700">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-violet-700">
               Total Monthly Bill
             </p>
-            <p className="text-2xl font-bold font-mono text-slate-900 mt-1.5 tabular-nums">
+            <p className="text-lg sm:text-2xl font-bold font-mono text-slate-900 mt-1 sm:mt-1.5 tabular-nums truncate">
               {formatBdt(metrics.totalMonthlyBill)}
             </p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">
               Gross recurring revenue
             </p>
           </div>
-          <span className="w-10 h-10 rounded-xl bg-violet-500/12 border border-violet-200/60 text-violet-600 flex items-center justify-center shrink-0">
-            <Wallet className="w-5 h-5" aria-hidden="true" />
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-violet-500/12 border border-violet-200/60 text-violet-600 flex items-center justify-center shrink-0">
+            <Wallet className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </span>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5 flex items-start justify-between">
-          <div>
-            <p className="text-xs font-semibold text-emerald-700">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-semibold text-emerald-700">
               Today&apos;s Completed
             </p>
-            <p className="text-2xl font-bold font-mono text-slate-900 mt-1.5 tabular-nums">
+            <p className="text-xl sm:text-2xl font-bold font-mono text-slate-900 mt-1 sm:mt-1.5 tabular-nums">
               {metrics.todaysCompleted} Lines
             </p>
-            <p className="text-xs text-slate-500 mt-1">Ready &amp; Online</p>
+            <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">Ready &amp; Online</p>
           </div>
-          <span className="w-10 h-10 rounded-xl bg-emerald-500/12 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shrink-0">
-            <Wifi className="w-5 h-5" aria-hidden="true" />
+          <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/12 border border-emerald-200/60 text-emerald-600 flex items-center justify-center shrink-0">
+            <Wifi className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
           </span>
         </div>
       </div>
 
       {/* Middle Grid: Status & Connection Update + Connection Status Summary */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <section className="xl:col-span-2 glass-panel rounded-2xl p-5">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 sm:gap-6">
+        <section className="xl:col-span-2 glass-panel rounded-2xl p-4 sm:p-5">
           <div className="mb-4">
             <h2 className="text-base font-bold text-slate-900">
               Status &amp; Connection Update
@@ -306,9 +306,9 @@ export const CustomerOverview: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
+            <div className="md:overflow-x-auto">
+              <table className="w-full text-left border-collapse block md:table">
+                <thead className="hidden md:table-header-group">
                   <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
                     <th className="py-2.5 pr-3 whitespace-nowrap">#</th>
                     <th className="py-2.5 pr-3 whitespace-nowrap">Customer</th>
@@ -318,34 +318,47 @@ export const CustomerOverview: React.FC = () => {
                     <th className="py-2.5 text-right whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="block md:table-row-group space-y-3 md:space-y-0 md:divide-y md:divide-slate-100 text-sm">
                   {pendingCustomers.map((c, idx) => {
                     const draft = drafts[c.id] ?? {
                       status: c.status,
                       date: c.connectionDate,
                     };
                     return (
-                      <tr key={c.id} className="hover:bg-slate-50/70">
-                        <td className="py-3 pr-3 font-mono text-xs text-slate-400">
+                      <tr
+                        key={c.id}
+                        className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/75 md:bg-transparent p-3.5 md:p-0 space-y-2.5 md:space-y-0 hover:bg-slate-50/70"
+                      >
+                        <td className="hidden md:table-cell py-3 pr-3 font-mono text-xs text-slate-400">
                           {idx + 1}
                         </td>
-                        <td className="py-3 pr-3 whitespace-nowrap">
-                          <p className="font-semibold text-slate-900">
-                            {c.fullName}
-                          </p>
-                          <p className="text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
-                            {c.whatsappNumber}
-                          </p>
+                        <td className="block md:table-cell md:py-3 md:pr-3 md:whitespace-nowrap">
+                          <div className="flex items-start justify-between gap-2 md:block">
+                            <div>
+                              <p className="font-semibold text-slate-900">
+                                {c.fullName}
+                              </p>
+                              <p className="text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
+                                {c.whatsappNumber}
+                              </p>
+                            </div>
+                            <span className="md:hidden text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-200/70 shrink-0">
+                              {c.packageName}
+                            </span>
+                          </div>
                           {hasPreAssignedMaterials(c.preAssignedMaterials) && (
-                            <p className="text-[11px] font-medium text-blue-700 whitespace-nowrap">
+                            <p className="text-[11px] font-medium text-blue-700 whitespace-nowrap mt-0.5">
                               Materials pre-set
                             </p>
                           )}
                         </td>
-                        <td className="py-3 pr-3 text-xs font-medium text-slate-700 whitespace-nowrap">
+                        <td className="hidden md:table-cell py-3 pr-3 text-xs font-medium text-slate-700 whitespace-nowrap">
                           {c.packageName}
                         </td>
-                        <td className="py-3 pr-3">
+                        <td className="block md:table-cell md:py-3 md:pr-3">
+                          <span className="block md:hidden text-[11px] font-semibold text-slate-500 mb-1">
+                            Status
+                          </span>
                           <select
                             aria-label={`Status for ${c.fullName}`}
                             value={draft.status}
@@ -358,7 +371,7 @@ export const CustomerOverview: React.FC = () => {
                                 },
                               }))
                             }
-                            className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-amber-300 bg-amber-50 text-amber-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                            className="w-full md:w-auto px-3 py-2 md:px-2.5 md:py-1.5 min-h-[40px] md:min-h-0 text-xs font-semibold rounded-xl md:rounded-lg border border-amber-300 bg-amber-50 text-amber-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                           >
                             <option value="Pending">Pending</option>
                             <option value="Processing">Processing</option>
@@ -366,7 +379,10 @@ export const CustomerOverview: React.FC = () => {
                             <option value="Cancelled">Cancelled</option>
                           </select>
                         </td>
-                        <td className="py-3 pr-3">
+                        <td className="block md:table-cell md:py-3 md:pr-3">
+                          <span className="block md:hidden text-[11px] font-semibold text-slate-500 mb-1">
+                            Connection Date
+                          </span>
                           <GlassDateInput
                             size="sm"
                             ariaLabel={`Connection date for ${c.fullName}`}
@@ -377,14 +393,15 @@ export const CustomerOverview: React.FC = () => {
                                 [c.id]: { ...draft, date: nextDate },
                               }))
                             }
+                            className="w-full md:w-auto"
                           />
                         </td>
-                        <td className="py-3 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-1.5">
+                        <td className="block md:table-cell md:py-3 md:text-right whitespace-nowrap pt-1 md:pt-3">
+                          <div className="flex md:inline-flex items-center justify-end gap-2 md:gap-1.5">
                             <button
                               type="button"
                               onClick={() => handleUpdateRow(c.id, c.fullName)}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white glass-btn-primary rounded-lg whitespace-nowrap cursor-pointer"
+                              className="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 md:py-1.5 min-h-[40px] md:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl md:rounded-lg whitespace-nowrap cursor-pointer"
                             >
                               <Check className="w-3.5 h-3.5" aria-hidden="true" />
                               Update
@@ -395,7 +412,7 @@ export const CustomerOverview: React.FC = () => {
                                 onClick={() => setDeleteTarget(c)}
                                 aria-label={`Delete customer ${c.fullName}`}
                                 title="Delete accidental registration"
-                                className="inline-flex items-center justify-center p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
+                                className="inline-flex items-center justify-center p-2.5 md:p-1.5 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 text-slate-500 md:text-slate-400 hover:text-rose-600 bg-rose-50/70 md:bg-transparent hover:bg-rose-50 rounded-xl md:rounded-lg border border-rose-200/70 md:border-transparent hover:border-rose-200 transition-colors cursor-pointer"
                               >
                                 <Trash2 className="w-4 h-4" aria-hidden="true" />
                               </button>
@@ -475,8 +492,8 @@ export const CustomerOverview: React.FC = () => {
       </div>
 
       {/* Bottom Analytics Grid: Date-wise Connection Count + Package Performance */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="glass-panel rounded-2xl p-5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <section className="glass-panel rounded-2xl p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3 mb-4">
             <div>
               <h2 className="text-base font-bold text-slate-900">
@@ -486,11 +503,11 @@ export const CustomerOverview: React.FC = () => {
                 Daily completed connections for Nov 2026
               </p>
             </div>
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
               <button
                 type="button"
                 onClick={() => setDateViewMode('chart')}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                className={`px-2.5 py-1.5 sm:py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                   dateViewMode === 'chart'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -501,7 +518,7 @@ export const CustomerOverview: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDateViewMode('table')}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                className={`px-2.5 py-1.5 sm:py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                   dateViewMode === 'table'
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -514,15 +531,15 @@ export const CustomerOverview: React.FC = () => {
 
           {dateViewMode === 'chart' ? (
             <div className="pt-4">
-              <div className="h-40 flex items-end gap-2 sm:gap-3 px-2 border-b border-slate-100 pb-2">
+              <div className="h-40 flex items-end gap-1 sm:gap-3 px-0 sm:px-2 border-b border-slate-100 pb-2">
                 {dateWiseData.map((d) => {
                   const pct = Math.max(8, Math.round((d.count / maxDayCount) * 100));
                   return (
                     <div
                       key={d.date}
-                      className="flex-1 flex flex-col items-center justify-end h-full gap-1.5"
+                      className="flex-1 flex flex-col items-center justify-end h-full gap-1.5 min-w-0"
                     >
-                      <span className="font-mono text-[11px] font-semibold text-slate-600 tabular-nums">
+                      <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-slate-600 tabular-nums">
                         {d.count > 0 ? d.count : ''}
                       </span>
                       <div
@@ -536,13 +553,14 @@ export const CustomerOverview: React.FC = () => {
                   );
                 })}
               </div>
-              <div className="flex items-center gap-2 sm:gap-3 px-2 pt-2">
+              <div className="flex items-center gap-1 sm:gap-3 px-0 sm:px-2 pt-2">
                 {dateWiseData.map((d) => (
                   <div
                     key={d.date}
-                    className="flex-1 text-center font-mono text-[11px] text-slate-500 tabular-nums"
+                    className="flex-1 text-center font-mono text-[10px] sm:text-[11px] text-slate-500 tabular-nums min-w-0"
                   >
-                    {Number(d.day)} Nov
+                    <span className="sm:hidden">{Number(d.day)}</span>
+                    <span className="hidden sm:inline">{Number(d.day)} Nov</span>
                   </div>
                 ))}
               </div>
@@ -640,9 +658,9 @@ export const CustomerOverview: React.FC = () => {
           </button>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
+        <div className="md:overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm block md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
                 <th className="py-2.5 pr-4 whitespace-nowrap">Customer Name</th>
                 <th className="py-2.5 pr-4 whitespace-nowrap">WhatsApp Number</th>
@@ -656,38 +674,57 @@ export const CustomerOverview: React.FC = () => {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="block md:table-row-group space-y-2.5 md:space-y-0 md:divide-y md:divide-slate-100">
               {pendingAndCancelled.length === 0 ? (
-                <tr>
+                <tr className="block md:table-row">
                   <td
                     colSpan={canDeleteCustomer ? 8 : 7}
-                    className="py-8 text-center text-xs text-slate-500"
+                    className="block md:table-cell py-8 text-center text-xs text-slate-500"
                   >
                     No pending or cancelled registrations.
                   </td>
                 </tr>
               ) : (
                 pendingAndCancelled.map((c) => (
-                  <tr key={c.id} className="hover:bg-slate-50/70">
-                    <td className="py-3 pr-4 font-semibold text-slate-900 whitespace-nowrap">
-                      {c.fullName}
+                  <tr
+                    key={c.id}
+                    className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/75 md:bg-transparent p-3.5 md:p-0 space-y-2 md:space-y-0 hover:bg-slate-50/70"
+                  >
+                    <td className="block md:table-cell md:py-3 md:pr-4 font-semibold text-slate-900 md:whitespace-nowrap">
+                      <div className="flex items-start justify-between gap-2 md:block">
+                        <span>{c.fullName}</span>
+                        <span
+                          className={`md:hidden text-xs font-semibold px-2 py-0.5 rounded-lg border ${
+                            c.status === 'Pending'
+                              ? 'text-amber-700 bg-amber-50 border-amber-200'
+                              : 'text-rose-700 bg-rose-50 border-rose-200'
+                          }`}
+                        >
+                          {c.status}
+                        </span>
+                      </div>
                     </td>
-                    <td className="py-3 pr-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
-                      {c.whatsappNumber}
+                    <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-4 font-mono text-xs text-slate-600 tabular-nums md:whitespace-nowrap">
+                      <span className="md:hidden font-sans text-[11px] text-slate-500">WhatsApp</span>
+                      <span>{c.whatsappNumber}</span>
                     </td>
-                    <td className="py-3 pr-4 text-xs font-semibold text-blue-700 whitespace-nowrap">
-                      {c.packageName}
+                    <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-4 text-xs font-semibold text-blue-700 md:whitespace-nowrap">
+                      <span className="md:hidden font-sans font-normal text-[11px] text-slate-500">Package</span>
+                      <span>{c.packageName}</span>
                     </td>
-                    <td className="py-3 pr-4 text-xs text-slate-700 font-medium tabular-nums whitespace-nowrap">
-                      {formatDisplayDate(c.connectionDate)}
+                    <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-4 text-xs text-slate-700 font-medium tabular-nums md:whitespace-nowrap">
+                      <span className="md:hidden font-normal text-[11px] text-slate-500">Connection Date</span>
+                      <span>{formatDisplayDate(c.connectionDate)}</span>
                     </td>
-                    <td className="py-3 pr-4 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                      {formatBdt(c.monthlyBill)}
+                    <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-4 md:text-right font-mono text-xs font-semibold text-slate-900 tabular-nums md:whitespace-nowrap">
+                      <span className="md:hidden font-sans font-normal text-[11px] text-slate-500">Monthly Bill</span>
+                      <span>{formatBdt(c.monthlyBill)}</span>
                     </td>
-                    <td className="py-3 pr-4 text-right font-mono text-xs text-slate-700 tabular-nums whitespace-nowrap">
-                      {formatBdt(c.serviceCharge)}
+                    <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-4 md:text-right font-mono text-xs text-slate-700 tabular-nums md:whitespace-nowrap">
+                      <span className="md:hidden font-sans font-normal text-[11px] text-slate-500">Service Charge</span>
+                      <span>{formatBdt(c.serviceCharge)}</span>
                     </td>
-                    <td className="py-3 text-right text-xs font-semibold whitespace-nowrap">
+                    <td className="hidden md:table-cell py-3 text-right text-xs font-semibold whitespace-nowrap">
                       <span
                         className={
                           c.status === 'Pending'
@@ -699,13 +736,13 @@ export const CustomerOverview: React.FC = () => {
                       </span>
                     </td>
                     {canDeleteCustomer && (
-                      <td className="py-3 pl-4 text-right whitespace-nowrap">
+                      <td className="block md:table-cell pt-1 md:py-3 md:pl-4 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(c)}
                           aria-label={`Delete customer ${c.fullName}`}
                           title="Delete registration"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-600 bg-rose-50/80 hover:bg-rose-100 rounded-lg border border-rose-200/70 transition-colors cursor-pointer"
+                          className="w-full md:w-auto inline-flex items-center justify-center gap-1 px-3 py-2 md:px-2.5 md:py-1 min-h-[38px] md:min-h-0 text-xs font-semibold text-rose-600 bg-rose-50/80 hover:bg-rose-100 rounded-xl md:rounded-lg border border-rose-200/70 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                           Delete
@@ -726,9 +763,9 @@ export const CustomerOverview: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-customer-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto p-3 sm:p-4 bg-slate-900/45 backdrop-blur-sm"
         >
-          <div className="w-full max-w-md rounded-2xl glass-panel bg-white/95 border border-rose-200/80 p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-md my-auto max-h-[90dvh] overflow-y-auto rounded-2xl glass-panel bg-white/95 border border-rose-200/80 p-5 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <span className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
@@ -771,18 +808,18 @@ export const CustomerOverview: React.FC = () => {
               <p className="text-slate-500 truncate">{deleteTarget.address}</p>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-1">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg cursor-pointer"
               >
                 Confirm Delete
               </button>

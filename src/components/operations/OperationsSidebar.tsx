@@ -10,7 +10,6 @@ import {
   FilePieChart,
   Landmark,
   LayoutDashboard,
-  Lock,
   LogOut,
   PackagePlus,
   Receipt,
@@ -190,6 +189,22 @@ export const OperationsSidebar: React.FC = () => {
     },
   ];
 
+  const visibleUserGroupItems = userGroupItems.filter((item) =>
+    canAccessModule(item.moduleKey),
+  );
+  const visibleStoreGroupItems = storeGroupItems.filter((item) =>
+    canAccessModule(item.moduleKey),
+  );
+  const visibleExpenseGroupItems = expenseGroupItems.filter((item) =>
+    canAccessModule(item.moduleKey),
+  );
+  const visibleBankingGroupItems = bankingGroupItems.filter((item) =>
+    canAccessModule(item.moduleKey),
+  );
+  const visibleEmployeeGroupItems = employeeGroupItems.filter((item) =>
+    canAccessModule(item.moduleKey),
+  );
+
   const canSyncSheets = canAccessModule('googleSheetsSync');
   const canManageDiscord = canAccessModule('discordWebhooks');
   const activeDiscordCount = [
@@ -204,10 +219,9 @@ export const OperationsSidebar: React.FC = () => {
     setMobileNavOpen(false);
   };
 
-  const renderNavButton = (item: SidebarItem) => {
+  const renderNavButton = (item: SidebarItem, isMobileDrawer = false) => {
     const Icon = item.icon;
     const active = userSection === item.id;
-    const allowed = canAccessModule(item.moduleKey);
 
     return (
       <button
@@ -215,33 +229,26 @@ export const OperationsSidebar: React.FC = () => {
         type="button"
         onClick={() => handleSelectSection(item.id)}
         aria-current={active ? 'page' : undefined}
-        className={`w-full flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
+        className={`w-full flex items-center justify-between gap-2.5 px-3.5 ${
+          isMobileDrawer ? 'py-2.5 min-h-[42px]' : 'py-2'
+        } rounded-xl text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
           active
             ? 'glass-btn-primary text-white font-semibold'
-            : allowed
-              ? 'text-slate-200/85 hover:bg-white/10 hover:text-white'
-              : 'text-slate-400/55 hover:bg-white/5'
+            : 'text-slate-200/85 hover:bg-white/10 hover:text-white'
         }`}
       >
         <span className="flex items-center gap-2.5 truncate">
           <Icon className="w-4 h-4 shrink-0" />
           <span className="truncate">{item.label}</span>
         </span>
-        {!allowed ? (
-          <Lock
-            className="w-3.5 h-3.5 text-slate-400/70 shrink-0"
-            aria-hidden="true"
-          />
-        ) : (
-          item.count !== undefined && (
-            <span
-              className={`font-mono text-xs tabular-nums ${
-                active ? 'text-blue-100' : 'text-sky-200/70'
-              }`}
-            >
-              {item.count}
-            </span>
-          )
+        {item.count !== undefined && (
+          <span
+            className={`font-mono text-xs tabular-nums ${
+              active ? 'text-blue-100' : 'text-sky-200/70'
+            }`}
+          >
+            {item.count}
+          </span>
         )}
       </button>
     );
@@ -257,6 +264,7 @@ export const OperationsSidebar: React.FC = () => {
             </p>
             <p className="text-[11px] text-sky-200/80 mt-0.5 truncate">
               {activeEmployee.fullName} · {activeRole.name}
+              {activeEmployee.permissionMode === 'custom' ? ' (Custom)' : ''}
             </p>
           </div>
           {isMobileDrawer && (
@@ -273,88 +281,126 @@ export const OperationsSidebar: React.FC = () => {
 
         <nav aria-label="Operations sections" className="space-y-4">
           {/* Group 1: User */}
-          <div>
-            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
-              User
-            </p>
-            <div className="space-y-1">
-              {userGroupItems.map(renderNavButton)}
+          {visibleUserGroupItems.length > 0 && (
+            <div>
+              <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+                User
+              </p>
+              <div className="space-y-1">
+                {visibleUserGroupItems.map((item) =>
+                  renderNavButton(item, isMobileDrawer),
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Group 2: Store Management */}
-          <div className="pt-3.5 border-t border-white/12">
-            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
-              Store Management
-            </p>
-            <div className="space-y-1">
-              {storeGroupItems.map(renderNavButton)}
+          {visibleStoreGroupItems.length > 0 && (
+            <div
+              className={
+                visibleUserGroupItems.length > 0
+                  ? 'pt-3.5 border-t border-white/12'
+                  : undefined
+              }
+            >
+              <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+                Store Management
+              </p>
+              <div className="space-y-1">
+                {visibleStoreGroupItems.map((item) =>
+                  renderNavButton(item, isMobileDrawer),
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Group 3: Expense Management */}
-          <div className="pt-3.5 border-t border-white/12">
-            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
-              Expense Management
-            </p>
-            <div className="space-y-1">
-              {expenseGroupItems.map(renderNavButton)}
+          {visibleExpenseGroupItems.length > 0 && (
+            <div
+              className={
+                visibleUserGroupItems.length > 0 ||
+                visibleStoreGroupItems.length > 0
+                  ? 'pt-3.5 border-t border-white/12'
+                  : undefined
+              }
+            >
+              <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+                Expense Management
+              </p>
+              <div className="space-y-1">
+                {visibleExpenseGroupItems.map((item) =>
+                  renderNavButton(item, isMobileDrawer),
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Group 4: Banking */}
-          <div className="pt-3.5 border-t border-white/12">
-            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
-              Banking
-            </p>
-            <div className="space-y-1">
-              {bankingGroupItems.map(renderNavButton)}
+          {visibleBankingGroupItems.length > 0 && (
+            <div
+              className={
+                visibleUserGroupItems.length > 0 ||
+                visibleStoreGroupItems.length > 0 ||
+                visibleExpenseGroupItems.length > 0
+                  ? 'pt-3.5 border-t border-white/12'
+                  : undefined
+              }
+            >
+              <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+                Banking
+              </p>
+              <div className="space-y-1">
+                {visibleBankingGroupItems.map((item) =>
+                  renderNavButton(item, isMobileDrawer),
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Group 5: Employee & Role Management */}
-          <div className="pt-3.5 border-t border-white/12">
-            <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
-              Employee &amp; Roles
-            </p>
-            <div className="space-y-1">
-              {employeeGroupItems.map(renderNavButton)}
+          {visibleEmployeeGroupItems.length > 0 && (
+            <div
+              className={
+                visibleUserGroupItems.length > 0 ||
+                visibleStoreGroupItems.length > 0 ||
+                visibleExpenseGroupItems.length > 0 ||
+                visibleBankingGroupItems.length > 0
+                  ? 'pt-3.5 border-t border-white/12'
+                  : undefined
+              }
+            >
+              <p className="px-3 text-[11px] font-semibold tracking-wider text-sky-200/60 mb-1.5">
+                Employee &amp; Roles
+              </p>
+              <div className="space-y-1">
+                {visibleEmployeeGroupItems.map((item) =>
+                  renderNavButton(item, isMobileDrawer),
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </nav>
 
         {/* Quick Forms + Apps Script Database */}
         <div className="mt-4 pt-3.5 border-t border-white/12 space-y-1">
-          <button
-            type="button"
-            disabled={!canSyncSheets}
-            onClick={() => {
-              if (!canSyncSheets) return;
-              setMobileNavOpen(false);
-              setAppsScriptModalOpen(true);
-            }}
-            data-testid={
-              isMobileDrawer
-                ? 'mobile-apps-script-db-btn'
-                : 'sidebar-apps-script-db-btn'
-            }
-            className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
-              canSyncSheets
-                ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/25 text-emerald-200 cursor-pointer'
-                : 'bg-white/5 border-white/10 text-slate-400/60 cursor-not-allowed'
-            }`}
-          >
-            <span className="flex items-center gap-2 truncate">
-              <Database
-                className={`w-4 h-4 shrink-0 ${
-                  canSyncSheets ? 'text-emerald-300' : 'text-slate-400/60'
-                }`}
-              />
-              <span className="truncate">Apps Script DB</span>
-            </span>
-            {!canSyncSheets ? (
-              <Lock className="w-3.5 h-3.5 text-slate-400/70 shrink-0" />
-            ) : (
+          {canSyncSheets && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileNavOpen(false);
+                setAppsScriptModalOpen(true);
+              }}
+              data-testid={
+                isMobileDrawer
+                  ? 'mobile-apps-script-db-btn'
+                  : 'sidebar-apps-script-db-btn'
+              }
+              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/25 text-emerald-200 cursor-pointer"
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Database className="w-4 h-4 shrink-0 text-emerald-300" />
+                <span className="truncate">Apps Script DB</span>
+              </span>
               <span
                 className={`text-[10px] font-mono shrink-0 ${
                   autoSyncState === 'error' ? 'text-rose-300' : 'text-emerald-300'
@@ -370,41 +416,35 @@ export const OperationsSidebar: React.FC = () => {
                         : 'Linked'
                       : 'Connect'}
               </span>
-            )}
-          </button>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => handleSelectSection('discord-webhooks')}
-            aria-current={userSection === 'discord-webhooks' ? 'page' : undefined}
-            data-testid={
-              isMobileDrawer
-                ? 'mobile-discord-webhook-btn'
-                : 'sidebar-discord-webhook-btn'
-            }
-            className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${
-              userSection === 'discord-webhooks'
-                ? 'glass-btn-primary border-blue-400/40 text-white cursor-pointer'
-                : canManageDiscord
-                  ? 'bg-indigo-500/15 hover:bg-indigo-500/25 border-indigo-400/25 text-indigo-200 cursor-pointer'
-                  : 'bg-white/5 border-white/10 text-slate-400/60 hover:bg-white/10 cursor-pointer'
-            }`}
-          >
-            <span className="flex items-center gap-2 truncate">
-              <Webhook
-                className={`w-4 h-4 shrink-0 ${
-                  userSection === 'discord-webhooks'
-                    ? 'text-white'
-                    : canManageDiscord
-                      ? 'text-indigo-300'
-                      : 'text-slate-400/60'
-                }`}
-              />
-              <span className="truncate">Discord Webhook</span>
-            </span>
-            {!canManageDiscord ? (
-              <Lock className="w-3.5 h-3.5 text-slate-400/70 shrink-0" />
-            ) : (
+          {canManageDiscord && (
+            <button
+              type="button"
+              onClick={() => handleSelectSection('discord-webhooks')}
+              aria-current={userSection === 'discord-webhooks' ? 'page' : undefined}
+              data-testid={
+                isMobileDrawer
+                  ? 'mobile-discord-webhook-btn'
+                  : 'sidebar-discord-webhook-btn'
+              }
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                userSection === 'discord-webhooks'
+                  ? 'glass-btn-primary border-blue-400/40 text-white'
+                  : 'bg-indigo-500/15 hover:bg-indigo-500/25 border-indigo-400/25 text-indigo-200'
+              }`}
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Webhook
+                  className={`w-4 h-4 shrink-0 ${
+                    userSection === 'discord-webhooks'
+                      ? 'text-white'
+                      : 'text-indigo-300'
+                  }`}
+                />
+                <span className="truncate">Discord Webhook</span>
+              </span>
               <span
                 className={`text-[10px] font-mono tabular-nums shrink-0 ${
                   userSection === 'discord-webhooks'
@@ -416,8 +456,8 @@ export const OperationsSidebar: React.FC = () => {
               >
                 {activeDiscordCount > 0 ? `${activeDiscordCount}/4 Live` : '0/4'}
               </span>
-            )}
-          </button>
+            </button>
+          )}
 
           <button
             type="button"
@@ -458,8 +498,87 @@ export const OperationsSidebar: React.FC = () => {
     </>
   );
 
+  const allVisibleItems = [
+    ...visibleUserGroupItems,
+    ...visibleStoreGroupItems,
+    ...visibleExpenseGroupItems,
+    ...visibleBankingGroupItems,
+    ...visibleEmployeeGroupItems,
+  ];
+
   return (
     <>
+      {/* Non-sticky Mobile Quick Section Switcher */}
+      <div className="lg:hidden no-print -mx-3 px-3 pb-1">
+        <div
+          role="navigation"
+          aria-label="Quick module switcher"
+          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1"
+        >
+          {allVisibleItems.map((item) => {
+            const Icon = item.icon;
+            const active = userSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectSection(item.id)}
+                data-testid={`mobile-strip-tab-${item.id}`}
+                aria-current={active ? 'page' : undefined}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
+                  active
+                    ? 'glass-btn-primary text-white border-blue-500 shadow-sm'
+                    : 'bg-white/75 hover:bg-white text-slate-700 border-white/80 shadow-xs'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+                {item.count !== undefined && (
+                  <span
+                    className={`font-mono text-[10px] tabular-nums px-1.5 py-0.5 rounded-md ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-200/80 text-slate-700'
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+
+          {canSyncSheets && (
+            <button
+              type="button"
+              onClick={() => setAppsScriptModalOpen(true)}
+              data-testid="mobile-strip-apps-script-btn"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold bg-emerald-50/90 text-emerald-800 border border-emerald-200/80 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Database className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+              <span>DB Sheet</span>
+            </button>
+          )}
+
+          {canManageDiscord && (
+            <button
+              type="button"
+              onClick={() => handleSelectSection('discord-webhooks')}
+              data-testid="mobile-strip-discord-btn"
+              aria-current={userSection === 'discord-webhooks' ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
+                userSection === 'discord-webhooks'
+                  ? 'glass-btn-primary text-white border-blue-500 shadow-sm'
+                  : 'bg-indigo-50/90 text-indigo-800 border-indigo-200/80'
+              }`}
+            >
+              <Webhook className="w-3.5 h-3.5 shrink-0" />
+              <span>Discord</span>
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Mobile Slide-Over Drawer (opened via top bar menu button) */}
       {mobileNavOpen && (
         <div

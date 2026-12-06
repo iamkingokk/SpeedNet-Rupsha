@@ -223,13 +223,13 @@ export const CompletedConnectionsPage: React.FC = () => {
     return (
       <div className="space-y-5">
         {/* Preview Action Bar (Hidden when Printing) */}
-        <section className="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <section className="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => setPreviewCustomerId(null)}
               data-testid="completed-back-to-list"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               Back to Completed Users
@@ -246,13 +246,13 @@ export const CompletedConnectionsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             {completedCustomers.length > 1 && (
               <select
                 aria-label="Switch completed customer preview"
                 value={previewCustomer.id}
                 onChange={(e) => setPreviewCustomerId(e.target.value)}
-                className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer"
+                className="w-full sm:w-auto px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer"
               >
                 {completedCustomers.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -266,7 +266,7 @@ export const CompletedConnectionsPage: React.FC = () => {
               type="button"
               onClick={handleDownloadPdf}
               data-testid="completed-download-pdf-btn"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Download PDF
@@ -276,7 +276,7 @@ export const CompletedConnectionsPage: React.FC = () => {
               type="button"
               onClick={handlePrintForm}
               data-testid="completed-print-form-btn"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-bold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-4 h-4" aria-hidden="true" />
               Print Form
@@ -291,9 +291,9 @@ export const CompletedConnectionsPage: React.FC = () => {
           className="print-form-sheet max-w-[794px] mx-auto bg-white border border-slate-300/90 rounded-2xl shadow-lg overflow-hidden text-slate-900"
         >
           {/* Form Letterhead Header */}
-          <header className="bg-slate-900 text-white px-7 py-5 flex flex-wrap items-start justify-between gap-4">
+          <header className="bg-slate-900 text-white px-4 sm:px-7 py-4 sm:py-5 flex flex-wrap items-start justify-between gap-3 sm:gap-4">
             <div>
-              <h1 className="text-xl font-extrabold tracking-tight text-white">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
                 SPEEDNET RUPSHA
               </h1>
               <p className="text-xs text-sky-200 mt-0.5">
@@ -318,10 +318,10 @@ export const CompletedConnectionsPage: React.FC = () => {
           </header>
 
           {/* Form Body — Engineered to Fit Comfortably on 1 A4 Page */}
-          <div className="p-7 space-y-5 text-xs">
+          <div className="p-4 sm:p-7 space-y-5 text-xs">
             {/* Section 1: Customer Information */}
             <section>
-              <div className="flex items-center justify-between border-b border-slate-300 pb-1.5 mb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-300 pb-1.5 mb-2.5">
                 <h2 className="text-xs font-bold text-slate-900">
                   1. Customer Information{' '}
                   <span className="font-bengali font-semibold text-slate-500">
@@ -437,7 +437,7 @@ export const CompletedConnectionsPage: React.FC = () => {
 
             {/* Section 3: Installed Product & Material Details */}
             <section>
-              <div className="flex items-center justify-between border-b border-slate-300 pb-1.5 mb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-300 pb-1.5 mb-2.5">
                 <h2 className="text-xs font-bold text-slate-900">
                   3. Installed Product &amp; Material Details{' '}
                   <span className="font-bengali font-semibold text-slate-500">
@@ -449,7 +449,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="border border-slate-200 rounded-lg overflow-hidden">
+              <div className="border border-slate-200 rounded-lg overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-700">
@@ -538,7 +538,7 @@ export const CompletedConnectionsPage: React.FC = () => {
             </section>
 
             {/* Section 5: Confirmation & Signature Lines */}
-            <section className="pt-8 grid grid-cols-3 gap-6 text-center text-[11px] text-slate-600">
+            <section className="pt-6 sm:pt-8 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 sm:gap-6 text-center text-[11px] text-slate-600">
               <div>
                 <div className="border-t border-slate-400 pt-1.5">
                   <p className="font-bold text-slate-800">Customer Signature</p>
@@ -570,7 +570,7 @@ export const CompletedConnectionsPage: React.FC = () => {
             </section>
 
             {/* Quiet Single-Page Footer */}
-            <footer className="pt-3 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-400">
+            <footer className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
               <span>
                 SpeedNet Rupsha · Official Completed Connection Copy
               </span>
@@ -614,7 +614,7 @@ export const CompletedConnectionsPage: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <section className="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <section className="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative flex-1 w-full sm:min-w-[220px] max-w-md">
           <Search
             className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -626,17 +626,18 @@ export const CompletedConnectionsPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, mobile, work order, package..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-white/85 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs rounded-xl border border-slate-200 bg-white/85 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <GlassDateInput
             size="sm"
             ariaLabel="Filter by completion date"
             placeholder="Completion dd-mm-yyyy"
             value={filterDate}
             onChange={setFilterDate}
+            className="flex-1 sm:flex-none"
           />
           {(search.trim() || filterDate) && (
             <button
@@ -645,7 +646,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                 setSearch('');
                 setFilterDate('');
               }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset
@@ -655,8 +656,8 @@ export const CompletedConnectionsPage: React.FC = () => {
       </section>
 
       {/* Completed Connections Table */}
-      <section className="glass-panel rounded-2xl p-5">
-        <div className="flex items-center justify-between gap-3 mb-4">
+      <section className="glass-panel rounded-2xl p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <CheckCircle2
               className="w-4 h-4 text-emerald-600"
@@ -669,9 +670,9 @@ export const CompletedConnectionsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
+        <div className="md:overflow-x-auto">
+          <table className="w-full text-left border-collapse text-sm block md:table">
+            <thead className="hidden md:table-header-group">
               <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
                 <th className="py-2.5 pr-3">Work Order</th>
                 <th className="py-2.5 pr-3">Customer &amp; Mobile</th>
@@ -682,12 +683,12 @@ export const CompletedConnectionsPage: React.FC = () => {
                 <th className="py-2.5 text-right">Form Print View</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="block md:table-row-group space-y-3 md:space-y-0 md:divide-y md:divide-slate-100">
               {filteredCompleted.length === 0 ? (
-                <tr>
+                <tr className="block md:table-row">
                   <td
                     colSpan={7}
-                    className="py-10 text-center text-xs text-slate-500"
+                    className="block md:table-cell py-10 text-center text-xs text-slate-500"
                   >
                     No completed connections match your current search filters.
                   </td>
@@ -704,11 +705,17 @@ export const CompletedConnectionsPage: React.FC = () => {
                       : 'Standard optical setup';
 
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 pr-3 font-mono text-xs font-bold text-blue-700 whitespace-nowrap">
-                        {c.workOrderId}
+                    <tr
+                      key={c.id}
+                      className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/75 md:bg-transparent p-3.5 md:p-0 space-y-2 md:space-y-0 hover:bg-slate-50/70"
+                    >
+                      <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-3 font-mono text-xs font-bold text-blue-700 whitespace-nowrap">
+                        <span>{c.workOrderId}</span>
+                        <span className="md:hidden font-sans font-medium text-[11px] text-slate-500 tabular-nums">
+                          {formatDisplayDate(c.completedAt || c.connectionDate)}
+                        </span>
                       </td>
-                      <td className="py-3 pr-3">
+                      <td className="block md:table-cell md:py-3 md:pr-3">
                         <p className="font-semibold text-slate-900">
                           {c.fullName}
                         </p>
@@ -716,29 +723,33 @@ export const CompletedConnectionsPage: React.FC = () => {
                           {c.whatsappNumber}
                         </p>
                       </td>
-                      <td className="py-3 pr-3 text-xs whitespace-nowrap">
-                        <p className="font-semibold text-slate-800">
-                          {c.packageName}
-                        </p>
-                        <p className="font-mono text-[11px] text-slate-500 tabular-nums">
-                          {formatBdt(c.monthlyBill)}/mo
-                        </p>
+                      <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-3 text-xs md:whitespace-nowrap">
+                        <span className="md:hidden text-[11px] text-slate-500">Package</span>
+                        <div className="text-right md:text-left">
+                          <p className="font-semibold text-slate-800">
+                            {c.packageName}
+                          </p>
+                          <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+                            {formatBdt(c.monthlyBill)}/mo
+                          </p>
+                        </div>
                       </td>
-                      <td className="py-3 pr-3 text-xs text-slate-600 max-w-[260px]">
+                      <td className="block md:table-cell md:py-3 md:pr-3 text-xs text-slate-600 md:max-w-[260px]">
                         <p className="line-clamp-2">{productSummary}</p>
                       </td>
-                      <td className="py-3 pr-3 text-right font-mono text-xs font-bold text-slate-900 tabular-nums whitespace-nowrap">
-                        {formatBdt(c.serviceCharge)}
+                      <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-3 md:text-right font-mono text-xs font-bold text-slate-900 tabular-nums md:whitespace-nowrap">
+                        <span className="md:hidden font-sans font-normal text-[11px] text-slate-500">Service Charge</span>
+                        <span>{formatBdt(c.serviceCharge)}</span>
                       </td>
-                      <td className="py-3 pr-3 text-xs text-slate-600 font-medium tabular-nums whitespace-nowrap">
+                      <td className="hidden md:table-cell py-3 pr-3 text-xs text-slate-600 font-medium tabular-nums whitespace-nowrap">
                         {formatDisplayDate(c.completedAt || c.connectionDate)}
                       </td>
-                      <td className="py-3 text-right whitespace-nowrap">
+                      <td className="block md:table-cell pt-1 md:py-3 md:text-right whitespace-nowrap">
                         <button
                           type="button"
                           data-testid={`preview-completed-form-${c.id}`}
                           onClick={() => setPreviewCustomerId(c.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+                          className="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2.5 md:py-1.5 min-h-[42px] md:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
                         >
                           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           Preview Form

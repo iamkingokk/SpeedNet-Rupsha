@@ -309,12 +309,12 @@ export const RoleManagementPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
         <div>
           <p className="text-xs font-semibold text-indigo-700 tracking-wide">
             Access Control · Role Management
           </p>
-          <h1 className="text-2xl font-bold text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">
             Roles &amp; Full System CRUD Permissions
           </h1>
           <p className="font-bengali text-xs text-slate-500 mt-1">
@@ -323,11 +323,11 @@ export const RoleManagementPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setUserSection('employee-management')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 glass-panel hover:bg-white rounded-xl cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-panel hover:bg-white rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Users className="w-4 h-4 text-blue-600" aria-hidden="true" />
             Manage Employees
@@ -337,7 +337,7 @@ export const RoleManagementPage: React.FC = () => {
               type="button"
               onClick={() => startCreateRole()}
               data-testid="create-role-btn"
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               Create New Role
@@ -376,62 +376,66 @@ export const RoleManagementPage: React.FC = () => {
       )}
 
       {/* 4 KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-600">Total Roles</p>
-            <Shield className="w-4 h-4 text-indigo-600" aria-hidden="true" />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
+              Total Roles
+            </p>
+            <Shield className="w-4 h-4 text-indigo-600 shrink-0" aria-hidden="true" />
           </div>
           <p
             data-testid="role-kpi-total"
-            className="text-2xl font-bold font-mono text-slate-900 mt-2 tabular-nums"
+            className="text-xl sm:text-2xl font-bold font-mono text-slate-900 mt-1.5 sm:mt-2 tabular-nums"
           >
             {roles.length}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-[11px] text-slate-500 mt-0.5 sm:mt-1">
             {roles.filter((r) => !r.isSystem).length} customizable roles
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-blue-700">System Modules</p>
-            <ShieldCheck className="w-4 h-4 text-blue-600" aria-hidden="true" />
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-semibold text-blue-700">
+              System Modules
+            </p>
+            <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
           </div>
-          <p className="text-2xl font-bold font-mono text-blue-700 mt-2 tabular-nums">
+          <p className="text-xl sm:text-2xl font-bold font-mono text-blue-700 mt-1.5 sm:mt-2 tabular-nums">
             {SYSTEM_MODULES.length}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            52 granular View/Add/Edit/Delete controls
+          <p className="text-[11px] text-slate-500 mt-0.5 sm:mt-1">
+            52 CRUD controls
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-emerald-700">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-semibold text-emerald-700">
               Assigned Staff
             </p>
-            <Users className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+            <Users className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
           </div>
-          <p className="text-2xl font-bold font-mono text-emerald-700 mt-2 tabular-nums">
+          <p className="text-xl sm:text-2xl font-bold font-mono text-emerald-700 mt-1.5 sm:mt-2 tabular-nums">
             {employees.length}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Inherit permissions live from role
+          <p className="text-[11px] text-slate-500 mt-0.5 sm:mt-1">
+            Live role inheritance
           </p>
         </div>
 
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-600">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
               Your Active Role
             </p>
-            <Lock className="w-4 h-4 text-slate-500" aria-hidden="true" />
+            <Lock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
           </div>
-          <p className="text-sm font-bold text-slate-900 mt-2 truncate">
+          <p className="text-xs sm:text-sm font-bold text-slate-900 mt-1.5 sm:mt-2 truncate">
             {activeRole.name}
           </p>
-          <p className="text-[11px] text-indigo-700 font-semibold mt-0.5 tabular-nums">
+          <p className="text-[11px] text-indigo-700 font-semibold mt-0.5 tabular-nums truncate">
             {countRoleStats(activeRole.permissions).modulesEnabled}/
             {SYSTEM_MODULES.length} modules ·{' '}
             {countRoleStats(activeRole.permissions).totalActions}/
@@ -498,9 +502,9 @@ export const RoleManagementPage: React.FC = () => {
                           }}
                           title={`Clone ${role.name}`}
                           aria-label={`Clone ${role.name}`}
-                          className="p-1.5 text-slate-400 hover:text-blue-700 hover:bg-blue-50 rounded-lg cursor-pointer"
+                          className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-blue-700 hover:bg-blue-50 rounded-lg cursor-pointer"
                         >
-                          <Copy className="w-3.5 h-3.5" />
+                          <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                         </button>
                       )}
                       {canDeleteRole && !role.isSystem && (
@@ -512,9 +516,9 @@ export const RoleManagementPage: React.FC = () => {
                           }}
                           title={`Delete ${role.name}`}
                           aria-label={`Delete ${role.name}`}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                          className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                         </button>
                       )}
                     </div>
@@ -539,9 +543,9 @@ export const RoleManagementPage: React.FC = () => {
         </section>
 
         {/* Right: Full System Module CRUD Permission Matrix */}
-        <section className="xl:col-span-8 glass-panel rounded-2xl p-5 sm:p-6">
+        <section className="xl:col-span-8 glass-panel rounded-2xl p-4 sm:p-6">
           <form onSubmit={handleSaveRole} className="space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200/70">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-200/70">
               <div>
                 <p className="text-xs font-semibold text-blue-700">
                   {mode === 'create'
@@ -550,7 +554,7 @@ export const RoleManagementPage: React.FC = () => {
                       ? `System Role · Created ${formatDisplayDate(selectedRole.createdAt)}`
                       : `Editing Role · Created ${formatDisplayDate(selectedRole?.createdAt || '')}`}
                 </p>
-                <h2 className="text-lg font-bold text-slate-900 mt-0.5">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
                   {mode === 'create'
                     ? 'Create Role & Set Module Permissions'
                     : `${selectedRole?.name} — Permission Matrix`}
@@ -562,7 +566,7 @@ export const RoleManagementPage: React.FC = () => {
                   type="button"
                   disabled={isEditorReadOnly}
                   onClick={() => applyPreset('full')}
-                  className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white/75 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-45 cursor-pointer"
+                  className="px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-lg border border-slate-200 bg-white/75 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-45 cursor-pointer"
                 >
                   Full Access
                 </button>
@@ -570,7 +574,7 @@ export const RoleManagementPage: React.FC = () => {
                   type="button"
                   disabled={isEditorReadOnly}
                   onClick={() => applyPreset('view-only')}
-                  className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white/75 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-45 cursor-pointer"
+                  className="px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-lg border border-slate-200 bg-white/75 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-45 cursor-pointer"
                 >
                   View Only
                 </button>
@@ -578,7 +582,7 @@ export const RoleManagementPage: React.FC = () => {
                   type="button"
                   disabled={isEditorReadOnly}
                   onClick={() => applyPreset('clear')}
-                  className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-white/75 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-45 cursor-pointer"
+                  className="px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-lg border border-slate-200 bg-white/75 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-45 cursor-pointer"
                 >
                   Clear All
                 </button>
@@ -604,7 +608,7 @@ export const RoleManagementPage: React.FC = () => {
                     (mode === 'edit' && Boolean(selectedRole?.isSystem))
                   }
                   placeholder="e.g. Billing Supervisor"
-                  className="w-full px-3.5 py-2 text-sm rounded-xl glass-input disabled:opacity-65"
+                  className="w-full px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-xl glass-input disabled:opacity-65"
                 />
               </div>
               <div>
@@ -621,17 +625,17 @@ export const RoleManagementPage: React.FC = () => {
                   onChange={(e) => setRoleDesc(e.target.value)}
                   disabled={isEditorReadOnly}
                   placeholder="Short summary of this role's responsibilities"
-                  className="w-full px-3.5 py-2 text-sm rounded-xl glass-input disabled:opacity-65"
+                  className="w-full px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-xl glass-input disabled:opacity-65"
                 />
               </div>
             </div>
 
             {/* Full System Module Matrix Table */}
             <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white/60">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full min-w-[500px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-900/[0.04] border-b border-slate-200/90 text-slate-600">
-                    <th className="py-3 pl-4 pr-3 font-bold text-slate-800">
+                    <th className="sticky left-0 z-10 bg-slate-50/95 backdrop-blur-xs py-3 pl-3.5 sm:pl-4 pr-3 font-bold text-slate-800">
                       System Module
                     </th>
                     {CRUD_ACTIONS.map((act) => {
@@ -705,11 +709,11 @@ export const RoleManagementPage: React.FC = () => {
                               key={mod.key}
                               className="hover:bg-blue-50/35 transition-colors"
                             >
-                              <td className="py-3 pl-4 pr-3">
+                              <td className="sticky left-0 z-[1] bg-white/95 backdrop-blur-xs py-3 pl-3.5 sm:pl-4 pr-3 min-w-[165px]">
                                 <p className="font-semibold text-slate-900">
                                   {mod.label}
                                 </p>
-                                <p className="text-[11px] text-slate-500 mt-0.5">
+                                <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2 sm:line-clamp-none">
                                   {mod.description}
                                 </p>
                               </td>
@@ -728,17 +732,17 @@ export const RoleManagementPage: React.FC = () => {
                                       onChange={() =>
                                         toggleCell(mod.key, act.key)
                                       }
-                                      className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600 cursor-pointer disabled:cursor-not-allowed"
+                                      className="w-5 h-5 sm:w-4 sm:h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600 cursor-pointer disabled:cursor-not-allowed"
                                     />
                                   </td>
                                 );
                               })}
-                              <td className="py-3 pr-4 pl-2 text-right">
+                              <td className="py-3 pr-3.5 sm:pr-4 pl-2 text-right">
                                 <button
                                   type="button"
                                   disabled={isEditorReadOnly}
                                   onClick={() => toggleModuleAll(mod.key)}
-                                  className={`px-2 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer disabled:opacity-45 whitespace-nowrap ${
+                                  className={`px-2.5 py-1.5 sm:px-2 sm:py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer disabled:opacity-45 whitespace-nowrap ${
                                     rowAllOn
                                       ? 'text-blue-700 bg-blue-100/80 hover:bg-blue-200/70'
                                       : 'text-slate-600 hover:bg-slate-200/70'
@@ -758,7 +762,7 @@ export const RoleManagementPage: React.FC = () => {
             </div>
 
             {/* Footer Save Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
               <p className="text-xs text-slate-600 tabular-nums">
                 Granted:{' '}
                 <strong className="text-slate-900">
@@ -771,12 +775,12 @@ export const RoleManagementPage: React.FC = () => {
                 CRUD actions (View / Add / Edit / Delete)
               </p>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                 {mode === 'edit' && selectedRole && !isEditorReadOnly && (
                   <button
                     type="button"
                     onClick={() => selectRoleForEdit(selectedRole)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 sm:border-0 rounded-xl cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     Reset
@@ -786,7 +790,7 @@ export const RoleManagementPage: React.FC = () => {
                   <button
                     type="submit"
                     data-testid="save-role-btn"
-                    className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
                   >
                     <Save className="w-3.5 h-3.5" aria-hidden="true" />
                     {mode === 'create'

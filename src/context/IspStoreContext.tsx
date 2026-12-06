@@ -3,6 +3,9 @@ import {
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_MATERIAL_CATALOG,
   normalizeRolePermissions,
+  ORDERED_USER_SECTIONS,
+  resolveEmployeePermissions,
+  SECTION_MODULE_MAP,
   SEED_CUSTOMERS,
   SEED_DISTRIBUTIONS,
   SEED_EMPLOYEES,
@@ -489,6 +492,8 @@ function loadInitialState(): InternalIspState {
                       r.id === emp.roleId ||
                       r.name.toLowerCase() === (emp.role || '').toLowerCase(),
                   ) || roles[roles.length - 1];
+                const isCustom =
+                  emp.permissionMode === 'custom' && Boolean(emp.customPermissions);
                 return {
                   id: emp.id,
                   employeeCode: emp.employeeCode,
@@ -501,6 +506,10 @@ function loadInitialState(): InternalIspState {
                   designation: emp.designation || matchedRole.name,
                   roleId: matchedRole.id,
                   role: matchedRole.name,
+                  permissionMode: isCustom ? 'custom' : 'role',
+                  customPermissions: isCustom
+                    ? normalizeRolePermissions(emp.customPermissions)
+                    : undefined,
                   status: emp.status === 'Inactive' ? 'Inactive' : 'Active',
                   createdAt: emp.createdAt || TODAY_ISO,
                 };
@@ -635,6 +644,8 @@ export interface NewEmployeeInput {
   phone?: string;
   designation: string;
   roleId: string;
+  permissionMode?: 'role' | 'custom';
+  customPermissions?: RoleModulePermissions;
   status: PortalEmployee['status'];
 }
 
@@ -674,6 +685,8 @@ interface IspStoreContextValue {
   activeEmployeeId: string;
   activeEmployee: PortalEmployee;
   activeRole: PortalRole;
+  activePermissions: RoleModulePermissions;
+  adminPreviewOriginId: string | null;
   canAccessModule: (moduleKey: SystemModuleKey) => boolean;
   canPerform: (moduleKey: SystemModuleKey, action: CrudAction) => boolean;
   isPortalAuthenticated: boolean;
@@ -771,6 +784,8 @@ interface IspStoreContextValue {
   ) => void;
   deleteEmployee: (id: string) => void;
   setActiveEmployeeId: (id: string) => void;
+  startEmployeePreview: (employeeId: string) => void;
+  exitEmployeePreview: () => void;
 
   // Role & Permission CRUD actions
   addRole: (input: NewRoleInput) => PortalRole;
@@ -947,6 +962,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   >(null);
   const [appsScriptModalOpen, setAppsScriptModalOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [adminPreviewOriginId, setAdminPreviewOriginId] = useState<string | null>(null);
   const [autoSyncState, setAutoSyncState] = useState<'idle' | 'syncing' | 'error'>('idle');
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
   const [lastServerCounts, setLastServerCounts] = useState<Record<string, number> | null>(null);
@@ -1007,36 +1023,26 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { ok: false, error: 'Incorrect password. Please check your credentials and try again.' };
     }
 
+    setAdminPreviewOriginId(null);
     setState((prev) => ({ ...prev, activeEmployeeId: matched.id }));
     setIsPortalAuthenticated(true);
     const matchedRole =
-      state.roles.find((r) => r.id === matched.roleId) ?? state.roles[0] ?? SEED_ROLES[0];
-    const perms = matchedRole.permissions;
-    const orderedSections: { sec: UserSection; key: SystemModuleKey }[] = [
-      { sec: 'overview', key: 'customerOverview' },
-      { sec: 'schedule', key: 'connectionSchedule' },
-      { sec: 'status', key: 'statusManager' },
-      { sec: 'add-product', key: 'addProduct' },
-      { sec: 'product-ledger', key: 'productLedger' },
-      { sec: 'cost-ledger', key: 'costLedger' },
-      { sec: 'fund-management', key: 'fundManagement' },
-      { sec: 'expense-approval', key: 'expenseApproval' },
-      { sec: 'expenses-ledger', key: 'expenseReport' },
-      { sec: 'business-loan', key: 'businessLoan' },
-      { sec: 'audit-report', key: 'expenseAudit' },
-      { sec: 'expense-category', key: 'expenseCategory' },
-      { sec: 'employee-management', key: 'employeeManagement' },
-      { sec: 'role-management', key: 'roleManagement' },
-      { sec: 'discord-webhooks', key: 'discordWebhooks' },
-    ];
+      state.roles.find((r) => r.id === matched.roleId) ??
+      state.roles.find((r) => r.name === matched.role) ??
+      state.roles[0] ??
+      SEED_ROLES[0];
+    const perms = resolveEmployeePermissions(matched, matchedRole);
     const firstAllowed =
-      orderedSections.find((item) => perms[item.key]?.view)?.sec ?? 'overview';
+      ORDERED_USER_SECTIONS.find(
+        (sec) => perms[SECTION_MODULE_MAP[sec]]?.view,
+      ) ?? 'overview';
     setUserSection(firstAllowed);
     setActiveModuleState('users');
     return { ok: true, employee: matched };
   };
 
   const logoutFromUserManagement = () => {
+    setAdminPreviewOriginId(null);
     setIsPortalAuthenticated(false);
     setActiveModuleState('portal');
     try {
@@ -1094,16 +1100,34 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
   }, [state.roles, activeEmployee]);
 
+  const activePermissions = useMemo(
+    () => resolveEmployeePermissions(activeEmployee, activeRole),
+    [activeEmployee, activeRole],
+  );
+
   const canAccessModule = (moduleKey: SystemModuleKey): boolean => {
-    return Boolean(activeRole.permissions[moduleKey]?.view);
+    return Boolean(activePermissions[moduleKey]?.view);
   };
 
   const canPerform = (moduleKey: SystemModuleKey, action: CrudAction): boolean => {
-    const mod = activeRole.permissions[moduleKey];
+    const mod = activePermissions[moduleKey];
     if (!mod) return false;
     if (action === 'view') return Boolean(mod.view);
     return Boolean(mod.view && mod[action]);
   };
+
+  // Keep userSection on an allowed section whenever logged in or permissions change
+  useEffect(() => {
+    if (!isPortalAuthenticated || activeModule !== 'users') return;
+    const requiredModule = SECTION_MODULE_MAP[userSection];
+    if (activePermissions[requiredModule]?.view) return;
+    const firstAllowed = ORDERED_USER_SECTIONS.find((sec) =>
+      Boolean(activePermissions[SECTION_MODULE_MAP[sec]]?.view),
+    );
+    if (firstAllowed && firstAllowed !== userSection) {
+      setUserSection(firstAllowed);
+    }
+  }, [isPortalAuthenticated, activeModule, userSection, activePermissions]);
 
   const jumpToProductDistribution = (customerId: string) => {
     setSelectedCustomerForDistribution(customerId);
@@ -1929,9 +1953,15 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const addEmployee = (input: NewEmployeeInput): PortalEmployee => {
-    const nextCodeNum = state.employees.length + 1;
+    const maxCodeNum = state.employees.reduce((max, emp) => {
+      const n = parseInt(String(emp.employeeCode || '').replace(/\D+/g, ''), 10);
+      return Number.isFinite(n) && n > max ? n : max;
+    }, 0);
+    const nextCodeNum = Math.max(maxCodeNum + 1, state.employees.length + 1);
     const assignedRole =
       state.roles.find((r) => r.id === input.roleId) ?? state.roles[0] ?? SEED_ROLES[0];
+    const isCustom =
+      input.permissionMode === 'custom' && Boolean(input.customPermissions);
     const newEmp: PortalEmployee = {
       id: `emp-${Date.now()}`,
       employeeCode: `EMP-${String(nextCodeNum).padStart(3, '0')}`,
@@ -1942,6 +1972,10 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       designation: input.designation,
       roleId: assignedRole.id,
       role: assignedRole.name,
+      permissionMode: isCustom ? 'custom' : 'role',
+      customPermissions: isCustom
+        ? normalizeRolePermissions(input.customPermissions)
+        : undefined,
       status: input.status,
       createdAt: TODAY_ISO,
     };
@@ -1962,17 +1996,26 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         : undefined;
       return {
         ...prev,
-        employees: prev.employees.map((emp) =>
-          emp.id === id
-            ? {
-                ...emp,
-                ...patch,
-                ...(resolvedRole
-                  ? { roleId: resolvedRole.id, role: resolvedRole.name }
-                  : {}),
-              }
-            : emp,
-        ),
+        employees: prev.employees.map((emp) => {
+          if (emp.id !== id) return emp;
+          const nextMode =
+            patch.permissionMode ?? emp.permissionMode ?? 'role';
+          const nextCustom =
+            nextMode === 'custom'
+              ? normalizeRolePermissions(
+                  patch.customPermissions ?? emp.customPermissions,
+                )
+              : undefined;
+          return {
+            ...emp,
+            ...patch,
+            ...(resolvedRole
+              ? { roleId: resolvedRole.id, role: resolvedRole.name }
+              : {}),
+            permissionMode: nextMode,
+            customPermissions: nextCustom,
+          };
+        }),
       };
     });
   };
@@ -1996,6 +2039,53 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...prev,
       activeEmployeeId: id,
     }));
+  };
+
+  const startEmployeePreview = (employeeId: string) => {
+    const target = state.employees.find(
+      (e) => e.id === employeeId && e.status === 'Active',
+    );
+    if (!target) return;
+    if (!adminPreviewOriginId) {
+      if (!canAccessModule('employeeManagement')) return;
+      if (target.id === state.activeEmployeeId) return;
+      setAdminPreviewOriginId(state.activeEmployeeId);
+    } else if (target.id === adminPreviewOriginId) {
+      setState((prev) => ({ ...prev, activeEmployeeId: adminPreviewOriginId }));
+      setAdminPreviewOriginId(null);
+      setUserSection('employee-management');
+      return;
+    }
+    const targetRole =
+      state.roles.find((r) => r.id === target.roleId) ??
+      state.roles.find((r) => r.name === target.role) ??
+      state.roles[0] ??
+      SEED_ROLES[0];
+    const targetPerms = resolveEmployeePermissions(target, targetRole);
+    const firstAllowed =
+      ORDERED_USER_SECTIONS.find((sec) =>
+        Boolean(targetPerms[SECTION_MODULE_MAP[sec]]?.view),
+      ) ?? 'overview';
+    setState((prev) => ({ ...prev, activeEmployeeId: target.id }));
+    setUserSection(firstAllowed);
+    setActiveModuleState('users');
+  };
+
+  const exitEmployeePreview = () => {
+    if (!adminPreviewOriginId) return;
+    const originEmp = state.employees.find(
+      (e) => e.id === adminPreviewOriginId && e.status === 'Active',
+    );
+    const fallbackAdmin =
+      originEmp ??
+      state.employees.find(
+        (e) => e.roleId === 'role-super-admin' && e.status === 'Active',
+      );
+    setAdminPreviewOriginId(null);
+    if (fallbackAdmin) {
+      setState((prev) => ({ ...prev, activeEmployeeId: fallbackAdmin.id }));
+      setUserSection('employee-management');
+    }
   };
 
   const addRole = (input: NewRoleInput): PortalRole => {
@@ -3190,6 +3280,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       activeEmployeeId: state.activeEmployeeId,
       activeEmployee,
       activeRole,
+      activePermissions,
+      adminPreviewOriginId,
       canAccessModule,
       canPerform,
       isPortalAuthenticated,
@@ -3234,6 +3326,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updateEmployee,
       deleteEmployee,
       setActiveEmployeeId,
+      startEmployeePreview,
+      exitEmployeePreview,
       addRole,
       updateRole,
       deleteRole,
@@ -3253,6 +3347,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       state,
       activeEmployee,
       activeRole,
+      activePermissions,
+      adminPreviewOriginId,
       isPortalAuthenticated,
       appsScriptModalOpen,
       discordLogs,
