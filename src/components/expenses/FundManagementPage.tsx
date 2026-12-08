@@ -407,7 +407,7 @@ export const FundManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setUserSection('business-loan')}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-violet-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-violet-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Landmark className="w-3.5 h-3.5" aria-hidden="true" />
             Business Loan
@@ -415,7 +415,7 @@ export const FundManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setUserSection('audit-report')}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <FileCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
             Audit Report
@@ -423,7 +423,7 @@ export const FundManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={handleDownloadPdf}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             Statement PDF
@@ -431,7 +431,7 @@ export const FundManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
             Export CSV
@@ -481,7 +481,7 @@ export const FundManagementPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="mt-3 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2 text-[11px] tabular-nums">
+              <div className="mt-3 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2 text-xs tabular-nums">
                 <span className="text-emerald-700 font-semibold font-mono">
                   +{formatBdt(card.totalAdded)} added
                 </span>
@@ -491,7 +491,7 @@ export const FundManagementPage: React.FC = () => {
               </div>
 
               <p
-                className={`text-[11px] font-semibold mt-2 ${
+                className={`text-xs font-semibold mt-2 ${
                   isAvailable ? 'text-slate-600' : 'text-rose-600'
                 }`}
               >
@@ -522,7 +522,7 @@ export const FundManagementPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-emerald-700 hover:text-emerald-950 font-semibold cursor-pointer"
+            className="min-h-[38px] px-2 text-emerald-700 hover:text-emerald-950 font-semibold cursor-pointer shrink-0"
           >
             Dismiss
           </button>
@@ -689,7 +689,7 @@ export const FundManagementPage: React.FC = () => {
                       }
                     }
                   }}
-                  className="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-violet-200 bg-white cursor-pointer"
+                  className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-semibold rounded-xl border border-violet-200 bg-white cursor-pointer"
                 >
                   <option value="">
                     Direct / Manual Loan Fund Deposit (No specific loan linked)
@@ -713,7 +713,7 @@ export const FundManagementPage: React.FC = () => {
               </div>
               <div className="lg:col-span-5 flex flex-wrap items-center justify-between lg:justify-end gap-4 text-xs tabular-nums">
                 <div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs sm:text-[11px] text-slate-500">
                     Current Loan Fund Remaining
                   </p>
                   <p className="font-mono font-bold text-slate-800">
@@ -721,7 +721,7 @@ export const FundManagementPage: React.FC = () => {
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] font-semibold text-violet-700">
+                  <p className="text-xs sm:text-[11px] font-semibold text-violet-700">
                     After Deposit Remaining
                   </p>
                   <p className="font-mono font-extrabold text-violet-900">
@@ -821,7 +821,7 @@ export const FundManagementPage: React.FC = () => {
           <div
             role="tablist"
             aria-label="Fund statement account"
-            className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl text-xs overflow-x-auto no-scrollbar max-w-full"
+            className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl text-xs w-full sm:w-auto"
           >
             {(
               [
@@ -837,7 +837,7 @@ export const FundManagementPage: React.FC = () => {
                 role="tab"
                 aria-selected={statementTab === tab.id}
                 onClick={() => setStatementTab(tab.id)}
-                className={`px-3 py-1.5 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`flex-1 sm:flex-none px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap text-center ${
                   statementTab === tab.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -855,7 +855,7 @@ export const FundManagementPage: React.FC = () => {
             <div
               role="tablist"
               aria-label="Statement period"
-              className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl overflow-x-auto no-scrollbar max-w-full"
+              className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl w-full sm:w-auto"
             >
               {(['Daily', 'Monthly', 'Yearly', 'All'] as const).map((p) => (
                 <button
@@ -868,7 +868,7 @@ export const FundManagementPage: React.FC = () => {
                     setToDate('');
                     setPeriod(p);
                   }}
-                  className={`px-2.5 py-1 font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`flex-1 sm:flex-none px-3 py-2 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap text-center ${
                     !hasCustomRange && period === p
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
@@ -930,7 +930,7 @@ export const FundManagementPage: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search particulars, person..."
-                className="w-full pl-8 pr-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs rounded-lg border border-slate-200 bg-white/80 focus:bg-white"
+                className="w-full pl-8 pr-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-sm sm:text-xs rounded-lg border border-slate-200 bg-white/80 focus:bg-white"
               />
             </div>
             {(hasCustomRange || period !== 'All' || search.trim()) && (
@@ -943,7 +943,7 @@ export const FundManagementPage: React.FC = () => {
                   setToDate('');
                   setSearch('');
                 }}
-                className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-3 py-2.5 sm:px-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 Reset

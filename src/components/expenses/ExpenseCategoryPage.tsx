@@ -174,7 +174,7 @@ export const ExpenseCategoryPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setUserSection('expenses-ledger')}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
         >
           Open Expense Report →
         </button>
@@ -193,7 +193,7 @@ export const ExpenseCategoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-emerald-800 hover:text-emerald-950 font-semibold cursor-pointer"
+            className="text-emerald-800 hover:text-emerald-950 font-semibold cursor-pointer min-h-[36px] px-2"
           >
             Dismiss
           </button>
@@ -212,7 +212,7 @@ export const ExpenseCategoryPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setError(null)}
-            className="text-rose-700 hover:text-rose-950 font-semibold cursor-pointer"
+            className="text-rose-700 hover:text-rose-950 font-semibold cursor-pointer min-h-[36px] px-2"
           >
             Dismiss
           </button>
@@ -229,7 +229,7 @@ export const ExpenseCategoryPage: React.FC = () => {
             <p className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
               {totalCount}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Active across all expense forms
             </p>
           </div>
@@ -246,7 +246,7 @@ export const ExpenseCategoryPage: React.FC = () => {
             <p className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
               {dailyCount}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Office, fuel, bandwidth &amp; utilities
             </p>
           </div>
@@ -263,7 +263,7 @@ export const ExpenseCategoryPage: React.FC = () => {
             <p className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums">
               {productCount}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               Fiber, TJ box, ONU &amp; tools
             </p>
           </div>
@@ -299,7 +299,7 @@ export const ExpenseCategoryPage: React.FC = () => {
                 key={type}
                 type="button"
                 onClick={() => setSelectedType(type)}
-                className={`flex-1 sm:flex-none px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`flex-1 sm:flex-none px-3.5 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   selectedType === type
                     ? 'bg-slate-900 text-white shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -357,7 +357,7 @@ export const ExpenseCategoryPage: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search categories..."
             aria-label="Search expense categories"
-            className="w-full pl-9 pr-3.5 py-2.5 sm:py-2 min-h-[42px] text-sm rounded-xl border border-slate-200/90 bg-white/85 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            className="w-full pl-9 pr-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-xl border border-slate-200/90 bg-white/85 text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
           />
         </div>
 
@@ -431,14 +431,14 @@ export const ExpenseCategoryPage: React.FC = () => {
                                   }
                                 }}
                                 aria-label={`Rename ${name}`}
-                                className="flex-1 min-w-0 px-3 py-1.5 text-sm rounded-lg border border-blue-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                className="flex-1 min-w-0 px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-sm rounded-lg border border-blue-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                                 autoFocus
                               />
                               <button
                                 type="button"
                                 onClick={() => handleSaveEdit(group.type, name)}
                                 title="Save category name"
-                                className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
+                                className="p-2 min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer"
                               >
                                 <Check className="w-4 h-4" />
                               </button>
@@ -446,22 +446,22 @@ export const ExpenseCategoryPage: React.FC = () => {
                                 type="button"
                                 onClick={() => setEditingKey(null)}
                                 title="Cancel rename"
-                                className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
+                                className="p-2 min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
                               >
                                 <X className="w-4 h-4" />
                               </button>
                             </div>
                           ) : (
                             <>
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="text-[11px] font-mono text-slate-400 w-5 shrink-0 tabular-nums">
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0">
+                                <span className="text-xs font-mono text-slate-400 w-5 shrink-0 tabular-nums">
                                   {String(idx + 1).padStart(2, '0')}
                                 </span>
-                                <span className="text-sm font-medium text-slate-800 truncate">
+                                <span className="text-sm font-medium text-slate-800 break-words sm:truncate">
                                   {name}
                                 </span>
                                 {count > 0 && (
-                                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0 tabular-nums">
+                                  <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0 tabular-nums">
                                     {count} used
                                   </span>
                                 )}
@@ -473,7 +473,7 @@ export const ExpenseCategoryPage: React.FC = () => {
                                     type="button"
                                     onClick={() => startEdit(group.type, name)}
                                     title={`Rename ${name}`}
-                                    className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
+                                    className="p-2 min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
                                   >
                                     <Edit3 className="w-4 h-4" />
                                   </button>
@@ -488,7 +488,7 @@ export const ExpenseCategoryPage: React.FC = () => {
                                         ? `Keep at least one ${group.type} category`
                                         : `Delete ${name}`
                                     }
-                                    className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-slate-400 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                                    className="p-2 min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-slate-400 transition-colors cursor-pointer disabled:cursor-not-allowed"
                                   >
                                     <Trash2 className="w-4 h-4" />
                                   </button>

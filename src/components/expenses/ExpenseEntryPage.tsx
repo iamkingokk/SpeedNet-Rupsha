@@ -230,31 +230,31 @@ export const ExpenseEntryPage: React.FC = () => {
             </div>
 
             {/* Clean 3-step Flow Summary inside Hero */}
-            <div className="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-3 gap-2 lg:w-[370px] shrink-0 text-xs">
-              <div className="min-w-[126px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
-                <p className="font-mono text-[10.5px] text-sky-300 font-bold">
+            <div className="flex overflow-x-auto no-scrollbar sm:grid sm:grid-cols-3 gap-2.5 lg:w-[370px] shrink-0 text-xs">
+              <div className="min-w-[138px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3 sm:p-2.5">
+                <p className="font-mono text-xs sm:text-[11px] text-sky-300 font-bold">
                   STEP 01
                 </p>
                 <p className="font-semibold text-white mt-0.5">Staff Entry</p>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-xs sm:text-[11px] text-slate-300">
                   Submit voucher
                 </p>
               </div>
-              <div className="min-w-[126px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
-                <p className="font-mono text-[10.5px] text-amber-300 font-bold">
+              <div className="min-w-[138px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3 sm:p-2.5">
+                <p className="font-mono text-xs sm:text-[11px] text-amber-300 font-bold">
                   STEP 02
                 </p>
                 <p className="font-semibold text-white mt-0.5">Pending Queue</p>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-xs sm:text-[11px] text-slate-300">
                   Admin review
                 </p>
               </div>
-              <div className="min-w-[126px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-2.5">
-                <p className="font-mono text-[10.5px] text-emerald-300 font-bold">
+              <div className="min-w-[138px] sm:min-w-0 shrink-0 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-3 sm:p-2.5">
+                <p className="font-mono text-xs sm:text-[11px] text-emerald-300 font-bold">
                   STEP 03
                 </p>
                 <p className="font-semibold text-white mt-0.5">Distribute</p>
-                <p className="text-[11px] text-slate-300">
+                <p className="text-xs sm:text-[11px] text-slate-300">
                   Assign funding
                 </p>
               </div>
@@ -326,7 +326,7 @@ export const ExpenseEntryPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleRetrySheetSync}
-                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+                    className="px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
                   >
                     Retry Sync
                   </button>
@@ -408,7 +408,7 @@ export const ExpenseEntryPage: React.FC = () => {
                     >
                       খরচের তারিখ <span className="text-rose-600">*</span>
                     </label>
-                    <span className="text-[11px] font-mono text-slate-400">
+                    <span className="text-xs font-mono text-slate-400">
                       DD-MM-YYYY
                     </span>
                   </div>
@@ -520,7 +520,7 @@ export const ExpenseEntryPage: React.FC = () => {
                       <p className="font-bengali text-xs font-semibold text-slate-700 mt-0.5">
                         {option.titleBn}
                       </p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                         {option.desc}
                       </p>
                     </button>
@@ -692,7 +692,7 @@ export const ExpenseEntryPage: React.FC = () => {
               {/* Voucher Top Strip */}
               <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200/70">
                 <div>
-                  <p className="text-[11px] font-bold tracking-wider uppercase text-blue-700">
+                  <p className="text-xs font-bold tracking-wider uppercase text-blue-700">
                     Live Voucher Preview
                   </p>
                   <h2 className="font-bengali text-lg font-bold text-slate-900 mt-0.5">
@@ -716,7 +716,7 @@ export const ExpenseEntryPage: React.FC = () => {
                 >
                   {formatBdt(numericAmount)}
                 </p>
-                <p className="text-[11px] text-slate-600 mt-1 tabular-nums">
+                <p className="text-xs text-slate-600 mt-1 tabular-nums">
                   {formatNumericDate(expenseDate)} ·{' '}
                   {formatDisplayDate(expenseDate)}
                 </p>
@@ -725,11 +725,11 @@ export const ExpenseEntryPage: React.FC = () => {
               {/* Structured Key-Value Summary Rows */}
               <dl className="space-y-2.5 text-xs">
                 <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-500 flex items-center gap-1.5">
+                  <dt className="text-slate-500 flex items-center gap-1.5 shrink-0">
                     <UserCheck className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                     Staff Member
                   </dt>
-                  <dd className="font-semibold text-slate-900 text-right truncate">
+                  <dd className="font-semibold text-slate-900 text-right break-words">
                     {selectedStaff ? selectedStaff.fullName : 'Not selected yet'}
                   </dd>
                 </div>

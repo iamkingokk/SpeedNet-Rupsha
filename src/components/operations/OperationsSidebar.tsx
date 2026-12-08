@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Activity,
   CalendarClock,
@@ -52,6 +52,21 @@ export const OperationsSidebar: React.FC = () => {
     setMobileNavOpen,
     autoSyncState,
   } = useIspStore();
+
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const stripBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    const container = stripRef.current;
+    const activeBtn = stripBtnRefs.current[userSection];
+    if (!container || !activeBtn) return;
+    const targetLeft =
+      activeBtn.offsetLeft - container.clientWidth / 2 + activeBtn.clientWidth / 2;
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: 'smooth',
+    });
+  }, [userSection]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -230,7 +245,7 @@ export const OperationsSidebar: React.FC = () => {
         onClick={() => handleSelectSection(item.id)}
         aria-current={active ? 'page' : undefined}
         className={`w-full flex items-center justify-between gap-2.5 px-3.5 ${
-          isMobileDrawer ? 'py-2.5 min-h-[42px]' : 'py-2'
+          isMobileDrawer ? 'py-2.5 min-h-[44px]' : 'py-2'
         } rounded-xl text-sm font-medium transition-all cursor-pointer whitespace-nowrap ${
           active
             ? 'glass-btn-primary text-white font-semibold'
@@ -244,7 +259,7 @@ export const OperationsSidebar: React.FC = () => {
         {item.count !== undefined && (
           <span
             className={`font-mono text-xs tabular-nums ${
-              active ? 'text-blue-100' : 'text-sky-200/70'
+              active ? 'text-blue-100' : 'text-sky-200/75'
             }`}
           >
             {item.count}
@@ -257,12 +272,12 @@ export const OperationsSidebar: React.FC = () => {
   const renderSidebarBody = (isMobileDrawer = false) => (
     <>
       <div className="p-4">
-        <div className="px-2.5 pb-3.5 mb-3.5 border-b border-white/12 flex items-start justify-between gap-2">
+        <div className="px-2 pb-3.5 mb-3.5 border-b border-white/12 flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-white tracking-tight">
+            <p className="text-base sm:text-sm font-bold text-white tracking-tight">
               SpeedNet Rupsha
             </p>
-            <p className="text-[11px] text-sky-200/80 mt-0.5 truncate">
+            <p className="text-xs text-sky-200/85 mt-0.5 truncate">
               {activeEmployee.fullName} · {activeRole.name}
               {activeEmployee.permissionMode === 'custom' ? ' (Custom)' : ''}
             </p>
@@ -272,9 +287,9 @@ export const OperationsSidebar: React.FC = () => {
               type="button"
               onClick={() => setMobileNavOpen(false)}
               aria-label="Close navigation drawer"
-              className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+              className="p-2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer shrink-0 -mr-1 -mt-1"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -382,7 +397,7 @@ export const OperationsSidebar: React.FC = () => {
         </nav>
 
         {/* Quick Forms + Apps Script Database */}
-        <div className="mt-4 pt-3.5 border-t border-white/12 space-y-1">
+        <div className="mt-4 pt-3.5 border-t border-white/12 space-y-1.5">
           {canSyncSheets && (
             <button
               type="button"
@@ -395,14 +410,14 @@ export const OperationsSidebar: React.FC = () => {
                   ? 'mobile-apps-script-db-btn'
                   : 'sidebar-apps-script-db-btn'
               }
-              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/25 text-emerald-200 cursor-pointer"
+              className="w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] sm:min-h-0 rounded-xl text-sm sm:text-xs font-semibold border transition-colors bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/25 text-emerald-200 cursor-pointer"
             >
               <span className="flex items-center gap-2 truncate">
                 <Database className="w-4 h-4 shrink-0 text-emerald-300" />
                 <span className="truncate">Apps Script DB</span>
               </span>
               <span
-                className={`text-[10px] font-mono shrink-0 ${
+                className={`text-xs sm:text-[11px] font-mono shrink-0 ${
                   autoSyncState === 'error' ? 'text-rose-300' : 'text-emerald-300'
                 }`}
               >
@@ -429,7 +444,7 @@ export const OperationsSidebar: React.FC = () => {
                   ? 'mobile-discord-webhook-btn'
                   : 'sidebar-discord-webhook-btn'
               }
-              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] sm:min-h-0 rounded-xl text-sm sm:text-xs font-semibold border transition-colors cursor-pointer ${
                 userSection === 'discord-webhooks'
                   ? 'glass-btn-primary border-blue-400/40 text-white'
                   : 'bg-indigo-500/15 hover:bg-indigo-500/25 border-indigo-400/25 text-indigo-200'
@@ -446,7 +461,7 @@ export const OperationsSidebar: React.FC = () => {
                 <span className="truncate">Discord Webhook</span>
               </span>
               <span
-                className={`text-[10px] font-mono tabular-nums shrink-0 ${
+                className={`text-xs sm:text-[11px] font-mono tabular-nums shrink-0 ${
                   userSection === 'discord-webhooks'
                     ? 'text-blue-100'
                     : activeDiscordCount > 0
@@ -462,7 +477,7 @@ export const OperationsSidebar: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveModule('registration')}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl text-sm sm:text-xs font-medium text-slate-200/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
           >
             <ExternalLink className="w-4 h-4 text-sky-400 shrink-0" />
             <span>Registration Form</span>
@@ -471,7 +486,7 @@ export const OperationsSidebar: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveModule('expense-entry')}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl text-sm sm:text-xs font-medium text-slate-200/85 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
           >
             <ExternalLink className="w-4 h-4 text-amber-300 shrink-0" />
             <span>Expense Entry Form</span>
@@ -489,9 +504,9 @@ export const OperationsSidebar: React.FC = () => {
           data-testid={
             isMobileDrawer ? 'mobile-logout-btn' : 'sidebar-logout-btn'
           }
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-200 hover:text-white bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl text-sm sm:text-xs font-semibold text-rose-200 hover:text-white bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/20 transition-colors cursor-pointer"
         >
-          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+          <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
           <span>Logout</span>
         </button>
       </div>
@@ -511,9 +526,10 @@ export const OperationsSidebar: React.FC = () => {
       {/* Non-sticky Mobile Quick Section Switcher */}
       <div className="lg:hidden no-print -mx-3 px-3 pb-1">
         <div
+          ref={stripRef}
           role="navigation"
           aria-label="Quick module switcher"
-          className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1"
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 px-0.5"
         >
           {allVisibleItems.map((item) => {
             const Icon = item.icon;
@@ -521,21 +537,24 @@ export const OperationsSidebar: React.FC = () => {
             return (
               <button
                 key={item.id}
+                ref={(el) => {
+                  stripBtnRefs.current[item.id] = el;
+                }}
                 type="button"
                 onClick={() => handleSelectSection(item.id)}
                 data-testid={`mobile-strip-tab-${item.id}`}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
                   active
                     ? 'glass-btn-primary text-white border-blue-500 shadow-sm'
-                    : 'bg-white/75 hover:bg-white text-slate-700 border-white/80 shadow-xs'
+                    : 'bg-white/80 hover:bg-white text-slate-700 border-white/85 shadow-xs'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <Icon className="w-4 h-4 shrink-0" />
                 <span>{item.label}</span>
                 {item.count !== undefined && (
                   <span
-                    className={`font-mono text-[10px] tabular-nums px-1.5 py-0.5 rounded-md ${
+                    className={`font-mono text-xs tabular-nums px-1.5 py-0.5 rounded-md ${
                       active
                         ? 'bg-white/20 text-white'
                         : 'bg-slate-200/80 text-slate-700'
@@ -553,9 +572,9 @@ export const OperationsSidebar: React.FC = () => {
               type="button"
               onClick={() => setAppsScriptModalOpen(true)}
               data-testid="mobile-strip-apps-script-btn"
-              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold bg-emerald-50/90 text-emerald-800 border border-emerald-200/80 cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-xl text-xs font-semibold bg-emerald-50/90 text-emerald-800 border border-emerald-200/80 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Database className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+              <Database className="w-4 h-4 shrink-0 text-emerald-600" />
               <span>DB Sheet</span>
             </button>
           )}
@@ -563,16 +582,19 @@ export const OperationsSidebar: React.FC = () => {
           {canManageDiscord && (
             <button
               type="button"
+              ref={(el) => {
+                stripBtnRefs.current['discord-webhooks'] = el;
+              }}
               onClick={() => handleSelectSection('discord-webhooks')}
               data-testid="mobile-strip-discord-btn"
               aria-current={userSection === 'discord-webhooks' ? 'page' : undefined}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
                 userSection === 'discord-webhooks'
                   ? 'glass-btn-primary text-white border-blue-500 shadow-sm'
                   : 'bg-indigo-50/90 text-indigo-800 border-indigo-200/80'
               }`}
             >
-              <Webhook className="w-3.5 h-3.5 shrink-0" />
+              <Webhook className="w-4 h-4 shrink-0" />
               <span>Discord</span>
             </button>
           )}

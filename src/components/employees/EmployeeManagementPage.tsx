@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Edit3,
   Eye,
@@ -87,6 +88,10 @@ export const EmployeeManagementPage: React.FC = () => {
     addEmployee,
     updateEmployee,
     deleteEmployee,
+    appsScriptConfig,
+    autoSyncState,
+    lastSyncError,
+    pushChangesNow,
   } = useIspStore();
 
   const canAdd = canPerform('employeeManagement', 'add');
@@ -397,7 +402,7 @@ export const EmployeeManagementPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setUserSection('role-management')}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-panel hover:bg-white rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-panel hover:bg-white rounded-xl cursor-pointer whitespace-nowrap"
             >
               <ShieldCheck className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               Role Management
@@ -408,7 +413,7 @@ export const EmployeeManagementPage: React.FC = () => {
               type="button"
               onClick={openCreateModal}
               data-testid="create-employee-btn"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <UserPlus className="w-4 h-4" aria-hidden="true" />
               Add Employee
@@ -438,11 +443,30 @@ export const EmployeeManagementPage: React.FC = () => {
         </div>
       )}
 
+      {appsScriptConfig.webAppUrl && autoSyncState === 'error' && lastSyncError && (
+        <div
+          role="alert"
+          className="rounded-xl px-4 py-2.5 bg-rose-50/95 border border-rose-200 text-xs font-medium text-rose-800 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>Google Sheet Sync Error: {lastSyncError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void pushChangesNow()}
+            className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+          >
+            Retry Sync
+          </button>
+        </div>
+      )}
+
       {/* 4 KPI Summary Cards */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
+            <p className="text-xs font-semibold text-slate-600">
               Total Employees
             </p>
             <Users className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
@@ -453,14 +477,14 @@ export const EmployeeManagementPage: React.FC = () => {
           >
             {stats.total}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5 sm:mt-1">
+          <p className="text-xs text-slate-500 mt-0.5 sm:mt-1">
             {stats.activeCount} active accounts
           </p>
         </div>
 
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-semibold text-indigo-700">
+            <p className="text-xs font-semibold text-indigo-700">
               Super Admins
             </p>
             <Shield className="w-4 h-4 text-indigo-600 shrink-0" aria-hidden="true" />
@@ -468,14 +492,14 @@ export const EmployeeManagementPage: React.FC = () => {
           <p className="text-xl sm:text-2xl font-bold font-mono text-indigo-700 mt-1.5 sm:mt-2 tabular-nums">
             {stats.adminCount}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5 sm:mt-1">
+          <p className="text-xs text-slate-500 mt-0.5 sm:mt-1">
             Full governance access
           </p>
         </div>
 
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-semibold text-emerald-700">
+            <p className="text-xs font-semibold text-emerald-700">
               Expense Approvers
             </p>
             <ShieldCheck
@@ -486,14 +510,14 @@ export const EmployeeManagementPage: React.FC = () => {
           <p className="text-xl sm:text-2xl font-bold font-mono text-emerald-700 mt-1.5 sm:mt-2 tabular-nums">
             {stats.approverCount}
           </p>
-          <p className="text-[11px] text-slate-500 mt-0.5 sm:mt-1">
+          <p className="text-xs text-slate-500 mt-0.5 sm:mt-1">
             Approval edit rights
           </p>
         </div>
 
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-semibold text-blue-700">
+            <p className="text-xs font-semibold text-blue-700">
               Active Session
             </p>
             <UserCheck className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
@@ -501,7 +525,7 @@ export const EmployeeManagementPage: React.FC = () => {
           <p className="text-xs sm:text-sm font-bold text-slate-900 mt-1.5 sm:mt-2 truncate">
             {activeEmployee.fullName}
           </p>
-          <p className="text-[11px] text-blue-700 font-semibold mt-0.5 truncate tabular-nums">
+          <p className="text-xs text-blue-700 font-semibold mt-0.5 truncate tabular-nums">
             {activeRole.name}
             {activeEmployee.permissionMode === 'custom' ? ' (Custom)' : ''} ·{' '}
             {activeAccessSummary.modules}/{SYSTEM_MODULES.length} modules
@@ -525,7 +549,7 @@ export const EmployeeManagementPage: React.FC = () => {
               startEmployeePreview(e.target.value);
             }
           }}
-          className="w-full sm:w-auto sm:max-w-md px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-xl border border-slate-200 bg-white/95"
+          className="w-full sm:w-auto sm:max-w-md px-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-semibold rounded-xl border border-slate-200 bg-white/95"
         >
           {employees
             .filter((e) => e.status === 'Active')
@@ -597,7 +621,7 @@ export const EmployeeManagementPage: React.FC = () => {
                         </p>
                       </div>
                       <span
-                        className={`md:hidden text-[11px] font-semibold shrink-0 ${
+                        className={`md:hidden text-xs font-semibold shrink-0 ${
                           emp.status === 'Active'
                             ? 'text-emerald-700'
                             : 'text-rose-600'
@@ -607,7 +631,7 @@ export const EmployeeManagementPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3.5 md:pr-3 text-xs whitespace-nowrap">
-                      <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                      <span className="text-xs font-semibold text-slate-500 md:hidden">
                         Assigned Role
                       </span>
                       <div className="text-right md:text-left">
@@ -618,7 +642,7 @@ export const EmployeeManagementPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3.5 md:pr-3 text-xs tabular-nums">
-                      <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                      <span className="text-xs font-semibold text-slate-500 md:hidden">
                         Access
                       </span>
                       <div className="text-right md:text-left">
@@ -626,7 +650,7 @@ export const EmployeeManagementPage: React.FC = () => {
                           {sum.modules}/{SYSTEM_MODULES.length} system modules
                         </p>
                         <p
-                          className={`text-[11px] md:mt-0.5 ${
+                          className={`text-xs md:text-[11px] md:mt-0.5 ${
                             isCustom
                               ? 'text-blue-700 font-semibold'
                               : 'text-slate-500'
@@ -638,7 +662,7 @@ export const EmployeeManagementPage: React.FC = () => {
                       </div>
                     </td>
                     <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3.5 md:pr-3 text-xs whitespace-nowrap tabular-nums">
-                      <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                      <span className="text-xs font-semibold text-slate-500 md:hidden">
                         Joined
                       </span>
                       <div className="text-right md:text-left">
@@ -651,7 +675,7 @@ export const EmployeeManagementPage: React.FC = () => {
                         >
                           {emp.status}
                         </p>
-                        <p className="text-[11px] text-slate-500 md:mt-0.5">
+                        <p className="text-xs md:text-[11px] text-slate-500 md:mt-0.5">
                           {formatDisplayDate(emp.createdAt)}
                         </p>
                       </div>
@@ -663,7 +687,7 @@ export const EmployeeManagementPage: React.FC = () => {
                             type="button"
                             onClick={() => startEmployeePreview(emp.id)}
                             title={`Preview ${emp.fullName}'s portal view`}
-                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:py-1.5 min-h-[38px] md:min-h-0 text-xs font-semibold text-slate-700 bg-slate-100/80 md:bg-transparent hover:bg-slate-100 rounded-lg cursor-pointer"
+                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold text-slate-700 bg-slate-100/80 md:bg-transparent hover:bg-slate-100 rounded-lg cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             Preview
@@ -676,7 +700,7 @@ export const EmployeeManagementPage: React.FC = () => {
                               openEditModal(emp, { openCustomPermissions: true })
                             }
                             data-testid={`emp-permissions-btn-${emp.id}`}
-                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:py-1.5 min-h-[38px] md:min-h-0 text-xs font-semibold text-indigo-700 bg-indigo-50/80 md:bg-transparent hover:bg-indigo-50 rounded-lg cursor-pointer"
+                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold text-indigo-700 bg-indigo-50/80 md:bg-transparent hover:bg-indigo-50 rounded-lg cursor-pointer"
                           >
                             <SlidersHorizontal className="w-3.5 h-3.5" />
                             Permissions
@@ -686,7 +710,7 @@ export const EmployeeManagementPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openEditModal(emp)}
-                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:py-1.5 min-h-[38px] md:min-h-0 text-xs font-semibold text-blue-700 bg-blue-50/80 md:bg-transparent hover:bg-blue-50 rounded-lg cursor-pointer"
+                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold text-blue-700 bg-blue-50/80 md:bg-transparent hover:bg-blue-50 rounded-lg cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             Edit
@@ -697,9 +721,17 @@ export const EmployeeManagementPage: React.FC = () => {
                           emp.id !== activeEmployee.id && (
                             <button
                               type="button"
-                              onClick={() => deleteEmployee(emp.id)}
+                              onClick={() => {
+                                deleteEmployee(emp.id);
+                                if (appsScriptConfig.webAppUrl) {
+                                  void pushChangesNow();
+                                }
+                                setFeedback(
+                                  `Deleted employee "${emp.fullName}" permanently.`,
+                                );
+                              }}
                               aria-label={`Delete ${emp.fullName}`}
-                              className="inline-flex items-center justify-center p-2 md:p-1.5 min-w-[38px] min-h-[38px] md:min-w-0 md:min-h-0 text-slate-500 md:text-slate-400 hover:text-rose-600 bg-rose-50/60 md:bg-transparent hover:bg-rose-50 rounded-lg cursor-pointer"
+                              className="inline-flex items-center justify-center p-2 md:p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-slate-500 md:text-slate-400 hover:text-rose-600 bg-rose-50/60 md:bg-transparent hover:bg-rose-50 rounded-lg cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
                             </button>
@@ -742,7 +774,7 @@ export const EmployeeManagementPage: React.FC = () => {
                 type="button"
                 onClick={() => setShowModal(false)}
                 aria-label="Close employee modal"
-                className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                className="p-2 sm:p-1 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -769,7 +801,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Hasan Mahmud"
-                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-xl glass-input"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-xl glass-input"
                   />
                 </div>
                 <div>
@@ -785,7 +817,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="e.g. hasan@speednetrupsha.net"
-                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-xl glass-input"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-xl glass-input"
                   />
                 </div>
               </div>
@@ -805,7 +837,7 @@ export const EmployeeManagementPage: React.FC = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 4 characters"
-                      className="w-full pl-3 pr-10 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm font-mono rounded-xl glass-input"
+                      className="w-full pl-3 pr-11 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm font-mono rounded-xl glass-input"
                     />
                     <button
                       type="button"
@@ -813,7 +845,7 @@ export const EmployeeManagementPage: React.FC = () => {
                       aria-label={
                         showPassword ? 'Hide password' : 'Show password'
                       }
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-slate-800 cursor-pointer"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -837,7 +869,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="01XXXXXXXXX"
-                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm font-mono rounded-xl glass-input"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm font-mono rounded-xl glass-input"
                   />
                 </div>
               </div>
@@ -856,7 +888,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     value={designation}
                     onChange={(e) => setDesignation(e.target.value)}
                     placeholder="e.g. Billing Officer"
-                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-xl glass-input"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-xl glass-input"
                   />
                 </div>
 
@@ -871,7 +903,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     id="emp-role"
                     value={roleId}
                     onChange={(e) => setRoleId(e.target.value)}
-                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-xl glass-input"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-xl glass-input"
                   >
                     {roles.map((r) => (
                       <option key={r.id} value={r.id}>
@@ -894,7 +926,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     onChange={(e) =>
                       setStatus(e.target.value as 'Active' | 'Inactive')
                     }
-                    className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-xl glass-input"
+                    className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-xl glass-input"
                   >
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
@@ -909,7 +941,7 @@ export const EmployeeManagementPage: React.FC = () => {
                     <p className="font-bold text-slate-900">
                       Employee Module &amp; CRUD Permissions
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-xs sm:text-[11px] text-slate-500 mt-0.5">
                       Use the assigned role defaults or set individual
                       permissions specifically for this employee.
                     </p>
@@ -920,7 +952,7 @@ export const EmployeeManagementPage: React.FC = () => {
                       type="button"
                       onClick={() => handlePermissionModeChange('role')}
                       data-testid="perm-mode-role"
-                      className={`px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer truncate ${
+                      className={`px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs sm:text-[11px] font-semibold rounded-lg transition-colors cursor-pointer truncate ${
                         permissionMode === 'role'
                           ? 'bg-white text-slate-900 shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -932,7 +964,7 @@ export const EmployeeManagementPage: React.FC = () => {
                       type="button"
                       onClick={() => handlePermissionModeChange('custom')}
                       data-testid="perm-mode-custom"
-                      className={`px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                      className={`px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs sm:text-[11px] font-semibold rounded-lg transition-colors cursor-pointer ${
                         permissionMode === 'custom'
                           ? 'bg-blue-600 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -1171,14 +1203,14 @@ export const EmployeeManagementPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-slate-600 border border-slate-200 sm:border-0 rounded-xl cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-600 border border-slate-200 sm:border-0 rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   data-testid="save-employee-btn"
-                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer"
                 >
                   {editingEmp ? 'Update Employee' : 'Create Employee'}
                 </button>

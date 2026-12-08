@@ -107,24 +107,24 @@ export const TopModuleBar: React.FC = () => {
               aria-label={mobileNavOpen ? 'Close sections menu' : 'Open sections menu'}
               aria-expanded={mobileNavOpen}
               data-testid="mobile-nav-toggle"
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/85 hover:bg-white border border-slate-200/80 text-slate-800 shrink-0 cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/85 hover:bg-white border border-slate-200/80 text-slate-800 shrink-0 cursor-pointer"
             >
               {mobileNavOpen ? (
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="w-5 h-5" aria-hidden="true" />
               ) : (
-                <Menu className="w-4 h-4" aria-hidden="true" />
+                <Menu className="w-5 h-5" aria-hidden="true" />
               )}
             </button>
           )}
           <button
             type="button"
             onClick={() => setActiveModule('portal')}
-            className="flex items-center gap-2 sm:gap-2.5 text-left whitespace-nowrap min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-xl glass-btn-primary text-white flex items-center justify-center shrink-0">
-              <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
+            <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl glass-btn-primary text-white flex items-center justify-center shrink-0">
+              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-current" aria-hidden="true" />
             </span>
-            <span className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate">
+            <span className="text-[13px] min-[400px]:text-sm sm:text-base font-extrabold tracking-tight text-slate-900 whitespace-nowrap">
               SpeedNet Rupsha
             </span>
           </button>
@@ -154,7 +154,7 @@ export const TopModuleBar: React.FC = () => {
             title={syncTooltip}
             aria-label="Sync data from database"
             data-testid="topbar-sync-btn"
-            className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
+            className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-w-[40px] min-h-[40px] sm:min-h-[38px] text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
               syncFeedback?.kind === 'ok'
                 ? 'bg-emerald-50/95 border-emerald-200 text-emerald-700'
                 : syncFeedback?.kind === 'error'
@@ -164,24 +164,24 @@ export const TopModuleBar: React.FC = () => {
           >
             {isSyncBusy ? (
               <>
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                <span>Syncing…</span>
+                <RefreshCw className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin" aria-hidden="true" />
+                <span className="hidden min-[440px]:inline">Syncing…</span>
               </>
             ) : syncFeedback?.kind === 'ok' ? (
               <>
-                <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Synced</span>
+                <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+                <span className="hidden min-[440px]:inline">Synced</span>
               </>
             ) : syncFeedback?.kind === 'error' ? (
               <>
-                <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="sm:hidden">Error</span>
+                <AlertCircle className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+                <span className="hidden min-[440px]:inline sm:hidden">Error</span>
                 <span className="hidden sm:inline">Sync Failed</span>
               </>
             ) : (
               <>
-                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Sync</span>
+                <RefreshCw className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+                <span className="hidden min-[440px]:inline">Sync</span>
               </>
             )}
           </button>
@@ -189,11 +189,12 @@ export const TopModuleBar: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveModule('portal')}
+            aria-label="Back to Portal Home"
             data-testid="topbar-portal-home"
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white/75 hover:bg-white border border-slate-200/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3.5 py-2 min-w-[40px] min-h-[40px] sm:min-h-[38px] text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white/75 hover:bg-white border border-slate-200/80 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="sm:hidden">Portal</span>
+            <ArrowLeft className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+            <span className="hidden min-[380px]:inline sm:hidden">Portal</span>
             <span className="hidden sm:inline">Portal Home</span>
           </button>
 
@@ -201,15 +202,29 @@ export const TopModuleBar: React.FC = () => {
             <button
               type="button"
               onClick={logoutFromUserManagement}
+              aria-label="Logout from User Management"
               data-testid="topbar-logout-btn"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[38px] text-xs font-semibold text-white bg-slate-900/90 hover:bg-slate-900 border border-white/15 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-w-[40px] min-h-[40px] sm:min-h-[38px] text-xs font-semibold text-white bg-slate-900/90 hover:bg-slate-900 border border-white/15 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Logout</span>
             </button>
           )}
         </div>
       </div>
+
+      {syncFeedback && (
+        <div
+          role="status"
+          className={`min-[440px]:hidden px-3 py-1.5 text-xs font-medium text-center border-t ${
+            syncFeedback.kind === 'ok'
+              ? 'bg-emerald-50/95 text-emerald-800 border-emerald-200/80'
+              : 'bg-rose-50/95 text-rose-800 border-rose-200/80'
+          }`}
+        >
+          {syncFeedback.message}
+        </div>
+      )}
     </header>
   );
 };

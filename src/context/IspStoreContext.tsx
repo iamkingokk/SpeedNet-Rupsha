@@ -22,6 +22,7 @@ import type {
   ConnectionStatus,
   CrudAction,
   Customer,
+  DeletedTombstones,
   DiscordDeliveryLog,
   DiscordEventKey,
   DiscordWebhookConfig,
@@ -44,8 +45,12 @@ import type {
 } from '../types/isp';
 import {
   ALL_SECTION_TABS,
-  diffChangedSheetTabs,
   buildSectionTabFingerprints,
+  createEmptyDeletedTombstones,
+  dedupeById,
+  diffChangedSheetTabs,
+  mergeDeletedTombstones,
+  normalizeDeletedTombstones,
   pullDatabaseFromAppsScript,
   pushDatabaseToAppsScript,
   validateAppsScriptUrl,
@@ -123,10 +128,12 @@ export interface PersistedIspState {
   activeEmployeeId: string;
   appsScriptConfig: AppsScriptDbConfig;
   discordConfig?: DiscordWebhookConfig;
+  deletedTombstones?: DeletedTombstones;
 }
 
 type InternalIspState = PersistedIspState & {
   discordConfig: DiscordWebhookConfig;
+  deletedTombstones: DeletedTombstones;
 };
 
 function readAppsScriptFromQuery(): {
@@ -534,22 +541,62 @@ function loadInitialState(): InternalIspState {
           parsed.appsScriptConfig?.secretKey ||
           DEFAULT_APPS_SCRIPT_CONFIG.secretKey;
 
+        const deletedTombstones = normalizeDeletedTombstones(
+          parsed.deletedTombstones,
+        );
+        const deletedCustSet = new Set(deletedTombstones.customers);
+        const deletedEmpSet = new Set(deletedTombstones.employees);
+        const deletedExpSet = new Set(deletedTombstones.expenses);
+        const deletedDistSet = new Set(deletedTombstones.distributions);
+        const deletedLoanSet = new Set(deletedTombstones.loans);
+        const deletedDepSet = new Set(deletedTombstones.fundDeposits);
+        const deletedTrSet = new Set(deletedTombstones.transfers);
+
+        const cleanCustomers = dedupeById(parsed.customers).filter(
+          (c) => !deletedCustSet.has(c.id),
+        );
+        const cleanDistributions = Array.isArray(parsed.distributions)
+          ? dedupeById(parsed.distributions).filter(
+              (d) => !deletedDistSet.has(d.id) && !deletedCustSet.has(d.customerId),
+            )
+          : [];
+        const cleanExpenses = dedupeById(normalizedExpenses).filter(
+          (e) => !deletedExpSet.has(e.id),
+        );
+        const cleanLoans = dedupeById(normalizeLoans(parsed.loans)).filter(
+          (l) => !deletedLoanSet.has(l.id),
+        );
+        const cleanTransfers = Array.isArray(parsed.transfers)
+          ? dedupeById(parsed.transfers).filter((t) => !deletedTrSet.has(t.id))
+          : [];
+        const cleanFundDeposits = Array.isArray(parsed.fundDeposits)
+          ? dedupeById(parsed.fundDeposits).filter((d) => !deletedDepSet.has(d.id))
+          : [];
+        const cleanEmployeesRaw = dedupeById(employees).filter(
+          (e) => !deletedEmpSet.has(e.id),
+        );
+        const cleanEmployees =
+          cleanEmployeesRaw.length > 0 ? cleanEmployeesRaw : SEED_EMPLOYEES;
+        const cleanRoles = dedupeById(roles);
+
+        const resolvedActiveEmployeeId =
+          cleanEmployees.some((emp) => emp.id === activeEmployeeId)
+            ? activeEmployeeId
+            : cleanEmployees[0].id;
+
         return {
-          customers: parsed.customers,
-          distributions: Array.isArray(parsed.distributions)
-            ? parsed.distributions
-            : [],
-          expenses: normalizedExpenses,
-          loans: normalizeLoans(parsed.loans),
-          transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
-          fundDeposits: Array.isArray(parsed.fundDeposits)
-            ? parsed.fundDeposits
-            : [],
+          customers: cleanCustomers,
+          distributions: cleanDistributions,
+          expenses: cleanExpenses,
+          loans: cleanLoans,
+          transfers: cleanTransfers,
+          fundDeposits: cleanFundDeposits,
           catalog: parsed.catalog,
           expenseCategories: normalizeExpenseCategories(parsed.expenseCategories),
-          employees,
-          roles,
-          activeEmployeeId,
+          employees: cleanEmployees,
+          roles: cleanRoles,
+          activeEmployeeId: resolvedActiveEmployeeId,
+          deletedTombstones,
           appsScriptConfig: {
             ...DEFAULT_APPS_SCRIPT_CONFIG,
             ...(parsed.appsScriptConfig || {}),
@@ -581,6 +628,7 @@ function loadInitialState(): InternalIspState {
     employees: SEED_EMPLOYEES,
     roles: SEED_ROLES,
     activeEmployeeId: SEED_EMPLOYEES[0].id,
+    deletedTombstones: createEmptyDeletedTombstones(),
     appsScriptConfig: {
       ...DEFAULT_APPS_SCRIPT_CONFIG,
       webAppUrl: fallbackWebAppUrl,
@@ -721,6 +769,7 @@ interface IspStoreContextValue {
     connectionDate: string,
   ) => void;
   deleteCustomer: (customerId: string) => void;
+  deleteCustomers: (customerIds: string[]) => void;
 
   // Product distribution & catalog actions
   saveProductDistribution: (input: NewDistributionInput) => ProductDistribution | null;
@@ -916,6 +965,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       expenseCategories: loadedState.expenseCategories,
       employees: loadedState.employees,
       roles: loadedState.roles,
+      deletedTombstones: loadedState.deletedTombstones,
       discordConfig: {
         newConnection: {
           url: loadedState.discordConfig.newConnection.url,
@@ -985,10 +1035,30 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   >(null);
   const hasPendingLocalPushRef = useRef(initialBootRef.current.bootPendingPush);
   const hasCompletedInitialPullRef = useRef(false);
-  const deletedCustomerIdsRef = useRef<Set<string>>(new Set());
-  const deletedExpenseIdsRef = useRef<Set<string>>(new Set());
+  const localMutationVersionRef = useRef(0);
   const triggerLivePullRef = useRef<(() => void) | null>(null);
   const lastPullCompletedAtRef = useRef(0);
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
+
+  const commitLocalState = (
+    updater: (prev: InternalIspState) => InternalIspState,
+  ): InternalIspState => {
+    const prev = latestStateRef.current;
+    const next = updater(prev);
+    if (next === prev) return prev;
+    localMutationVersionRef.current += 1;
+    latestStateRef.current = next;
+    hasPendingLocalPushRef.current = true;
+    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore quota errors
+    }
+    setState(next);
+    return next;
+  };
 
   const setActiveModule = (mod: MainModule) => {
     setMobileNavOpen(false);
@@ -1192,6 +1262,30 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const registerCustomer = (input: NewCustomerInput): Customer => {
     const currentCustomers = latestStateRef.current.customers;
+    const nowMs = Date.now();
+    const normName = input.fullName.trim().toLowerCase();
+    const normPhone = input.whatsappNumber.trim();
+    const normAddress = input.address.trim().toLowerCase();
+
+    // Prevent accidental rapid double-tap duplicate customer creation within 10 seconds
+    const recentDuplicate = currentCustomers.find((c) => {
+      if (
+        c.fullName.trim().toLowerCase() !== normName ||
+        c.whatsappNumber.trim() !== normPhone ||
+        c.packageId !== input.packageId ||
+        c.address.trim().toLowerCase() !== normAddress
+      ) {
+        return false;
+      }
+      const match = /^cust-(\d+)/.exec(c.id);
+      if (!match) return false;
+      const createdMs = Number(match[1]);
+      return Number.isFinite(createdMs) && nowMs - createdMs >= 0 && nowMs - createdMs < 10000;
+    });
+    if (recentDuplicate) {
+      return recentDuplicate;
+    }
+
     const maxWorkOrderNum = currentCustomers.reduce((max, c) => {
       const parsed = parseInt(String(c.workOrderId || '').replace(/\D+/g, ''), 10);
       return Number.isFinite(parsed) && parsed > max ? parsed : max;
@@ -1199,7 +1293,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const nextNum = Math.max(maxWorkOrderNum + 1, 261101 + currentCustomers.length);
     const newCustomer: Customer = {
       ...input,
-      id: `cust-${Date.now()}-${Math.floor(Math.random() * 1000)
+      id: `cust-${nowMs}-${Math.floor(Math.random() * 1000)
         .toString()
         .padStart(3, '0')}`,
       workOrderId: `WO-${nextNum}`,
@@ -1207,19 +1301,10 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       completedAt: null,
     };
 
-    const nextState: InternalIspState = {
-      ...latestStateRef.current,
-      customers: [newCustomer, ...currentCustomers],
-    };
-    latestStateRef.current = nextState;
-    hasPendingLocalPushRef.current = true;
-    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-    } catch {
-      // Ignore quota errors
-    }
-    setState(nextState);
+    commitLocalState((prev) => ({
+      ...prev,
+      customers: [newCustomer, ...prev.customers],
+    }));
 
     dispatchDiscordEvent(
       'newConnection',
@@ -1258,34 +1343,23 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ) ?? null
       : null;
 
-    const nextCustomers = currentState.customers.map((c) => {
-      if (c.id !== customerId) return c;
-      return {
-        ...c,
-        status,
-        connectionDate,
-        completedAt:
-          status === 'Completed'
-            ? c.completedAt || connectionDate || TODAY_ISO
-            : status === 'Pending' || status === 'Processing'
-              ? null
-              : c.completedAt,
-      };
-    });
-
-    const nextState: InternalIspState = {
-      ...currentState,
-      customers: nextCustomers,
-    };
-    latestStateRef.current = nextState;
-    hasPendingLocalPushRef.current = true;
-    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-    } catch {
-      // Ignore quota errors
-    }
-    setState(nextState);
+    commitLocalState((prev) => ({
+      ...prev,
+      customers: prev.customers.map((c) => {
+        if (c.id !== customerId) return c;
+        return {
+          ...c,
+          status,
+          connectionDate,
+          completedAt:
+            status === 'Completed'
+              ? c.completedAt || connectionDate || TODAY_ISO
+              : status === 'Pending' || status === 'Processing'
+                ? null
+                : c.completedAt,
+        };
+      }),
+    }));
 
     if (completedCustomer) {
       dispatchDiscordEvent(
@@ -1301,31 +1375,40 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
+  const deleteCustomers = (customerIds: string[]) => {
+    const idsToDelete = Array.from(
+      new Set(customerIds.map((id) => String(id || '').trim()).filter(Boolean)),
+    );
+    if (idsToDelete.length === 0) return;
+    const idSet = new Set(idsToDelete);
+
+    commitLocalState((prev) => {
+      const removedDistIds = prev.distributions
+        .filter((d) => idSet.has(d.customerId))
+        .map((d) => d.id);
+      return {
+        ...prev,
+        customers: prev.customers.filter((c) => !idSet.has(c.id)),
+        distributions: prev.distributions.filter((d) => !idSet.has(d.customerId)),
+        deletedTombstones: mergeDeletedTombstones(prev.deletedTombstones, {
+          customers: idsToDelete,
+          distributions: removedDistIds,
+        }),
+      };
+    });
+  };
+
   const deleteCustomer = (customerId: string) => {
-    deletedCustomerIdsRef.current.add(customerId);
-    const currentState = latestStateRef.current;
-    const nextState: InternalIspState = {
-      ...currentState,
-      customers: currentState.customers.filter((c) => c.id !== customerId),
-      distributions: currentState.distributions.filter(
-        (d) => d.customerId !== customerId,
-      ),
-    };
-    latestStateRef.current = nextState;
-    hasPendingLocalPushRef.current = true;
-    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-    } catch {
-      // Ignore quota errors
-    }
-    setState(nextState);
+    deleteCustomers([customerId]);
   };
 
   const saveProductDistribution = (
     input: NewDistributionInput,
   ): ProductDistribution | null => {
-    const customer = state.customers.find((c) => c.id === input.customerId);
+    const currentSnapshot = latestStateRef.current;
+    const customer = currentSnapshot.customers.find(
+      (c) => c.id === input.customerId,
+    );
     if (!customer) return null;
 
     const calc = calculateProductDistributionCosts(
@@ -1338,7 +1421,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         patchCordQty: input.patchCordQty,
         serviceChargeCollected: input.serviceChargeCollected,
       },
-      state.catalog,
+      currentSnapshot.catalog,
     );
 
     const record: ProductDistribution = {
@@ -1376,8 +1459,13 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const shouldNotifyCompleted =
       Boolean(input.markCustomerCompleted) && customer.status !== 'Completed';
 
-    setState((prev) => {
-      const filtered = prev.distributions.filter((d) => d.customerId !== customer.id);
+    commitLocalState((prev) => {
+      const removedDistIds = prev.distributions
+        .filter((d) => d.customerId === customer.id)
+        .map((d) => d.id);
+      const filtered = prev.distributions.filter(
+        (d) => d.customerId !== customer.id,
+      );
       const updatedCustomers = input.markCustomerCompleted
         ? prev.customers.map((c) =>
             c.id === customer.id
@@ -1394,6 +1482,12 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ...prev,
         customers: updatedCustomers,
         distributions: [record, ...filtered],
+        deletedTombstones:
+          removedDistIds.length > 0
+            ? mergeDeletedTombstones(prev.deletedTombstones, {
+                distributions: removedDistIds,
+              })
+            : prev.deletedTombstones,
       };
     });
 
@@ -1415,14 +1509,17 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteProductDistribution = (distId: string) => {
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       distributions: prev.distributions.filter((d) => d.id !== distId),
+      deletedTombstones: mergeDeletedTombstones(prev.deletedTombstones, {
+        distributions: [distId],
+      }),
     }));
   };
 
   const updateMaterialCatalog = (catalog: MaterialCatalog) => {
-    setState((prev) => ({ ...prev, catalog }));
+    commitLocalState((prev) => ({ ...prev, catalog }));
   };
 
   const addExpenseCategory = (
@@ -1434,14 +1531,14 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { ok: false, error: 'Please enter a category name.' };
     }
     const key = type === 'Product' ? 'product' : 'daily';
-    const current = state.expenseCategories[key];
+    const current = latestStateRef.current.expenseCategories[key];
     if (current.some((c) => c.toLowerCase() === clean.toLowerCase())) {
       return {
         ok: false,
         error: `"${clean}" already exists under ${type} Expense categories.`,
       };
     }
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       expenseCategories: {
         ...prev.expenseCategories,
@@ -1461,7 +1558,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { ok: false, error: 'Category name cannot be empty.' };
     }
     const key = type === 'Product' ? 'product' : 'daily';
-    const current = state.expenseCategories[key];
+    const current = latestStateRef.current.expenseCategories[key];
     if (
       clean.toLowerCase() !== oldName.toLowerCase() &&
       current.some((c) => c.toLowerCase() === clean.toLowerCase())
@@ -1472,7 +1569,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     }
     const transferDest = type === 'Product' ? 'Product Stock' : 'Daily Expense';
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       expenseCategories: {
         ...prev.expenseCategories,
@@ -1497,13 +1594,13 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     name: string,
   ): { ok: boolean; error?: string } => {
     const key = type === 'Product' ? 'product' : 'daily';
-    if (state.expenseCategories[key].length <= 1) {
+    if (latestStateRef.current.expenseCategories[key].length <= 1) {
       return {
         ok: false,
         error: `At least one ${type} Expense category must remain active.`,
       };
     }
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       expenseCategories: {
         ...prev.expenseCategories,
@@ -1532,19 +1629,10 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       reference: input.reference,
       distributedAt: null,
     };
-    const nextState: InternalIspState = {
-      ...currentSnapshot,
-      expenses: [newEntry, ...currentSnapshot.expenses],
-    };
-    latestStateRef.current = nextState;
-    hasPendingLocalPushRef.current = true;
-    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-    } catch {
-      // Ignore quota errors
-    }
-    setState(nextState);
+    commitLocalState((prev) => ({
+      ...prev,
+      expenses: [newEntry, ...prev.expenses],
+    }));
 
     dispatchDiscordEvent(
       'expenseRequest',
@@ -1592,7 +1680,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       distributedAt: entry.date || TODAY_ISO,
     };
 
-    setState((prev) => {
+    commitLocalState((prev) => {
       let nextLoans = prev.loans;
       let linkedLoanId: string | undefined;
 
@@ -1691,7 +1779,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ? fundedByEmployeeId || preMatchedEmp?.id
         : undefined;
 
-    setState((prev) => {
+    commitLocalState((prev) => {
       const target = prev.expenses.find((e) => e.id === id);
       if (!target) return prev;
 
@@ -1783,7 +1871,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const rejectPendingExpense = (id: string) => {
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       expenses: prev.expenses.map((e) =>
         e.id === id
@@ -1804,7 +1892,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const reopenExpenseToPending = (id: string) => {
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       expenses: prev.expenses.map((e) =>
         e.id === id
@@ -1825,22 +1913,14 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteExpense = (id: string) => {
-    deletedExpenseIdsRef.current.add(id);
-    const currentState = latestStateRef.current;
-    const nextState: InternalIspState = {
-      ...currentState,
-      expenses: currentState.expenses.filter((e) => e.id !== id),
-      loans: removeExpenseFromEmployeePocketLoan(currentState.loans, id),
-    };
-    latestStateRef.current = nextState;
-    hasPendingLocalPushRef.current = true;
-    writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
-    } catch {
-      // Ignore quota errors
-    }
-    setState(nextState);
+    commitLocalState((prev) => ({
+      ...prev,
+      expenses: prev.expenses.filter((e) => e.id !== id),
+      loans: removeExpenseFromEmployeePocketLoan(prev.loans, id),
+      deletedTombstones: mergeDeletedTombstones(prev.deletedTombstones, {
+        expenses: [id],
+      }),
+    }));
   };
 
   const addBusinessLoan = (
@@ -1858,7 +1938,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       Boolean(options?.addToLoanFund) &&
       loan.principalAmount > 0;
 
-    setState((prev) => {
+    commitLocalState((prev) => {
       const nextFundDeposits = shouldAddToLoanFund
         ? [
             {
@@ -1894,7 +1974,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...repayment,
       id: `rep-${Date.now()}`,
     };
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       loans: prev.loans.map((loan) =>
         loan.id === loanId
@@ -1905,11 +1985,20 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteBusinessLoan = (loanId: string) => {
-    setState((prev) => ({
-      ...prev,
-      loans: prev.loans.filter((l) => l.id !== loanId),
-      fundDeposits: prev.fundDeposits.filter((d) => d.linkedLoanId !== loanId),
-    }));
+    commitLocalState((prev) => {
+      const linkedDepositIds = prev.fundDeposits
+        .filter((d) => d.linkedLoanId === loanId)
+        .map((d) => d.id);
+      return {
+        ...prev,
+        loans: prev.loans.filter((l) => l.id !== loanId),
+        fundDeposits: prev.fundDeposits.filter((d) => d.linkedLoanId !== loanId),
+        deletedTombstones: mergeDeletedTombstones(prev.deletedTombstones, {
+          loans: [loanId],
+          fundDeposits: linkedDepositIds,
+        }),
+      };
+    });
   };
 
   const addServiceChargeTransfer = (
@@ -1919,16 +2008,19 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ...transfer,
       id: `tr-${Date.now()}`,
     };
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       transfers: [newTr, ...prev.transfers],
     }));
   };
 
   const deleteServiceChargeTransfer = (id: string) => {
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       transfers: prev.transfers.filter((t) => t.id !== id),
+      deletedTombstones: mergeDeletedTombstones(prev.deletedTombstones, {
+        transfers: [id],
+      }),
     }));
   };
 
@@ -1938,7 +2030,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       id: `fund-${Date.now()}`,
       date: deposit.date || TODAY_ISO,
     };
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       fundDeposits: [newDeposit, ...prev.fundDeposits],
     }));
@@ -1946,20 +2038,26 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteFundDeposit = (id: string) => {
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       fundDeposits: prev.fundDeposits.filter((d) => d.id !== id),
+      deletedTombstones: mergeDeletedTombstones(prev.deletedTombstones, {
+        fundDeposits: [id],
+      }),
     }));
   };
 
   const addEmployee = (input: NewEmployeeInput): PortalEmployee => {
-    const maxCodeNum = state.employees.reduce((max, emp) => {
+    const current = latestStateRef.current;
+    const maxCodeNum = current.employees.reduce((max, emp) => {
       const n = parseInt(String(emp.employeeCode || '').replace(/\D+/g, ''), 10);
       return Number.isFinite(n) && n > max ? n : max;
     }, 0);
-    const nextCodeNum = Math.max(maxCodeNum + 1, state.employees.length + 1);
+    const nextCodeNum = Math.max(maxCodeNum + 1, current.employees.length + 1);
     const assignedRole =
-      state.roles.find((r) => r.id === input.roleId) ?? state.roles[0] ?? SEED_ROLES[0];
+      current.roles.find((r) => r.id === input.roleId) ??
+      current.roles[0] ??
+      SEED_ROLES[0];
     const isCustom =
       input.permissionMode === 'custom' && Boolean(input.customPermissions);
     const newEmp: PortalEmployee = {
@@ -1979,7 +2077,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       status: input.status,
       createdAt: TODAY_ISO,
     };
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       employees: [newEmp, ...prev.employees],
     }));
@@ -1990,7 +2088,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     id: string,
     patch: Partial<Omit<PortalEmployee, 'id' | 'employeeCode'>>,
   ) => {
-    setState((prev) => {
+    commitLocalState((prev) => {
       const resolvedRole = patch.roleId
         ? prev.roles.find((r) => r.id === patch.roleId)
         : undefined;
@@ -2021,15 +2119,19 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteEmployee = (id: string) => {
-    setState((prev) => {
+    commitLocalState((prev) => {
       if (prev.employees.length <= 1) return prev;
       const remaining = prev.employees.filter((e) => e.id !== id);
+      if (remaining.length === 0) return prev;
       const nextActiveId =
         prev.activeEmployeeId === id ? remaining[0].id : prev.activeEmployeeId;
       return {
         ...prev,
         employees: remaining,
         activeEmployeeId: nextActiveId,
+        deletedTombstones: mergeDeletedTombstones(prev.deletedTombstones, {
+          employees: [id],
+        }),
       };
     });
   };
@@ -2097,7 +2199,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       createdAt: TODAY_ISO,
       permissions: normalizeRolePermissions(input.permissions),
     };
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       roles: [...prev.roles, newRole],
     }));
@@ -2105,7 +2207,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const updateRole = (id: string, patch: Partial<Omit<PortalRole, 'id'>>) => {
-    setState((prev) => {
+    commitLocalState((prev) => {
       const nextRoles = prev.roles.map((r) =>
         r.id === id
           ? {
@@ -2132,19 +2234,20 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const deleteRole = (id: string): { ok: boolean; error?: string } => {
-    const target = state.roles.find((r) => r.id === id);
+    const current = latestStateRef.current;
+    const target = current.roles.find((r) => r.id === id);
     if (!target) return { ok: false, error: 'Role not found.' };
     if (target.isSystem) {
       return { ok: false, error: 'Super Admin is a protected system role and cannot be deleted.' };
     }
-    const assignedCount = state.employees.filter((e) => e.roleId === id).length;
+    const assignedCount = current.employees.filter((e) => e.roleId === id).length;
     if (assignedCount > 0) {
       return {
         ok: false,
         error: `Cannot delete "${target.name}" while ${assignedCount} employee(s) are assigned to it. Reassign those employees first.`,
       };
     }
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       roles: prev.roles.filter((r) => r.id !== id),
     }));
@@ -2182,6 +2285,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       | 'employees'
       | 'roles'
       | 'discordConfig'
+      | 'deletedTombstones'
     >,
   ): string =>
     JSON.stringify({
@@ -2195,6 +2299,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       expenseCategories: data.expenseCategories,
       employees: data.employees,
       roles: data.roles,
+      deletedTombstones: normalizeDeletedTombstones(data.deletedTombstones),
       discordConfig: {
         newConnection: {
           url: data.discordConfig.newConnection.url,
@@ -2215,14 +2320,107 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       },
     });
 
+  const applyTombstonesToState = (
+    target: InternalIspState,
+    tombstones: DeletedTombstones,
+  ): { state: InternalIspState; changed: boolean } => {
+    const custSet = new Set(tombstones.customers);
+    const empSet = new Set(tombstones.employees);
+    const expSet = new Set(tombstones.expenses);
+    const distSet = new Set(tombstones.distributions);
+    const loanSet = new Set(tombstones.loans);
+    const depSet = new Set(tombstones.fundDeposits);
+    const trSet = new Set(tombstones.transfers);
+
+    const nextCustomers = dedupeById(target.customers).filter(
+      (c) => !custSet.has(c.id),
+    );
+    const nextDistributions = dedupeById(target.distributions).filter(
+      (d) => !distSet.has(d.id) && !custSet.has(d.customerId),
+    );
+    const nextExpenses = dedupeById(target.expenses).filter(
+      (e) => !expSet.has(e.id),
+    );
+    const nextLoans = dedupeById(target.loans).filter(
+      (l) => !loanSet.has(l.id),
+    );
+    const nextTransfers = dedupeById(target.transfers).filter(
+      (t) => !trSet.has(t.id),
+    );
+    const nextFundDeposits = dedupeById(target.fundDeposits).filter(
+      (d) => !depSet.has(d.id),
+    );
+    const filteredEmployees = dedupeById(target.employees).filter(
+      (e) => !empSet.has(e.id),
+    );
+    const nextEmployees =
+      filteredEmployees.length > 0 ? filteredEmployees : target.employees;
+    const nextActiveId = nextEmployees.some(
+      (emp) => emp.id === target.activeEmployeeId,
+    )
+      ? target.activeEmployeeId
+      : nextEmployees[0]?.id || target.activeEmployeeId;
+
+    const changed =
+      nextCustomers.length !== target.customers.length ||
+      nextDistributions.length !== target.distributions.length ||
+      nextExpenses.length !== target.expenses.length ||
+      nextLoans.length !== target.loans.length ||
+      nextTransfers.length !== target.transfers.length ||
+      nextFundDeposits.length !== target.fundDeposits.length ||
+      nextEmployees.length !== target.employees.length ||
+      JSON.stringify(tombstones) !== JSON.stringify(target.deletedTombstones);
+
+    return {
+      changed,
+      state: {
+        ...target,
+        customers: nextCustomers,
+        distributions: nextDistributions,
+        expenses: nextExpenses,
+        loans: nextLoans,
+        transfers: nextTransfers,
+        fundDeposits: nextFundDeposits,
+        employees: nextEmployees,
+        activeEmployeeId: nextActiveId,
+        deletedTombstones: tombstones,
+      },
+    };
+  };
+
   const mergeAppsScriptSnapshot = (
     prev: InternalIspState,
     snapshot: Partial<PersistedIspState>,
   ): InternalIspState => {
-    const nextEmployees =
+    const mergedTombstones = mergeDeletedTombstones(
+      prev.deletedTombstones,
+      snapshot.deletedTombstones,
+    );
+    const deletedCustSet = new Set(mergedTombstones.customers);
+    const deletedEmpSet = new Set(mergedTombstones.employees);
+    const deletedExpSet = new Set(mergedTombstones.expenses);
+    const deletedDistSet = new Set(mergedTombstones.distributions);
+    const deletedLoanSet = new Set(mergedTombstones.loans);
+    const deletedDepSet = new Set(mergedTombstones.fundDeposits);
+    const deletedTrSet = new Set(mergedTombstones.transfers);
+
+    const rawEmployees =
       Array.isArray(snapshot.employees) && snapshot.employees.length > 0
         ? snapshot.employees
         : prev.employees;
+    const filteredEmployees = dedupeById(rawEmployees).filter(
+      (emp) => !deletedEmpSet.has(emp.id),
+    );
+    const fallbackPrevEmployees = dedupeById(prev.employees).filter(
+      (emp) => !deletedEmpSet.has(emp.id),
+    );
+    const nextEmployees =
+      filteredEmployees.length > 0
+        ? filteredEmployees
+        : fallbackPrevEmployees.length > 0
+          ? fallbackPrevEmployees
+          : SEED_EMPLOYEES;
+
     const preservedActiveId = nextEmployees.some(
       (emp) => emp.id === prev.activeEmployeeId,
     )
@@ -2253,39 +2451,60 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         )
       : prev.discordConfig;
 
-    return {
-      ...prev,
-      customers: Array.isArray(snapshot.customers)
-        ? snapshot.customers
-        : prev.customers,
-      distributions: Array.isArray(snapshot.distributions)
+    const nextCustomers = dedupeById(
+      Array.isArray(snapshot.customers) ? snapshot.customers : prev.customers,
+    ).filter((c) => !deletedCustSet.has(c.id));
+
+    const nextDistributions = dedupeById(
+      Array.isArray(snapshot.distributions)
         ? snapshot.distributions
         : prev.distributions,
-      expenses: Array.isArray(snapshot.expenses)
-        ? snapshot.expenses
-        : prev.expenses,
-      loans: Array.isArray(snapshot.loans)
-        ? normalizeLoans(snapshot.loans)
-        : prev.loans,
-      transfers: Array.isArray(snapshot.transfers)
-        ? snapshot.transfers
-        : prev.transfers,
-      fundDeposits: Array.isArray(snapshot.fundDeposits)
+    ).filter((d) => !deletedDistSet.has(d.id) && !deletedCustSet.has(d.customerId));
+
+    const nextExpenses = dedupeById(
+      Array.isArray(snapshot.expenses) ? snapshot.expenses : prev.expenses,
+    ).filter((e) => !deletedExpSet.has(e.id));
+
+    const nextLoans = dedupeById(
+      Array.isArray(snapshot.loans) ? normalizeLoans(snapshot.loans) : prev.loans,
+    ).filter((l) => !deletedLoanSet.has(l.id));
+
+    const nextTransfers = dedupeById(
+      Array.isArray(snapshot.transfers) ? snapshot.transfers : prev.transfers,
+    ).filter((t) => !deletedTrSet.has(t.id));
+
+    const nextFundDeposits = dedupeById(
+      Array.isArray(snapshot.fundDeposits)
         ? snapshot.fundDeposits
         : prev.fundDeposits,
+    ).filter((d) => !deletedDepSet.has(d.id));
+
+    const nextRoles =
+      Array.isArray(snapshot.roles) && snapshot.roles.length > 0
+        ? dedupeById(
+            snapshot.roles.map((r) => ({
+              ...r,
+              permissions: normalizeRolePermissions(r.permissions),
+            })),
+          )
+        : prev.roles;
+
+    return {
+      ...prev,
+      customers: nextCustomers,
+      distributions: nextDistributions,
+      expenses: nextExpenses,
+      loans: nextLoans,
+      transfers: nextTransfers,
+      fundDeposits: nextFundDeposits,
       catalog: snapshot.catalog ? snapshot.catalog : prev.catalog,
       expenseCategories: snapshot.expenseCategories
         ? normalizeExpenseCategories(snapshot.expenseCategories)
         : prev.expenseCategories,
-      roles:
-        Array.isArray(snapshot.roles) && snapshot.roles.length > 0
-          ? snapshot.roles.map((r) => ({
-              ...r,
-              permissions: normalizeRolePermissions(r.permissions),
-            }))
-          : prev.roles,
+      roles: nextRoles,
       employees: nextEmployees,
       activeEmployeeId: preservedActiveId,
+      deletedTombstones: mergedTombstones,
       discordConfig: mergedDiscordConfig,
       appsScriptConfig: {
         ...prev.appsScriptConfig,
@@ -2299,12 +2518,19 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setState((prev) => {
       const merged = mergeAppsScriptSnapshot(prev, snapshot);
       const nextFp = buildDataFingerprint(merged);
+      localMutationVersionRef.current += 1;
+      latestStateRef.current = merged;
       lastSyncedFingerprintRef.current = nextFp;
       lastSyncedTabFingerprintsRef.current = buildSectionTabFingerprints(merged);
       hasCompletedInitialPullRef.current = true;
       hasPendingLocalPushRef.current = false;
       writeSyncCheckpoint(false, nextFp);
       lastPullCompletedAtRef.current = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      } catch {
+        // Ignore quota errors
+      }
       return merged;
     });
   };
@@ -2356,10 +2582,10 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         // Multi-device safety:
         // - If scopedTabs is specified (e.g. mobile Registration/Expense submit), pull ONLY the matching
-        //   canonical tab(s) to union-merge and push ONLY scopedTabs so unpulled tabs (Fund_Deposits,
-        //   Business_Loans, Product_Ledger, etc.) are NEVER overwritten!
+        //   canonical tab(s) + System_Meta (for deleted tombstones) so unpulled tabs (Fund_Deposits,
+        //   Business_Loans, Product_Ledger, etc.) are NEVER overwritten and deleted records are NEVER resurrected!
         // - If doing a full push while initial pull hasn't completed yet, pull all canonical tabs first
-        //   and union-merge any missing remote records so existing banking/customer records stay safe.
+        //   and union-merge any missing remote records while respecting merged deletedTombstones.
         const shouldMergeAll = !scopedTabs && !hasCompletedInitialPullRef.current;
         const shouldMergeCustomers =
           shouldMergeAll ||
@@ -2376,6 +2602,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             : ([
                 ...(shouldMergeCustomers ? (['Customers'] as SheetTabName[]) : []),
                 ...(shouldMergeExpenses ? (['Expenses'] as SheetTabName[]) : []),
+                'System_Meta',
               ] as SheetTabName[]);
 
           try {
@@ -2384,7 +2611,21 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               tabsToMerge,
             );
             let currentLatest = latestStateRef.current;
-            let didMerge = false;
+            const mergedTombstones = mergeDeletedTombstones(
+              currentLatest.deletedTombstones,
+              remoteRes.snapshot.deletedTombstones,
+            );
+            const cleaned = applyTombstonesToState(currentLatest, mergedTombstones);
+            currentLatest = cleaned.state;
+            let didMerge = cleaned.changed;
+
+            const deletedCustSet = new Set(mergedTombstones.customers);
+            const deletedExpSet = new Set(mergedTombstones.expenses);
+            const deletedDistSet = new Set(mergedTombstones.distributions);
+            const deletedLoanSet = new Set(mergedTombstones.loans);
+            const deletedDepSet = new Set(mergedTombstones.fundDeposits);
+            const deletedTrSet = new Set(mergedTombstones.transfers);
+            const deletedEmpSet = new Set(mergedTombstones.employees);
 
             const remoteCustomers = remoteRes.snapshot.customers;
             if (
@@ -2395,7 +2636,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               const localCustomers = currentLatest.customers;
               const localIds = new Set(localCustomers.map((c) => c.id));
               const missingRemote = remoteCustomers.filter(
-                (rc) => !localIds.has(rc.id) && !deletedCustomerIdsRef.current.has(rc.id),
+                (rc) => !localIds.has(rc.id) && !deletedCustSet.has(rc.id),
               );
               if (missingRemote.length > 0) {
                 const remoteWorkOrders = new Set(
@@ -2415,7 +2656,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 });
                 currentLatest = {
                   ...currentLatest,
-                  customers: [...resolvedLocal, ...missingRemote],
+                  customers: dedupeById([...resolvedLocal, ...missingRemote]),
                 };
                 didMerge = true;
               }
@@ -2430,7 +2671,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               const localExpenses = currentLatest.expenses;
               const localIds = new Set(localExpenses.map((e) => e.id));
               const missingRemote = remoteExpenses.filter(
-                (re) => !localIds.has(re.id) && !deletedExpenseIdsRef.current.has(re.id),
+                (re) => !localIds.has(re.id) && !deletedExpSet.has(re.id),
               );
               if (missingRemote.length > 0) {
                 const remoteReqIds = new Set(
@@ -2450,7 +2691,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 });
                 currentLatest = {
                   ...currentLatest,
-                  expenses: [...resolvedLocal, ...missingRemote],
+                  expenses: dedupeById([...resolvedLocal, ...missingRemote]),
                 };
                 didMerge = true;
               }
@@ -2460,40 +2701,55 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               const mergeById = <T extends { id: string }>(
                 localArr: T[],
                 remoteArr: T[] | undefined,
+                deletedSet: Set<string>,
               ): { merged: T[]; changed: boolean } => {
                 if (!Array.isArray(remoteArr) || remoteArr.length === 0) {
                   return { merged: localArr, changed: false };
                 }
                 const localIds = new Set(localArr.map((x) => x.id));
-                const missing = remoteArr.filter((x) => !localIds.has(x.id));
+                const missing = remoteArr.filter(
+                  (x) => !localIds.has(x.id) && !deletedSet.has(x.id),
+                );
                 if (missing.length === 0) {
                   return { merged: localArr, changed: false };
                 }
-                return { merged: [...localArr, ...missing], changed: true };
+                return { merged: dedupeById([...localArr, ...missing]), changed: true };
               };
 
               const distMerge = mergeById(
                 currentLatest.distributions,
-                remoteRes.snapshot.distributions,
+                remoteRes.snapshot.distributions?.filter(
+                  (d) => !deletedCustSet.has(d.customerId),
+                ),
+                deletedDistSet,
               );
               const loanMerge = mergeById(
                 currentLatest.loans,
                 remoteRes.snapshot.loans,
+                deletedLoanSet,
               );
               const fundMerge = mergeById(
                 currentLatest.fundDeposits,
                 remoteRes.snapshot.fundDeposits,
+                deletedDepSet,
               );
               const trMerge = mergeById(
                 currentLatest.transfers,
                 remoteRes.snapshot.transfers,
+                deletedTrSet,
+              );
+              const empMerge = mergeById(
+                currentLatest.employees,
+                remoteRes.snapshot.employees,
+                deletedEmpSet,
               );
 
               if (
                 distMerge.changed ||
                 loanMerge.changed ||
                 fundMerge.changed ||
-                trMerge.changed
+                trMerge.changed ||
+                empMerge.changed
               ) {
                 currentLatest = {
                   ...currentLatest,
@@ -2501,6 +2757,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   loans: loanMerge.merged,
                   fundDeposits: fundMerge.merged,
                   transfers: trMerge.merged,
+                  employees: empMerge.merged,
                 };
                 didMerge = true;
               }
@@ -2523,6 +2780,9 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 loans: snapshotToPush.loans,
                 fundDeposits: snapshotToPush.fundDeposits,
                 transfers: snapshotToPush.transfers,
+                employees: snapshotToPush.employees,
+                activeEmployeeId: snapshotToPush.activeEmployeeId,
+                deletedTombstones: snapshotToPush.deletedTombstones,
               }));
             }
           } catch {
@@ -2659,10 +2919,18 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setAutoSyncState('syncing');
     setLastSyncError(null);
 
+    const pullStartMutationVersion = localMutationVersionRef.current;
+
     try {
       const loaded = await pullDatabaseFromAppsScript(
         latestStateRef.current.appsScriptConfig,
       );
+      if (localMutationVersionRef.current !== pullStartMutationVersion) {
+        return {
+          ok: false,
+          message: 'Local edits occurred while syncing; retrying save first.',
+        };
+      }
       const currentState = latestStateRef.current;
       const nextMerged = mergeAppsScriptSnapshot(currentState, {
         ...loaded.snapshot,
@@ -2683,6 +2951,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       lastPullCompletedAtRef.current = Date.now();
       hasPendingLocalPushRef.current = false;
       writeSyncCheckpoint(false, nextFp);
+      latestStateRef.current = nextMerged;
 
       recordServerSyncCounts({
         Customers: loaded.counts.customers,
@@ -2732,6 +3001,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         employees: state.employees,
         roles: state.roles,
         discordConfig: state.discordConfig,
+        deletedTombstones: state.deletedTombstones,
       }),
     [
       state.customers,
@@ -2745,15 +3015,13 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       state.employees,
       state.roles,
       state.discordConfig,
+      state.deletedTombstones,
     ],
   );
 
-  const latestStateRef = useRef(state);
-  latestStateRef.current = state;
-
   // Live Two-Way Auto-Pull from Google Sheet:
   // 1) Immediate pull on boot / connection
-  // 2) Background live polling every 15s while tab is visible
+  // 2) Background live polling every 8s while tab is visible
   // 3) Instant refresh when switching back to tab, focusing window, or reconnecting online
   useEffect(() => {
     const webAppUrl = state.appsScriptConfig.webAppUrl;
@@ -2788,6 +3056,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
 
       isPullingRef.current = true;
+      const pullStartMutationVersion = localMutationVersionRef.current;
       if (isInitial) {
         setAutoSyncState('syncing');
       }
@@ -2796,10 +3065,45 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const loaded = await pullDatabaseFromAppsScript(cfg);
         if (cancelled) return;
 
-        // If user made a local edit while this pull was in flight, let the local push win
-        if (isPushingRef.current || hasPendingLocalPushRef.current) {
+        // If user made any local edit/delete while this pull was in flight, discard stale pull result!
+        if (
+          isPushingRef.current ||
+          hasPendingLocalPushRef.current ||
+          localMutationVersionRef.current !== pullStartMutationVersion
+        ) {
           return;
         }
+
+        const currentState = latestStateRef.current;
+        const mergedTombstones = mergeDeletedTombstones(
+          currentState.deletedTombstones,
+          loaded.snapshot.deletedTombstones,
+        );
+        const delCustSet = new Set(mergedTombstones.customers);
+        const delDistSet = new Set(mergedTombstones.distributions);
+        const delExpSet = new Set(mergedTombstones.expenses);
+        const delLoanSet = new Set(mergedTombstones.loans);
+        const delDepSet = new Set(mergedTombstones.fundDeposits);
+        const delTrSet = new Set(mergedTombstones.transfers);
+
+        const nonDeletedLocalCustomers = currentState.customers.filter(
+          (c) => !delCustSet.has(c.id),
+        );
+        const nonDeletedLocalDistributions = currentState.distributions.filter(
+          (d) => !delDistSet.has(d.id) && !delCustSet.has(d.customerId),
+        );
+        const nonDeletedLocalExpenses = currentState.expenses.filter(
+          (e) => !delExpSet.has(e.id),
+        );
+        const nonDeletedLocalLoans = currentState.loans.filter(
+          (l) => !delLoanSet.has(l.id),
+        );
+        const nonDeletedLocalFundDeposits = currentState.fundDeposits.filter(
+          (d) => !delDepSet.has(d.id),
+        );
+        const nonDeletedLocalTransfers = currentState.transfers.filter(
+          (t) => !delTrSet.has(t.id),
+        );
 
         const remoteTotalRecords =
           loaded.counts.customers +
@@ -2809,20 +3113,24 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           loaded.counts.fundDeposits +
           loaded.counts.transfers;
 
-        const currentState = latestStateRef.current;
         const localTotalRecords =
-          currentState.customers.length +
-          currentState.distributions.length +
-          currentState.expenses.length +
-          currentState.loans.length +
-          currentState.fundDeposits.length +
-          currentState.transfers.length;
+          nonDeletedLocalCustomers.length +
+          nonDeletedLocalDistributions.length +
+          nonDeletedLocalExpenses.length +
+          nonDeletedLocalLoans.length +
+          nonDeletedLocalFundDeposits.length +
+          nonDeletedLocalTransfers.length;
 
-        // If remote sheet has 0 business records while local already has records
-        // (even if the sheet already has a default Super Admin employee row),
-        // push local records up instead of wiping local records!
-        if (
+        // Only preserve local records when remote Sheet is empty IF this browser has unpushed local edits
+        // or has never completed a sync before. Once synced, an empty remote collection means records
+        // were deleted on another device and MUST NOT be resurrected from stale localStorage!
+        const canPreserveMissingRemote =
           isInitial &&
+          (hasPendingLocalPushRef.current ||
+            lastSyncedFingerprintRef.current === null);
+
+        if (
+          canPreserveMissingRemote &&
           remoteTotalRecords === 0 &&
           localTotalRecords > 0 &&
           cfg.autoSync
@@ -2833,67 +3141,66 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         const preservedFromLocal =
-          isInitial &&
+          canPreserveMissingRemote &&
           Boolean(
             (loaded.snapshot.customers &&
               loaded.snapshot.customers.length === 0 &&
-              currentState.customers.length > 0) ||
+              nonDeletedLocalCustomers.length > 0) ||
               (loaded.snapshot.distributions &&
                 loaded.snapshot.distributions.length === 0 &&
-                currentState.distributions.length > 0) ||
+                nonDeletedLocalDistributions.length > 0) ||
               (loaded.snapshot.expenses &&
                 loaded.snapshot.expenses.length === 0 &&
-                currentState.expenses.length > 0) ||
+                nonDeletedLocalExpenses.length > 0) ||
               (loaded.snapshot.loans &&
                 loaded.snapshot.loans.length === 0 &&
-                currentState.loans.length > 0) ||
+                nonDeletedLocalLoans.length > 0) ||
               (loaded.snapshot.fundDeposits &&
                 loaded.snapshot.fundDeposits.length === 0 &&
-                currentState.fundDeposits.length > 0) ||
+                nonDeletedLocalFundDeposits.length > 0) ||
               (loaded.snapshot.transfers &&
                 loaded.snapshot.transfers.length === 0 &&
-                currentState.transfers.length > 0),
+                nonDeletedLocalTransfers.length > 0),
           );
 
-        // Preserve any local unpushed business collections if remote Sheet returned 0 rows for them on initial boot
-        const safeSnapshot = isInitial
+        const safeSnapshot = canPreserveMissingRemote
           ? {
               ...loaded.snapshot,
               customers:
                 loaded.snapshot.customers &&
                 loaded.snapshot.customers.length === 0 &&
-                currentState.customers.length > 0
-                  ? currentState.customers
+                nonDeletedLocalCustomers.length > 0
+                  ? nonDeletedLocalCustomers
                   : loaded.snapshot.customers,
               distributions:
                 loaded.snapshot.distributions &&
                 loaded.snapshot.distributions.length === 0 &&
-                currentState.distributions.length > 0
-                  ? currentState.distributions
+                nonDeletedLocalDistributions.length > 0
+                  ? nonDeletedLocalDistributions
                   : loaded.snapshot.distributions,
               expenses:
                 loaded.snapshot.expenses &&
                 loaded.snapshot.expenses.length === 0 &&
-                currentState.expenses.length > 0
-                  ? currentState.expenses
+                nonDeletedLocalExpenses.length > 0
+                  ? nonDeletedLocalExpenses
                   : loaded.snapshot.expenses,
               loans:
                 loaded.snapshot.loans &&
                 loaded.snapshot.loans.length === 0 &&
-                currentState.loans.length > 0
-                  ? currentState.loans
+                nonDeletedLocalLoans.length > 0
+                  ? nonDeletedLocalLoans
                   : loaded.snapshot.loans,
               fundDeposits:
                 loaded.snapshot.fundDeposits &&
                 loaded.snapshot.fundDeposits.length === 0 &&
-                currentState.fundDeposits.length > 0
-                  ? currentState.fundDeposits
+                nonDeletedLocalFundDeposits.length > 0
+                  ? nonDeletedLocalFundDeposits
                   : loaded.snapshot.fundDeposits,
               transfers:
                 loaded.snapshot.transfers &&
                 loaded.snapshot.transfers.length === 0 &&
-                currentState.transfers.length > 0
-                  ? currentState.transfers
+                nonDeletedLocalTransfers.length > 0
+                  ? nonDeletedLocalTransfers
                   : loaded.snapshot.transfers,
             }
           : loaded.snapshot;
@@ -3153,7 +3460,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     }
 
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       discordConfig: {
         ...prev.discordConfig,
@@ -3173,7 +3480,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     eventKey: DiscordEventKey,
     enabled: boolean,
   ) => {
-    setState((prev) => {
+    commitLocalState((prev) => {
       const current = prev.discordConfig[eventKey];
       if (!current.url) return prev;
       return {
@@ -3190,7 +3497,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const disconnectDiscordChannel = (eventKey: DiscordEventKey) => {
-    setState((prev) => ({
+    commitLocalState((prev) => ({
       ...prev,
       discordConfig: {
         ...prev.discordConfig,
@@ -3251,10 +3558,20 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       employees: SEED_EMPLOYEES,
       roles: SEED_ROLES,
       activeEmployeeId: SEED_EMPLOYEES[0].id,
-      appsScriptConfig: state.appsScriptConfig,
-      discordConfig: state.discordConfig,
+      deletedTombstones: createEmptyDeletedTombstones(),
+      appsScriptConfig: latestStateRef.current.appsScriptConfig,
+      discordConfig: latestStateRef.current.discordConfig,
     };
+    localMutationVersionRef.current += 1;
     lastSyncedTabFingerprintsRef.current = {};
+    latestStateRef.current = fresh;
+    hasPendingLocalPushRef.current = false;
+    writeSyncCheckpoint(false, null);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    } catch {
+      // Ignore quota errors
+    }
     setState(fresh);
   };
 
@@ -3303,6 +3620,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       registerCustomer,
       updateCustomerStatusAndDate,
       deleteCustomer,
+      deleteCustomers,
       saveProductDistribution,
       deleteProductDistribution,
       updateMaterialCatalog,

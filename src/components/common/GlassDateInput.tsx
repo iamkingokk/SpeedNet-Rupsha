@@ -203,8 +203,10 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
 
   const sizeClasses =
     size === 'sm'
-      ? 'px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs rounded-lg gap-1.5 min-w-0 sm:min-w-[148px]'
-      : 'px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-xl gap-2 min-w-0 sm:min-w-[168px]';
+      ? 'px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-[13px] sm:text-xs rounded-lg gap-1.5 min-w-0 sm:min-w-[148px]'
+      : 'px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-xl gap-2 min-w-0 sm:min-w-[168px]';
+
+  const clearPadClass = allowClear && value && !disabled ? 'pr-9' : '';
 
   const borderClasses = hasError
     ? 'border-red-400 focus:ring-red-200'
@@ -223,7 +225,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={handleOpenToggle}
-        className={`w-full flex items-center justify-between text-left bg-white/75 backdrop-blur-md border shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] focus:outline-none focus:ring-2 transition-all ${sizeClasses} ${borderClasses} ${
+        className={`w-full flex items-center justify-between text-left bg-white/75 backdrop-blur-md border shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] focus:outline-none focus:ring-2 transition-all ${sizeClasses} ${clearPadClass} ${borderClasses} ${
           disabled
             ? 'opacity-60 cursor-not-allowed'
             : 'cursor-pointer hover:bg-white/90'
@@ -255,7 +257,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
             onChange('');
             setOpen(false);
           }}
-          className="absolute right-2 p-0.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer"
+          className="absolute right-1 p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -309,13 +311,13 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
                 <button
                   type="button"
                   onClick={applyTypedDate}
-                  className="px-3 py-2 sm:py-1.5 min-h-[36px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-lg cursor-pointer shrink-0"
+                  className="px-3.5 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-lg cursor-pointer shrink-0"
                 >
                   Set
                 </button>
               </div>
               {typedError && (
-                <p className="text-[11px] text-rose-600 mt-1">
+                <p className="text-xs text-rose-600 mt-1">
                   Use dd-mm-yyyy (e.g. 01-01-2026) or 1 January 2026
                 </p>
               )}
@@ -327,7 +329,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
                 type="button"
                 aria-label="Previous month"
                 onClick={handlePrevMonth}
-                className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                className="p-2 min-w-[42px] min-h-[42px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -337,7 +339,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
                   aria-label="Select month"
                   value={viewMonth}
                   onChange={(e) => setViewMonth(Number(e.target.value))}
-                  className="px-2 py-1.5 sm:py-1 text-xs font-semibold text-slate-800 rounded-lg border border-slate-200/80 bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+                  className="px-2 py-2 sm:py-1 text-xs font-semibold text-slate-800 rounded-lg border border-slate-200/80 bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
                 >
                   {MONTH_NAMES.map((m, idx) => (
                     <option key={m} value={idx}>
@@ -349,7 +351,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
                   aria-label="Select year"
                   value={viewYear}
                   onChange={(e) => setViewYear(Number(e.target.value))}
-                  className="px-2 py-1.5 sm:py-1 text-xs font-mono font-semibold text-slate-800 rounded-lg border border-slate-200/80 bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer tabular-nums"
+                  className="px-2 py-2 sm:py-1 text-xs font-mono font-semibold text-slate-800 rounded-lg border border-slate-200/80 bg-white/85 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer tabular-nums"
                 >
                   {YEARS.map((y) => (
                     <option key={y} value={y}>
@@ -363,7 +365,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
                 type="button"
                 aria-label="Next month"
                 onClick={handleNextMonth}
-                className="p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                className="p-2 min-w-[42px] min-h-[42px] sm:min-w-[36px] sm:min-h-[36px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -374,7 +376,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
               {WEEKDAYS.map((wd) => (
                 <span
                   key={wd}
-                  className="text-[11px] font-semibold text-slate-400 py-1"
+                  className="text-xs sm:text-[11px] font-semibold text-slate-400 py-1"
                 >
                   {wd}
                 </span>
@@ -393,7 +395,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
                     aria-label={formatDisplayDate(cell.iso)}
                     aria-pressed={isSelected}
                     onClick={() => handleSelectIso(cell.iso)}
-                    className={`h-9 sm:h-8 w-full rounded-lg text-xs font-medium tabular-nums transition-all cursor-pointer flex items-center justify-center ${
+                    className={`h-10 sm:h-8 w-full rounded-lg text-sm sm:text-xs font-medium tabular-nums transition-all cursor-pointer flex items-center justify-center ${
                       isSelected
                         ? 'glass-btn-primary text-white font-bold shadow-sm'
                         : cell.inCurrentMonth
@@ -414,11 +416,11 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
               <button
                 type="button"
                 onClick={() => handleSelectIso(TODAY_ISO)}
-                className="font-semibold text-blue-700 hover:text-blue-800 cursor-pointer"
+                className="py-1.5 px-1 font-semibold text-blue-700 hover:text-blue-800 cursor-pointer"
               >
                 Today ({formatDisplayDate(TODAY_ISO)})
               </button>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 {allowClear && (
                   <button
                     type="button"
@@ -426,7 +428,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
                       onChange('');
                       setOpen(false);
                     }}
-                    className="font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
+                    className="py-1.5 px-1 font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
                   >
                     Clear
                   </button>
@@ -434,7 +436,7 @@ export const GlassDateInput: React.FC<GlassDateInputProps> = ({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+                  className="py-1.5 px-1 font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   Close
                 </button>

@@ -44,7 +44,7 @@ function renderNetSettlement(amount: number, positiveLabel: string) {
         {formatSignedBdt(amount, true)}
       </span>
       <span
-        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold leading-none whitespace-nowrap ${
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs sm:text-[11px] font-semibold leading-none whitespace-nowrap ${
           isPositive
             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70'
             : 'bg-rose-50 text-rose-700 border border-rose-200/70'
@@ -150,7 +150,7 @@ export const CostLedgerReports: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowFormula((v) => !v)}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
             Audit Formula
@@ -158,7 +158,7 @@ export const CostLedgerReports: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
             Export CSV
@@ -192,7 +192,7 @@ export const CostLedgerReports: React.FC = () => {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
+            <p className="text-xs font-semibold text-slate-600">
               Gross Material Cost
             </p>
             <Package className="w-4 h-4 text-amber-600 shrink-0" aria-hidden="true" />
@@ -200,14 +200,14 @@ export const CostLedgerReports: React.FC = () => {
           <p className="text-base sm:text-2xl font-bold font-mono text-slate-900 mt-1.5 sm:mt-2 tabular-nums">
             {formatBdt(metrics.grossMaterialCost, true)}
           </p>
-          <p className="text-[10.5px] sm:text-[11px] text-amber-700 mt-1 hidden sm:block">
+          <p className="text-xs sm:text-[11px] text-amber-700 mt-1 leading-snug">
             Fiber, patch cords &amp; TJ hardware
           </p>
         </div>
 
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
+            <p className="text-xs font-semibold text-slate-600">
               Service Fee Collected
             </p>
             <Wallet className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
@@ -215,14 +215,14 @@ export const CostLedgerReports: React.FC = () => {
           <p className="text-base sm:text-2xl font-bold font-mono text-emerald-700 mt-1.5 sm:mt-2 tabular-nums">
             {formatBdt(metrics.serviceFeeCollected, true)}
           </p>
-          <p className="text-[10.5px] sm:text-[11px] text-emerald-700 mt-1 hidden sm:block">
+          <p className="text-xs sm:text-[11px] text-emerald-700 mt-1 leading-snug">
             Installation &amp; connection fees received
           </p>
         </div>
 
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
+            <p className="text-xs font-semibold text-slate-600">
               Unrecovered Deficit
             </p>
             <TrendingDown className="w-4 h-4 text-rose-600 shrink-0" aria-hidden="true" />
@@ -230,14 +230,14 @@ export const CostLedgerReports: React.FC = () => {
           <p className="text-base sm:text-2xl font-bold font-mono text-rose-700 mt-1.5 sm:mt-2 tabular-nums">
             {formatBdt(metrics.unrecoveredDeficit, true)}
           </p>
-          <p className="text-[10.5px] sm:text-[11px] text-rose-700 mt-1 hidden sm:block">
+          <p className="text-xs sm:text-[11px] text-rose-700 mt-1 leading-snug">
             Material subsidies not covered by fee
           </p>
         </div>
 
         <div className="glass-panel rounded-2xl p-3.5 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] sm:text-xs font-semibold text-slate-600">
+            <p className="text-xs font-semibold text-slate-600">
               Net Balance / Surplus
             </p>
             <Scale className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
@@ -249,7 +249,7 @@ export const CostLedgerReports: React.FC = () => {
           >
             {formatSignedBdt(metrics.netBalance, true)}
           </p>
-          <p className="text-[10.5px] sm:text-[11px] text-slate-500 mt-1 tabular-nums">
+          <p className="text-xs sm:text-[11px] text-slate-500 mt-1 tabular-nums leading-snug">
             {metrics.settledCount} settled · {metrics.deficitCount} deficit ·{' '}
             {metrics.totalCount} total
           </p>
@@ -288,21 +288,21 @@ export const CostLedgerReports: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-6 shrink-0 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-6 text-center">
+          <div className="flex items-center justify-around md:justify-start gap-6 shrink-0 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-6 text-center">
             <div>
-              <p className="text-[11px] font-semibold text-slate-500">Settled</p>
+              <p className="text-xs font-semibold text-slate-500">Settled</p>
               <p className="font-mono text-lg font-bold text-emerald-700 tabular-nums">
                 {metrics.settledCount}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold text-slate-500">Deficit</p>
+              <p className="text-xs font-semibold text-slate-500">Deficit</p>
               <p className="font-mono text-lg font-bold text-rose-700 tabular-nums">
                 {metrics.deficitCount}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-slate-500">
                 Total WO
               </p>
               <p className="font-mono text-lg font-bold text-slate-900 tabular-nums">
@@ -319,7 +319,7 @@ export const CostLedgerReports: React.FC = () => {
           <p className="text-xs font-bold text-slate-700">
             Filters &amp; Reconciliation Criteria
           </p>
-          <div className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl overflow-x-auto no-scrollbar max-w-full">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 glass-segment rounded-xl w-full sm:w-auto">
             {(
               [
                 { id: 'all', label: 'All Records' },
@@ -332,7 +332,7 @@ export const CostLedgerReports: React.FC = () => {
                 key={btn.id}
                 type="button"
                 onClick={() => setQuickFilter(btn.id)}
-                className={`px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`flex-1 sm:flex-none px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   quickFilter === btn.id
                     ? 'bg-white text-slate-900 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
@@ -356,7 +356,7 @@ export const CostLedgerReports: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Customer name, work order ID..."
-              className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[40px] text-xs rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
           </div>
 
@@ -388,7 +388,7 @@ export const CostLedgerReports: React.FC = () => {
               setFromDate('');
               setToDate('');
             }}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             Clear Filters
@@ -404,7 +404,7 @@ export const CostLedgerReports: React.FC = () => {
               <h2 className="text-base font-bold text-slate-900">
                 Connection Cost Reconciliation Ledger
               </h2>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 tabular-nums whitespace-nowrap">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200/80 tabular-nums whitespace-nowrap">
                 {filtered.length} {filtered.length === 1 ? 'record' : 'records'}
               </span>
             </div>
@@ -417,13 +417,13 @@ export const CostLedgerReports: React.FC = () => {
           {filtered.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50/80 border border-amber-200/70 text-amber-800 font-mono font-semibold tabular-nums whitespace-nowrap">
-                <span className="font-sans text-[11px] font-medium text-amber-700">
+                <span className="font-sans text-xs font-medium text-amber-700">
                   Gross:
                 </span>
                 {formatBdt(metrics.grossMaterialCost, true)}
               </span>
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/90 border border-slate-200/80 text-slate-800 font-mono font-semibold tabular-nums whitespace-nowrap">
-                <span className="font-sans text-[11px] font-medium text-slate-600">
+                <span className="font-sans text-xs font-medium text-slate-600">
                   Fee:
                 </span>
                 {formatBdt(metrics.serviceFeeCollected, true)}
@@ -435,7 +435,7 @@ export const CostLedgerReports: React.FC = () => {
                     : 'bg-rose-50/90 border-rose-200/80 text-rose-700'
                 }`}
               >
-                <span className="font-sans text-[11px] font-semibold">
+                <span className="font-sans text-xs font-semibold">
                   Net:
                 </span>
                 {formatSignedBdt(metrics.netBalance, true)}
@@ -492,7 +492,7 @@ export const CostLedgerReports: React.FC = () => {
                           <p className="font-semibold text-slate-900 leading-snug">
                             {d.customerName}
                           </p>
-                          <p className="text-[11px] text-slate-500 tabular-nums whitespace-nowrap mt-0.5">
+                          <p className="text-xs md:text-[11px] text-slate-500 tabular-nums whitespace-nowrap mt-0.5">
                             <span className="font-mono">{d.workOrderId}</span> ·{' '}
                             {formatDisplayDate(d.distributedAt)}
                           </p>
@@ -502,7 +502,7 @@ export const CostLedgerReports: React.FC = () => {
                         </div>
                       </td>
                       <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:px-2.5 md:py-3 text-xs font-mono tabular-nums align-middle">
-                        <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        <span className="font-sans text-xs font-semibold text-slate-500 md:hidden">
                           Fiber
                         </span>
                         <div className="text-right md:text-left">
@@ -510,13 +510,13 @@ export const CostLedgerReports: React.FC = () => {
                             {d.fiberMeters}m × ৳{d.fiberRatePerMeter} ={' '}
                             {formatBdt(d.cableCost)}
                           </p>
-                          <p className="text-[11px] text-slate-500 font-sans mt-0.5 leading-snug">
+                          <p className="text-xs md:text-[11px] text-slate-500 font-sans mt-0.5 leading-snug">
                             {d.fiberTypeName}
                           </p>
                         </div>
                       </td>
                       <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:px-2.5 md:py-3 text-xs align-middle leading-snug">
-                        <span className="text-[11px] font-semibold text-slate-500 md:hidden">
+                        <span className="text-xs font-semibold text-slate-500 md:hidden">
                           Accessories
                         </span>
                         <div className="text-right md:text-left">
@@ -535,13 +535,13 @@ export const CostLedgerReports: React.FC = () => {
                         </div>
                       </td>
                       <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:px-2.5 md:py-3 text-right font-mono text-xs font-semibold text-amber-800 tabular-nums whitespace-nowrap align-middle">
-                        <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        <span className="font-sans text-xs font-semibold text-slate-500 md:hidden">
                           Gross Cost
                         </span>
                         <span>{formatBdt(d.totalMaterialCost, true)}</span>
                       </td>
                       <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:px-2.5 md:py-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap align-middle">
-                        <span className="font-sans text-[11px] font-semibold text-slate-500 md:hidden">
+                        <span className="font-sans text-xs font-semibold text-slate-500 md:hidden">
                           Service Fee
                         </span>
                         <span>{formatBdt(d.serviceChargeCollected, true)}</span>
@@ -556,7 +556,7 @@ export const CostLedgerReports: React.FC = () => {
                             onClick={() =>
                               setModalState({ dist: d, tab: 'product' })
                             }
-                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:px-2 md:py-1 min-h-[40px] md:min-h-0 text-xs md:text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer whitespace-nowrap"
+                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:px-2 md:py-1 min-h-[44px] md:min-h-0 text-xs md:text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg cursor-pointer whitespace-nowrap"
                             title="Preview & Download Separate Product Invoice PDF"
                           >
                             <FileText className="w-3.5 h-3.5 md:w-3 md:h-3" aria-hidden="true" />
@@ -567,7 +567,7 @@ export const CostLedgerReports: React.FC = () => {
                             onClick={() =>
                               setModalState({ dist: d, tab: 'financial' })
                             }
-                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:px-2 md:py-1 min-h-[40px] md:min-h-0 text-xs md:text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg cursor-pointer whitespace-nowrap"
+                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-2.5 py-2 md:px-2 md:py-1 min-h-[44px] md:min-h-0 text-xs md:text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg cursor-pointer whitespace-nowrap"
                             title="Preview & Download Financial Profit/Loss Invoice PDF"
                           >
                             <Receipt className="w-3.5 h-3.5 md:w-3 md:h-3" aria-hidden="true" />
@@ -580,7 +580,7 @@ export const CostLedgerReports: React.FC = () => {
                               generateFinancialProfitInvoicePdf(d, cust);
                             }}
                             aria-label={`Download both PDF invoices for ${d.customerName}`}
-                            className="inline-flex items-center justify-center p-2.5 md:p-1.5 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
+                            className="inline-flex items-center justify-center p-2.5 md:p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer"
                             title="Download both PDFs immediately"
                           >
                             <Download className="w-4 h-4 md:w-3.5 md:h-3.5" aria-hidden="true" />
@@ -603,19 +603,19 @@ export const CostLedgerReports: React.FC = () => {
                     {filtered.length === 1 ? 'record' : 'records'})
                   </td>
                   <td className="flex items-center justify-between md:table-cell py-1 md:px-2.5 md:py-3 text-right font-mono font-bold text-amber-800 tabular-nums whitespace-nowrap">
-                    <span className="font-sans text-[11px] text-slate-500 md:hidden">
+                    <span className="font-sans text-xs text-slate-500 md:hidden">
                       Gross Material Cost
                     </span>
                     <span>{formatBdt(metrics.grossMaterialCost, true)}</span>
                   </td>
                   <td className="flex items-center justify-between md:table-cell py-1 md:px-2.5 md:py-3 text-right font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">
-                    <span className="font-sans text-[11px] text-slate-500 md:hidden">
+                    <span className="font-sans text-xs text-slate-500 md:hidden">
                       Service Fee Collected
                     </span>
                     <span>{formatBdt(metrics.serviceFeeCollected, true)}</span>
                   </td>
                   <td className="flex items-center justify-between md:table-cell pt-2 mt-1 border-t border-slate-200 md:border-0 md:mt-0 md:px-2.5 md:py-3 text-right whitespace-nowrap">
-                    <span className="font-sans text-[11px] text-slate-600 md:hidden">
+                    <span className="font-sans text-xs text-slate-600 md:hidden">
                       Net Settlement
                     </span>
                     {renderNetSettlement(metrics.netBalance, 'Surplus')}

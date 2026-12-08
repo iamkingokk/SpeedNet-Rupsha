@@ -495,7 +495,7 @@ export const ExpenseApprovalPage: React.FC = () => {
         {/* Top Command Header */}
         <div className="relative flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-5 sm:pb-6 border-b border-white/12">
           <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-sky-300">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-sky-300">
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               Expense Management · Treasury Approval Desk
             </p>
@@ -512,7 +512,7 @@ export const ExpenseApprovalPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setUserSection('fund-management')}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-emerald-200 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
               <Wallet className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
               Manage Funds
@@ -520,7 +520,7 @@ export const ExpenseApprovalPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setUserSection('expenses-ledger')}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-100 bg-white/10 hover:bg-white/18 border border-white/18 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-100 bg-white/10 hover:bg-white/18 border border-white/18 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
               <Receipt className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
               Expense Report
@@ -528,7 +528,7 @@ export const ExpenseApprovalPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveModule('expense-entry')}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-xl shadow-lg shadow-sky-500/25 transition-colors cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-xl shadow-lg shadow-sky-500/25 transition-colors cursor-pointer whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               Open Expense Entry Form
@@ -541,7 +541,7 @@ export const ExpenseApprovalPage: React.FC = () => {
           {/* 1. Pending Approval */}
           <div className="approval-vault-card rounded-2xl p-3.5 sm:p-5 border-t-2 border-t-amber-400/80">
             <div className="flex items-center justify-between gap-1">
-              <p className="text-[10.5px] sm:text-xs font-bold uppercase tracking-wider text-amber-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
                 Pending Approval
               </p>
               <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center shrink-0">
@@ -554,7 +554,7 @@ export const ExpenseApprovalPage: React.FC = () => {
             >
               {formatBdt(counts.pendingTotal)}
             </p>
-            <p className="text-[10.5px] sm:text-[11px] text-amber-200/80 mt-1 sm:mt-1.5">
+            <p className="text-xs text-amber-200/85 mt-1 sm:mt-1.5 leading-snug">
               {counts.pendingCount} requests · {availableFundsCount}/3 funds
             </p>
           </div>
@@ -562,7 +562,7 @@ export const ExpenseApprovalPage: React.FC = () => {
           {/* 2. Service Charge Pool */}
           <div className="approval-vault-card rounded-2xl p-3.5 sm:p-5 border-t-2 border-t-emerald-400/80">
             <div className="flex items-center justify-between gap-1">
-              <p className="text-[10.5px] sm:text-xs font-bold uppercase tracking-wider text-emerald-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
                 Service Charge Pool
               </p>
               <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-400/15 text-emerald-300 flex items-center justify-center shrink-0">
@@ -577,7 +577,7 @@ export const ExpenseApprovalPage: React.FC = () => {
             >
               {formatBdt(remainingScBalance)}
             </p>
-            <p className="text-[10.5px] sm:text-[11px] mt-1 sm:mt-1.5 tabular-nums">
+            <p className="text-xs mt-1 sm:mt-1.5 tabular-nums leading-snug">
               {isScPoolLocked ? (
                 <span className="inline-flex items-center gap-1 text-rose-300 font-semibold">
                   <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -594,7 +594,7 @@ export const ExpenseApprovalPage: React.FC = () => {
           {/* 3. Office Fund */}
           <div className="approval-vault-card rounded-2xl p-3.5 sm:p-5 border-t-2 border-t-sky-400/80">
             <div className="flex items-center justify-between gap-1">
-              <p className="text-[10.5px] sm:text-xs font-bold uppercase tracking-wider text-sky-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-sky-300">
                 Office Fund
               </p>
               <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-sky-400/15 text-sky-300 flex items-center justify-center shrink-0">
@@ -609,7 +609,7 @@ export const ExpenseApprovalPage: React.FC = () => {
             >
               {formatBdt(remainingOfficeBalance)}
             </p>
-            <p className="text-[10.5px] sm:text-[11px] mt-1 sm:mt-1.5 tabular-nums">
+            <p className="text-xs mt-1 sm:mt-1.5 tabular-nums leading-snug">
               {remainingOfficeBalance <= 0 ? (
                 <span className="inline-flex items-center gap-1 text-rose-300 font-semibold">
                   <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -626,7 +626,7 @@ export const ExpenseApprovalPage: React.FC = () => {
           {/* 4. Loan Fund */}
           <div className="approval-vault-card rounded-2xl p-3.5 sm:p-5 border-t-2 border-t-violet-400/80">
             <div className="flex items-center justify-between gap-1">
-              <p className="text-[10.5px] sm:text-xs font-bold uppercase tracking-wider text-violet-300">
+              <p className="text-xs font-bold uppercase tracking-wider text-violet-300">
                 Loan Fund
               </p>
               <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-violet-400/15 text-violet-300 flex items-center justify-center shrink-0">
@@ -641,7 +641,7 @@ export const ExpenseApprovalPage: React.FC = () => {
             >
               {formatBdt(remainingLoanBalance)}
             </p>
-            <p className="text-[10.5px] sm:text-[11px] mt-1 sm:mt-1.5 tabular-nums">
+            <p className="text-xs mt-1 sm:mt-1.5 tabular-nums leading-snug">
               {remainingLoanBalance <= 0 ? (
                 <span className="inline-flex items-center gap-1 text-rose-300 font-semibold">
                   <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -675,7 +675,7 @@ export const ExpenseApprovalPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-emerald-300 hover:text-white font-semibold cursor-pointer"
+            className="min-h-[38px] px-2.5 text-emerald-300 hover:text-white font-semibold cursor-pointer shrink-0"
           >
             Dismiss
           </button>
@@ -693,7 +693,7 @@ export const ExpenseApprovalPage: React.FC = () => {
           <div
             role="tablist"
             aria-label="Approval status filter"
-            className="flex flex-nowrap items-center gap-1 p-1 bg-slate-950/60 border border-white/12 rounded-xl overflow-x-auto no-scrollbar max-w-full"
+            className="flex flex-wrap items-center gap-1.5 p-1.5 sm:p-1 bg-slate-950/60 border border-white/12 rounded-xl w-full lg:w-auto"
           >
             {(
               [
@@ -712,7 +712,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                 role="tab"
                 aria-selected={statusTab === tab.id}
                 onClick={() => setStatusTab(tab.id)}
-                className={`px-3.5 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`flex-1 sm:flex-none px-3 py-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap text-center ${
                   statusTab === tab.id
                     ? 'bg-sky-500 text-slate-950 shadow-sm'
                     : 'text-slate-300 hover:text-white hover:bg-white/8'
@@ -730,7 +730,7 @@ export const ExpenseApprovalPage: React.FC = () => {
               onChange={(e) =>
                 setTypeFilter(e.target.value as 'All' | ExpenseType)
               }
-              className="w-full sm:w-auto px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-xl approval-vault-input cursor-pointer"
+              className="w-full sm:w-auto px-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-semibold rounded-xl approval-vault-input cursor-pointer"
             >
               <option value="All">All Types</option>
               <option value="Daily">Daily Expense</option>
@@ -748,7 +748,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search staff, ID, desc..."
-                className="w-full pl-9 pr-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs rounded-xl approval-vault-input placeholder:text-slate-400"
+                className="w-full pl-9 pr-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-sm sm:text-xs rounded-xl approval-vault-input placeholder:text-slate-400"
               />
             </div>
           </div>
@@ -793,7 +793,7 @@ export const ExpenseApprovalPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveModule('expense-entry')}
-              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-xl cursor-pointer"
+              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-950 bg-sky-400 hover:bg-sky-300 rounded-xl cursor-pointer"
             >
               Submit New Expense Request
             </button>
@@ -860,8 +860,8 @@ export const ExpenseApprovalPage: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="w-full sm:w-auto px-3.5 sm:px-4 py-2 rounded-xl bg-slate-950/65 border border-white/12 flex sm:block items-center justify-between sm:text-right shrink-0">
-                      <p className="text-[11px] font-medium text-slate-400">
+                    <div className="w-full sm:w-auto px-3.5 sm:px-4 py-2.5 sm:py-2 rounded-xl bg-slate-950/65 border border-white/12 flex sm:block items-center justify-between sm:text-right shrink-0">
+                      <p className="text-xs sm:text-[11px] font-medium text-slate-400">
                         Voucher Amount
                       </p>
                       <p className="font-mono text-lg sm:text-xl font-extrabold text-white tabular-nums sm:mt-0.5">
@@ -873,35 +873,35 @@ export const ExpenseApprovalPage: React.FC = () => {
                   {/* Row 2: Structured 4-Column Metadata Grid (Zero Jumbled Wrapping) */}
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-3.5 border-t border-white/10 text-xs">
                     <div className="min-w-0">
-                      <p className="text-[11px] text-slate-400">Category</p>
-                      <p className="font-semibold text-slate-100 mt-0.5 truncate" title={entry.category}>
+                      <p className="text-xs sm:text-[11px] text-slate-400">Category</p>
+                      <p className="font-semibold text-slate-100 mt-0.5 break-words sm:truncate" title={entry.category}>
                         {entry.category}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-[11px] text-slate-400">Submitted By</p>
-                      <p className="font-semibold text-white mt-0.5 truncate" title={entry.submittedBy || 'Staff Member'}>
+                      <p className="text-xs sm:text-[11px] text-slate-400">Submitted By</p>
+                      <p className="font-semibold text-white mt-0.5 break-words sm:truncate" title={entry.submittedBy || 'Staff Member'}>
                         {entry.submittedBy || 'Staff Member'}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-[11px] text-slate-400">Voucher Date</p>
+                      <p className="text-xs sm:text-[11px] text-slate-400">Voucher Date</p>
                       <p className="font-mono font-semibold text-slate-200 mt-0.5 tabular-nums whitespace-nowrap">
                         {formatDisplayDate(entry.date)}
                       </p>
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-xs sm:text-[11px] text-slate-400">
                         {isPending
                           ? 'Reference / Requested Method'
                           : isRejected
                             ? 'Status Detail'
                             : 'Disbursed From'}
                       </p>
-                      <p className="font-semibold text-slate-200 mt-0.5 truncate">
+                      <p className="font-semibold text-slate-200 mt-0.5 break-words sm:truncate">
                         {isPending ? (
                           entry.reference
                             ? `Ref: ${entry.reference} · ${entry.paymentMethod}`
@@ -980,7 +980,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                 type="button"
                                 data-testid={`single-mode-btn-${entry.id}`}
                                 onClick={() => toggleSplitMode(entry, false)}
-                                className={`flex-1 sm:flex-none px-3 py-2 sm:py-1.5 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                                className={`flex-1 sm:flex-none px-3 py-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                                   !isSplitMode
                                     ? 'bg-sky-500 text-slate-950'
                                     : 'text-slate-300 hover:text-white'
@@ -992,19 +992,19 @@ export const ExpenseApprovalPage: React.FC = () => {
                                 type="button"
                                 data-testid={`split-mode-btn-${entry.id}`}
                                 onClick={() => toggleSplitMode(entry, true)}
-                                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                                   isSplitMode
                                     ? 'bg-indigo-400 text-slate-950'
                                     : 'text-slate-300 hover:text-white'
                                 }`}
                               >
-                                <Split className="w-3 h-3" aria-hidden="true" />
+                                <Split className="w-3.5 h-3.5 sm:w-3 sm:h-3" aria-hidden="true" />
                                 Split Payment
                               </button>
                             </div>
 
                             {isSplitMode && (
-                              <span className="font-bengali text-[11px] text-sky-200/90">
+                              <span className="font-bengali text-xs text-sky-200/90">
                                 একাধিক ফান্ড থেকে ভাগ করে পেমেন্ট দিন (মোট {formatBdt(entry.amount)})
                               </span>
                             )}
@@ -1020,12 +1020,12 @@ export const ExpenseApprovalPage: React.FC = () => {
                                   <div
                                     key={spRow.id}
                                     data-testid={`split-row-${entry.id}-${idx}`}
-                                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end bg-white/[0.03] border border-white/10 rounded-xl p-2.5"
+                                    className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-2 items-end bg-white/[0.03] border border-white/10 rounded-xl p-3 sm:p-2.5"
                                   >
                                     <div className="sm:col-span-5">
                                       <label
                                         htmlFor={`split-src-${spRow.id}`}
-                                        className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
+                                        className="block text-xs sm:text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1"
                                       >
                                         Fund #{idx + 1}
                                       </label>
@@ -1038,7 +1038,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                             source: e.target.value as FundingSource,
                                           })
                                         }
-                                        className="w-full px-2.5 py-2 text-xs font-semibold rounded-lg approval-vault-input cursor-pointer"
+                                        className="w-full px-3 py-2.5 sm:px-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-semibold rounded-lg approval-vault-input cursor-pointer"
                                       >
                                         {remainingScBalance > 0 && (
                                           <option value="Service Charge Pool">
@@ -1067,7 +1067,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                     <div className="sm:col-span-3">
                                       <label
                                         htmlFor={`split-amt-${spRow.id}`}
-                                        className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
+                                        className="block text-xs sm:text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1"
                                       >
                                         Amount (৳)
                                       </label>
@@ -1084,7 +1084,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                           })
                                         }
                                         placeholder="0"
-                                          className="w-full px-2.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-mono font-bold rounded-lg approval-vault-input tabular-nums"
+                                          className="w-full px-3 py-2.5 sm:px-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-mono font-bold rounded-lg approval-vault-input tabular-nums"
                                         />
                                       </div>
 
@@ -1097,7 +1097,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                       >
                                         <label
                                           htmlFor={`split-method-${spRow.id}`}
-                                          className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1"
+                                          className="block text-xs sm:text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1"
                                         >
                                           Method
                                         </label>
@@ -1111,7 +1111,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                                 .value as ExpenseEntry['paymentMethod'],
                                             })
                                           }
-                                          className="w-full px-2.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium rounded-lg approval-vault-input cursor-pointer"
+                                          className="w-full px-3 py-2.5 sm:px-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-medium rounded-lg approval-vault-input cursor-pointer"
                                         >
                                           <option value="Cash">Cash</option>
                                           <option value="bKash">bKash</option>
@@ -1130,7 +1130,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                               removeSplitRow(entry, spRow.id)
                                             }
                                             aria-label={`Remove split row ${idx + 1}`}
-                                            className="p-2.5 sm:p-2 min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 rounded-lg cursor-pointer inline-flex items-center justify-center"
+                                            className="p-2.5 sm:p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 rounded-lg cursor-pointer inline-flex items-center justify-center"
                                           >
                                             <Trash2
                                               className="w-4 h-4 sm:w-3.5 sm:h-3.5"
@@ -1144,7 +1144,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                         <div className="sm:col-span-12 pt-1">
                                           <label
                                             htmlFor={`split-emp-${spRow.id}`}
-                                            className="block text-[10px] font-semibold uppercase tracking-wider text-violet-300 mb-1"
+                                            className="block text-xs sm:text-[11px] font-semibold uppercase tracking-wider text-violet-300 mb-1"
                                           >
                                             Paid By Employee (Due · টাকা পাবে)
                                           </label>
@@ -1156,7 +1156,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                                 employeeId: e.target.value,
                                               })
                                             }
-                                            className="w-full sm:max-w-xs px-2.5 py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg bg-violet-950/80 text-violet-100 border border-violet-400/50 cursor-pointer"
+                                            className="w-full sm:max-w-xs px-3 py-2.5 sm:px-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-semibold rounded-lg bg-violet-950/80 text-violet-100 border border-violet-400/50 cursor-pointer"
                                           >
                                             {employees.map((emp) => (
                                               <option
@@ -1182,7 +1182,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                         type="button"
                                         data-testid={`add-split-row-${entry.id}`}
                                         onClick={() => addSplitRow(entry)}
-                                        className="inline-flex items-center gap-1 px-3 py-2 sm:px-2.5 sm:py-1.5 text-[11px] font-semibold text-sky-200 bg-white/8 hover:bg-white/15 border border-white/15 rounded-lg cursor-pointer"
+                                        className="inline-flex items-center gap-1 px-3 py-2.5 sm:px-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs sm:text-[11px] font-semibold text-sky-200 bg-white/8 hover:bg-white/15 border border-white/15 rounded-lg cursor-pointer"
                                       >
                                         <Plus
                                           className="w-3.5 h-3.5"
@@ -1205,14 +1205,14 @@ export const ExpenseApprovalPage: React.FC = () => {
                                             ),
                                           });
                                         }}
-                                        className="px-3 py-2 sm:px-2.5 sm:py-1.5 text-[11px] font-semibold text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 rounded-lg cursor-pointer"
+                                        className="px-3 py-2.5 sm:px-2.5 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs sm:text-[11px] font-semibold text-amber-200 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 rounded-lg cursor-pointer"
                                       >
                                         Auto-fill +{formatBdt(splitRemaining)}
                                       </button>
                                     )}
                                   </div>
 
-                                  <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] tabular-nums">
+                                  <div className="flex flex-wrap items-center gap-3 font-mono text-xs sm:text-[11px] tabular-nums">
                                     <span className="text-slate-300">
                                       Allocated:{' '}
                                       <strong className="text-white">
@@ -1237,7 +1237,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                 </div>
 
                                 {splitFundOverages.length > 0 && (
-                                  <p className="text-[11px] font-medium text-rose-300">
+                                  <p className="text-xs sm:text-[11px] font-medium text-rose-300">
                                     Insufficient fund balance:{' '}
                                     {splitFundOverages.join(' · ')}
                                   </p>
@@ -1249,7 +1249,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                     data-testid={`approve-split-btn-${entry.id}`}
                                     onClick={() => handleApproveAndDistribute(entry)}
                                     disabled={!isSplitExact || splitFundOverages.length > 0}
-                                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed rounded-xl shadow-md shadow-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap"
+                                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed rounded-xl shadow-md shadow-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap"
                                   >
                                     <CheckCircle2
                                       className="w-3.5 h-3.5"
@@ -1262,7 +1262,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                     type="button"
                                     onClick={() => handleReject(entry)}
                                     aria-label={`Reject ${entry.description}`}
-                                    className="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-500/25 border border-rose-400/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                                    className="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-500/25 border border-rose-400/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                                   >
                                     <XCircle
                                       className="w-3.5 h-3.5"
@@ -1278,7 +1278,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                   <div className="flex-1 w-full sm:w-auto sm:min-w-[200px] sm:max-w-xs">
                                     <label
                                       htmlFor={`fund-src-${entry.id}`}
-                                      className="block text-[11px] font-medium text-slate-400 mb-1"
+                                      className="block text-xs sm:text-[11px] font-medium text-slate-300 sm:text-slate-400 mb-1"
                                     >
                                       Fund Source
                                     </label>
@@ -1292,7 +1292,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                           [entry.id]: e.target.value as FundingSource,
                                         }))
                                       }
-                                      className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-xl approval-vault-input cursor-pointer"
+                                      className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-semibold rounded-xl approval-vault-input cursor-pointer"
                                     >
                                       {remainingScBalance > 0 && (
                                         <option value="Service Charge Pool">
@@ -1320,7 +1320,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                     <div className="flex-1 w-full sm:w-auto sm:min-w-[190px] sm:max-w-xs">
                                       <label
                                         htmlFor={`payer-emp-${entry.id}`}
-                                        className="block text-[11px] font-medium text-violet-300 mb-1"
+                                        className="block text-xs sm:text-[11px] font-medium text-violet-300 mb-1"
                                       >
                                         Paid By Employee (Due)
                                       </label>
@@ -1334,7 +1334,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                             [entry.id]: e.target.value,
                                           }))
                                         }
-                                        className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-xl bg-violet-950/80 text-violet-100 border border-violet-400/50 cursor-pointer"
+                                        className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-semibold rounded-xl bg-violet-950/80 text-violet-100 border border-violet-400/50 cursor-pointer"
                                       >
                                         {employees.map((emp) => (
                                           <option
@@ -1352,7 +1352,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                   <div className="w-full sm:w-36 shrink-0">
                                     <label
                                       htmlFor={`pay-method-${entry.id}`}
-                                      className="block text-[11px] font-medium text-slate-400 mb-1"
+                                      className="block text-xs sm:text-[11px] font-medium text-slate-300 sm:text-slate-400 mb-1"
                                     >
                                       Payment Method
                                     </label>
@@ -1367,7 +1367,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                             .value as ExpenseEntry['paymentMethod'],
                                         }))
                                       }
-                                      className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-medium rounded-xl approval-vault-input cursor-pointer"
+                                      className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs font-medium rounded-xl approval-vault-input cursor-pointer"
                                     >
                                       <option value="Cash">Cash</option>
                                       <option value="bKash">bKash</option>
@@ -1381,7 +1381,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => handleApproveAndDistribute(entry)}
-                                    className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl shadow-md shadow-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap"
+                                    className="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl shadow-md shadow-emerald-500/20 transition-colors cursor-pointer whitespace-nowrap"
                                   >
                                     <CheckCircle2
                                       className="w-3.5 h-3.5"
@@ -1394,7 +1394,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                                     type="button"
                                     onClick={() => handleReject(entry)}
                                     aria-label={`Reject ${entry.description}`}
-                                    className="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-500/25 border border-rose-400/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                                    className="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-rose-300 hover:text-white hover:bg-rose-500/25 border border-rose-400/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                                   >
                                     <XCircle
                                       className="w-3.5 h-3.5"
@@ -1418,7 +1418,7 @@ export const ExpenseApprovalPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleReopen(entry)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-300 bg-white/10 hover:bg-white/18 border border-white/15 rounded-xl cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 sm:px-3 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold text-sky-300 bg-white/10 hover:bg-white/18 border border-white/15 rounded-xl cursor-pointer whitespace-nowrap"
                         >
                           <RotateCcw
                             className="w-3.5 h-3.5"
@@ -1430,10 +1430,10 @@ export const ExpenseApprovalPage: React.FC = () => {
                           type="button"
                           onClick={() => deleteExpense(entry.id)}
                           aria-label={`Delete ${entry.description}`}
-                          className="p-2 text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 rounded-xl cursor-pointer"
+                          className="p-2.5 sm:p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center text-slate-400 hover:text-rose-300 hover:bg-rose-500/20 rounded-xl cursor-pointer"
                         >
                           <Trash2
-                            className="w-3.5 h-3.5"
+                            className="w-4 h-4 sm:w-3.5 sm:h-3.5"
                             aria-hidden="true"
                           />
                         </button>
@@ -1443,13 +1443,13 @@ export const ExpenseApprovalPage: React.FC = () => {
                     <div className="space-y-2.5 pt-3 border-t border-white/10 text-xs">
                       {entry.fundingSplits && entry.fundingSplits.length > 1 && (
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-semibold text-slate-400">
+                          <span className="text-xs sm:text-[11px] font-semibold text-slate-400">
                             Split Breakdown:
                           </span>
                           {entry.fundingSplits.map((sp, spIdx) => (
                             <span
                               key={spIdx}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/65 border border-sky-400/25 text-[11px] text-sky-200 font-medium tabular-nums"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/65 border border-sky-400/25 text-xs sm:text-[11px] text-sky-200 font-medium tabular-nums"
                             >
                               <span className="font-semibold text-white">
                                 {sp.source === 'Employee Pocket'

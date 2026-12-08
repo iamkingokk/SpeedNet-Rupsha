@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Clock,
   Search,
@@ -29,6 +30,10 @@ export const StatusManager: React.FC = () => {
     deleteCustomer,
     jumpToProductDistribution,
     canPerform,
+    appsScriptConfig,
+    autoSyncState,
+    lastSyncError,
+    pushChangesNow,
   } = useIspStore();
 
   const canEditStatus = canPerform('statusManager', 'edit');
@@ -92,65 +97,92 @@ export const StatusManager: React.FC = () => {
         </p>
       </div>
 
+      {appsScriptConfig.webAppUrl && autoSyncState === 'error' && lastSyncError && (
+        <div
+          role="alert"
+          className="rounded-xl px-4 py-2.5 bg-rose-50/95 border border-rose-200 text-xs font-medium text-rose-800 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>Google Sheet Sync Error: {lastSyncError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => void pushChangesNow()}
+            className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+          >
+            Retry Sync
+          </button>
+        </div>
+      )}
+
       {/* 4 Lifecycle KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass-panel rounded-2xl p-4 flex items-start justify-between">
-          <div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-amber-700">Pending</p>
+            <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 shrink-0" aria-hidden="true" />
+          </div>
+          <div>
             <p
               data-testid="status-kpi-pending"
-              className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums"
+              className="text-2xl font-bold font-mono text-slate-900 tabular-nums"
             >
               {counts.Pending}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">Awaiting review</p>
+            <p className="text-xs text-slate-500 mt-0.5">Awaiting review</p>
           </div>
-          <Clock className="w-5 h-5 text-amber-600 shrink-0" aria-hidden="true" />
         </div>
 
-        <div className="glass-panel rounded-2xl p-4 flex items-start justify-between">
-          <div>
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-blue-700">Processing</p>
+            <Truck className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 shrink-0" aria-hidden="true" />
+          </div>
+          <div>
             <p
               data-testid="status-kpi-processing"
-              className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums"
+              className="text-2xl font-bold font-mono text-slate-900 tabular-nums"
             >
               {counts.Processing}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">In schedule queue</p>
+            <p className="text-xs text-slate-500 mt-0.5">In schedule queue</p>
           </div>
-          <Truck className="w-5 h-5 text-blue-600 shrink-0" aria-hidden="true" />
         </div>
 
-        <div className="glass-panel rounded-2xl p-4 flex items-start justify-between">
-          <div>
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-emerald-700">Completed</p>
+            <CheckCircle2
+              className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 shrink-0"
+              aria-hidden="true"
+            />
+          </div>
+          <div>
             <p
               data-testid="status-kpi-completed"
-              className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums"
+              className="text-2xl font-bold font-mono text-slate-900 tabular-nums"
             >
               {counts.Completed}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">Active online lines</p>
+            <p className="text-xs text-slate-500 mt-0.5">Active online lines</p>
           </div>
-          <CheckCircle2
-            className="w-5 h-5 text-emerald-600 shrink-0"
-            aria-hidden="true"
-          />
         </div>
 
-        <div className="glass-panel rounded-2xl p-4 flex items-start justify-between">
-          <div>
+        <div className="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-rose-700">Cancelled</p>
+            <XCircle className="w-4 h-4 sm:w-5 sm:h-5 text-rose-600 shrink-0" aria-hidden="true" />
+          </div>
+          <div>
             <p
               data-testid="status-kpi-cancelled"
-              className="text-2xl font-bold font-mono text-slate-900 mt-1 tabular-nums"
+              className="text-2xl font-bold font-mono text-slate-900 tabular-nums"
             >
               {counts.Cancelled}
             </p>
-            <p className="text-[11px] text-slate-500 mt-0.5">Closed orders</p>
+            <p className="text-xs text-slate-500 mt-0.5">Closed orders</p>
           </div>
-          <XCircle className="w-5 h-5 text-rose-600 shrink-0" aria-hidden="true" />
         </div>
       </div>
 
@@ -160,7 +192,7 @@ export const StatusManager: React.FC = () => {
           <div
             role="tablist"
             aria-label="Filter connections by status"
-            className="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1 p-1 glass-segment rounded-xl w-full md:w-auto"
+            className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl w-full md:w-auto"
           >
             {STATUS_TABS.map((tab) => {
               const active = activeTab === tab;
@@ -171,14 +203,14 @@ export const StatusManager: React.FC = () => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold rounded-lg sm:rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     active
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {tab}{' '}
-                  <span className="font-mono text-[11px] text-slate-400 ml-1 tabular-nums">
+                  <span className="font-mono text-xs sm:text-[11px] text-slate-400 ml-1 tabular-nums">
                     {counts[tab]}
                   </span>
                 </button>
@@ -197,7 +229,7 @@ export const StatusManager: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, phone, WO..."
-              className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
           </div>
         </div>
@@ -242,7 +274,7 @@ export const StatusManager: React.FC = () => {
                         </p>
                       </td>
                       <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-4 text-xs md:whitespace-nowrap">
-                        <span className="md:hidden text-[11px] text-slate-500">Package</span>
+                        <span className="md:hidden text-xs text-slate-500">Package</span>
                         <div className="text-right md:text-left">
                           <p className="font-semibold text-blue-700">
                             {c.packageName}
@@ -253,7 +285,7 @@ export const StatusManager: React.FC = () => {
                         </div>
                       </td>
                       <td className="block md:table-cell md:py-3 md:pr-4 md:whitespace-nowrap">
-                        <span className="block md:hidden text-[11px] font-medium text-slate-500 mb-1">
+                        <span className="block md:hidden text-xs font-medium text-slate-600 mb-1">
                           Connection Date
                         </span>
                         <GlassDateInput
@@ -273,11 +305,11 @@ export const StatusManager: React.FC = () => {
                         />
                       </td>
                       <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-4 md:text-right font-mono text-xs font-semibold text-slate-800 tabular-nums md:whitespace-nowrap">
-                        <span className="md:hidden font-sans font-normal text-[11px] text-slate-500">Service Fee</span>
+                        <span className="md:hidden font-sans font-normal text-xs text-slate-500">Service Fee</span>
                         <span>{formatBdt(c.serviceCharge)}</span>
                       </td>
                       <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-4 text-xs md:whitespace-nowrap">
-                        <span className="md:hidden text-[11px] text-slate-500">Materials</span>
+                        <span className="md:hidden text-xs text-slate-500">Materials</span>
                         {matCost !== undefined ? (
                           <span className="font-mono font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
                             Issued ({formatBdt(matCost)})
@@ -287,7 +319,7 @@ export const StatusManager: React.FC = () => {
                         )}
                       </td>
                       <td className="block md:table-cell md:py-3 md:pr-4 md:whitespace-nowrap">
-                        <span className="block md:hidden text-[11px] font-medium text-slate-500 mb-1">
+                        <span className="block md:hidden text-xs font-medium text-slate-600 mb-1">
                           Status
                         </span>
                         <select
@@ -302,7 +334,7 @@ export const StatusManager: React.FC = () => {
                               c.connectionDate,
                             );
                           }}
-                          className={`w-full md:w-auto px-3 py-2 md:px-2.5 md:py-1 min-h-[40px] md:min-h-0 text-xs font-semibold rounded-xl md:rounded-lg border cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${statusTextClass(
+                          className={`w-full md:w-auto px-3 py-2.5 md:px-2.5 md:py-1 min-h-[44px] md:min-h-0 text-xs font-semibold rounded-xl md:rounded-lg border cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${statusTextClass(
                             c.status,
                           )}`}
                         >
@@ -318,19 +350,24 @@ export const StatusManager: React.FC = () => {
                             type="button"
                             onClick={() => jumpToProductDistribution(c.id)}
                             aria-label={`Distribute products for ${c.fullName}`}
-                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1 px-3 py-2 md:px-2.5 md:py-1.5 min-h-[40px] md:min-h-0 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl md:rounded-lg transition-colors cursor-pointer"
+                            className="flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 md:px-2.5 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-xl md:rounded-lg transition-colors cursor-pointer"
                           >
-                            <Wrench className="w-3.5 h-3.5" aria-hidden="true" />
+                            <Wrench className="w-4 h-4 md:w-3.5 md:h-3.5" aria-hidden="true" />
                             Materials
                           </button>
                           {canDeleteCustomer && (
                             <button
                               type="button"
-                              onClick={() => deleteCustomer(c.id)}
+                              onClick={() => {
+                                deleteCustomer(c.id);
+                                if (appsScriptConfig.webAppUrl) {
+                                  void pushChangesNow();
+                                }
+                              }}
                               aria-label={`Delete customer ${c.fullName}`}
-                              className="inline-flex items-center justify-center p-2.5 md:p-1.5 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 text-slate-500 md:text-slate-400 hover:text-rose-600 bg-rose-50/70 md:bg-transparent hover:bg-rose-50 rounded-xl md:rounded-lg border border-rose-200/70 md:border-transparent transition-colors cursor-pointer"
+                              className="inline-flex items-center justify-center p-2.5 md:p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 text-slate-600 md:text-slate-400 hover:text-rose-600 bg-rose-50/70 md:bg-transparent hover:bg-rose-50 rounded-xl md:rounded-lg border border-rose-200/70 md:border-transparent transition-colors cursor-pointer"
                             >
-                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <Trash2 className="w-4 h-4 md:w-3.5 md:h-3.5" aria-hidden="true" />
                             </button>
                           )}
                         </div>

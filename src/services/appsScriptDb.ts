@@ -10,6 +10,7 @@ import type {
   AppsScriptDbConfig,
   BusinessLoan,
   Customer,
+  DeletedTombstones,
   DiscordWebhookConfig,
   ExpenseCategoryCatalog,
   ExpenseEntry,
@@ -119,6 +120,96 @@ function safeJsonParse<T>(raw: string | undefined, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+const MAX_TOMBSTONES_PER_TYPE = 500;
+
+export function createEmptyDeletedTombstones(): DeletedTombstones {
+  return {
+    customers: [],
+    employees: [],
+    expenses: [],
+    distributions: [],
+    loans: [],
+    fundDeposits: [],
+    transfers: [],
+  };
+}
+
+function cleanIdList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    const id = String(item ?? '').trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out.length > MAX_TOMBSTONES_PER_TYPE
+    ? out.slice(out.length - MAX_TOMBSTONES_PER_TYPE)
+    : out;
+}
+
+export function normalizeDeletedTombstones(
+  raw?: Partial<DeletedTombstones> | null,
+): DeletedTombstones {
+  if (!raw || typeof raw !== 'object') {
+    return createEmptyDeletedTombstones();
+  }
+  return {
+    customers: cleanIdList(raw.customers),
+    employees: cleanIdList(raw.employees),
+    expenses: cleanIdList(raw.expenses),
+    distributions: cleanIdList(raw.distributions),
+    loans: cleanIdList(raw.loans),
+    fundDeposits: cleanIdList(raw.fundDeposits),
+    transfers: cleanIdList(raw.transfers),
+  };
+}
+
+export function mergeDeletedTombstones(
+  local?: Partial<DeletedTombstones> | null,
+  remote?: Partial<DeletedTombstones> | null,
+): DeletedTombstones {
+  const a = normalizeDeletedTombstones(local);
+  const b = normalizeDeletedTombstones(remote);
+  return {
+    customers: cleanIdList([...a.customers, ...b.customers]),
+    employees: cleanIdList([...a.employees, ...b.employees]),
+    expenses: cleanIdList([...a.expenses, ...b.expenses]),
+    distributions: cleanIdList([...a.distributions, ...b.distributions]),
+    loans: cleanIdList([...a.loans, ...b.loans]),
+    fundDeposits: cleanIdList([...a.fundDeposits, ...b.fundDeposits]),
+    transfers: cleanIdList([...a.transfers, ...b.transfers]),
+  };
+}
+
+export function hasAnyDeletedTombstones(
+  tombstones?: Partial<DeletedTombstones> | null,
+): boolean {
+  if (!tombstones) return false;
+  return Boolean(
+    (tombstones.customers && tombstones.customers.length > 0) ||
+      (tombstones.employees && tombstones.employees.length > 0) ||
+      (tombstones.expenses && tombstones.expenses.length > 0) ||
+      (tombstones.distributions && tombstones.distributions.length > 0) ||
+      (tombstones.loans && tombstones.loans.length > 0) ||
+      (tombstones.fundDeposits && tombstones.fundDeposits.length > 0) ||
+      (tombstones.transfers && tombstones.transfers.length > 0),
+  );
+}
+
+export function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of items) {
+    const id = String(item?.id ?? '').trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push(item);
+  }
+  return out;
 }
 
 function summarizePreAssigned(
@@ -895,6 +986,8 @@ export function buildAllSectionSheetData(
       }
     : null;
 
+  const normalizedTombstones = normalizeDeletedTombstones(state.deletedTombstones);
+
   const metaRows: (string | number)[][] = [
     ['Key', 'Value'],
     ['activeEmployeeId', state.activeEmployeeId],
@@ -904,6 +997,9 @@ export function buildAllSectionSheetData(
     ['expenseCategoriesJson', JSON.stringify(state.expenseCategories)],
     ...(syncableDiscord
       ? [['discordWebhooksJson', JSON.stringify(syncableDiscord)]]
+      : []),
+    ...(hasAnyDeletedTombstones(normalizedTombstones)
+      ? [['deletedTombstonesJson', JSON.stringify(normalizedTombstones)]]
       : []),
   ];
 
@@ -1551,22 +1647,67 @@ export async function pullDatabaseFromAppsScript(
     ? normalizeDiscordWebhookConfig(rawDiscordWebhooks)
     : undefined;
 
+  const rawTombstonesJson = metaMap.get('deletedTombstonesJson') || '';
+  const parsedTombstones = rawTombstonesJson
+    ? normalizeDeletedTombstones(
+        safeJsonParse<Partial<DeletedTombstones> | undefined>(
+          rawTombstonesJson,
+          undefined,
+        ),
+      )
+    : undefined;
+
+  const deletedCustomerSet = new Set(parsedTombstones?.customers || []);
+  const deletedEmployeeSet = new Set(parsedTombstones?.employees || []);
+  const deletedExpenseSet = new Set(parsedTombstones?.expenses || []);
+  const deletedDistSet = new Set(parsedTombstones?.distributions || []);
+  const deletedLoanSet = new Set(parsedTombstones?.loans || []);
+  const deletedDepositSet = new Set(parsedTombstones?.fundDeposits || []);
+  const deletedTransferSet = new Set(parsedTombstones?.transfers || []);
+
+  const cleanCustomers = dedupeById(customers).filter(
+    (c) => !deletedCustomerSet.has(c.id),
+  );
+  const cleanDistributions = dedupeById(distributions).filter(
+    (d) => !deletedDistSet.has(d.id) && !deletedCustomerSet.has(d.customerId),
+  );
+  const cleanExpenses = dedupeById(expenses).filter(
+    (e) => !deletedExpenseSet.has(e.id),
+  );
+  const cleanLoans = dedupeById(loans).filter(
+    (l) => !deletedLoanSet.has(l.id),
+  );
+  const cleanTransfers = dedupeById(transfers).filter(
+    (t) => !deletedTransferSet.has(t.id),
+  );
+  const cleanFundDeposits = dedupeById(fundDeposits).filter(
+    (d) => !deletedDepositSet.has(d.id),
+  );
+  const cleanRoles = dedupeById(roles);
+  const cleanEmployees = dedupeById(employees).filter(
+    (e) => !deletedEmployeeSet.has(e.id),
+  );
+
   return {
     spreadsheetTitle: data.spreadsheetTitle || 'SpeedNet Rupsha — Sheet Database',
     spreadsheetUrl: data.spreadsheetUrl || '',
     snapshot: {
-      customers: hasTab('Customers') ? customers : undefined,
+      customers: hasTab('Customers') ? cleanCustomers : undefined,
       catalog: hasTab('Products_Catalog') ? catalog : undefined,
       expenseCategories,
-      distributions: hasTab('Product_Ledger') ? distributions : undefined,
-      expenses: hasTab('Expenses') ? expenses : undefined,
-      loans: hasTab('Business_Loans') ? loans : undefined,
-      transfers: hasTab('Service_Charge_Transfers') ? transfers : undefined,
-      fundDeposits: hasTab('Fund_Deposits') ? fundDeposits : undefined,
-      employees: hasTab('Employees') && employees.length > 0 ? employees : undefined,
-      roles: hasTab('Roles') && roles.length > 0 ? roles : undefined,
+      distributions: hasTab('Product_Ledger') ? cleanDistributions : undefined,
+      expenses: hasTab('Expenses') ? cleanExpenses : undefined,
+      loans: hasTab('Business_Loans') ? cleanLoans : undefined,
+      transfers: hasTab('Service_Charge_Transfers') ? cleanTransfers : undefined,
+      fundDeposits: hasTab('Fund_Deposits') ? cleanFundDeposits : undefined,
+      employees:
+        hasTab('Employees') && cleanEmployees.length > 0
+          ? cleanEmployees
+          : undefined,
+      roles: hasTab('Roles') && cleanRoles.length > 0 ? cleanRoles : undefined,
       activeEmployeeId,
       discordConfig,
+      deletedTombstones: parsedTombstones,
       appsScriptConfig: {
         ...config,
         spreadsheetTitle: data.spreadsheetTitle || config.spreadsheetTitle || null,
@@ -1575,21 +1716,21 @@ export async function pullDatabaseFromAppsScript(
       },
     },
     counts: {
-      customers: customers.length,
+      customers: cleanCustomers.length,
       products: rawProducts.length,
-      distributions: distributions.length,
-      expenses: expenses.length,
+      distributions: cleanDistributions.length,
+      expenses: cleanExpenses.length,
       expenseCategories:
         rawCategoryRows.length > 0
           ? rawCategoryRows.length
           : expenseCategories
             ? expenseCategories.daily.length + expenseCategories.product.length
             : 0,
-      loans: loans.length,
-      fundDeposits: fundDeposits.length,
-      transfers: transfers.length,
-      employees: employees.length,
-      roles: roles.length,
+      loans: cleanLoans.length,
+      fundDeposits: cleanFundDeposits.length,
+      transfers: cleanTransfers.length,
+      employees: cleanEmployees.length,
+      roles: cleanRoles.length,
     },
   };
 }

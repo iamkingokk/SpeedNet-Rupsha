@@ -188,7 +188,7 @@ export const ConnectionSchedule: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Customer name or phone"
-                className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+                className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
               />
             </div>
           </div>
@@ -204,7 +204,7 @@ export const ConnectionSchedule: React.FC = () => {
               id="sched-month"
               value={monthFilter}
               onChange={(e) => setMonthFilter(e.target.value)}
-              className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             >
               <option value="all">All months</option>
               {availableMonths.map((m) => (
@@ -243,7 +243,7 @@ export const ConnectionSchedule: React.FC = () => {
               id="sched-view"
               value={viewMode}
               onChange={(e) => setViewMode(e.target.value as 'cards' | 'table')}
-              className="w-full px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+              className="w-full px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             >
               <option value="cards">Cards View</option>
               <option value="table">Table View</option>
@@ -341,14 +341,14 @@ export const ConnectionSchedule: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleSaveReschedule(c.id)}
-                            className="flex-1 sm:flex-none px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                            className="flex-1 sm:flex-none px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
                           >
                             Save
                           </button>
                           <button
                             type="button"
                             onClick={() => setRescheduleId(null)}
-                            className="flex-1 sm:flex-none px-2.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                            className="flex-1 sm:flex-none px-2.5 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -362,7 +362,7 @@ export const ConnectionSchedule: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => jumpToProductDistribution(c.id)}
-                    className="w-full py-2.5 min-h-[42px] px-4 rounded-xl glass-btn-primary text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="w-full py-2.5 min-h-[44px] px-4 rounded-xl glass-btn-primary text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <span>
                       Distribute Product ({c.fullName.split(' ')[0]})
@@ -380,13 +380,13 @@ export const ConnectionSchedule: React.FC = () => {
                           c.connectionDate || TODAY_ISO,
                         )
                       }
-                      className="py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 px-3 rounded-xl border border-emerald-300/70 bg-emerald-50/75 hover:bg-emerald-100/80 text-emerald-800 text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                      className="py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 px-2.5 rounded-xl border border-emerald-300/70 bg-emerald-50/75 hover:bg-emerald-100/80 text-emerald-800 text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer text-center leading-tight"
                     >
                       <CheckCircle2
-                        className="w-3.5 h-3.5"
+                        className="w-3.5 h-3.5 shrink-0"
                         aria-hidden="true"
                       />
-                      Mark Complete
+                      <span>Mark Complete</span>
                     </button>
                     <button
                       type="button"
@@ -394,7 +394,7 @@ export const ConnectionSchedule: React.FC = () => {
                         setRescheduleId(c.id);
                         setRescheduleDate(c.connectionDate || TODAY_ISO);
                       }}
-                      className="py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 px-3 rounded-xl glass-btn-secondary text-slate-700 text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      className="py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 px-2.5 rounded-xl glass-btn-secondary text-slate-700 text-xs font-semibold cursor-pointer text-center leading-tight"
                     >
                       Reschedule Date
                     </button>
@@ -429,19 +429,19 @@ export const ConnectionSchedule: React.FC = () => {
                     </p>
                   </td>
                   <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:px-4 text-xs font-semibold text-blue-700">
-                    <span className="font-normal text-[11px] text-slate-500 md:hidden">
+                    <span className="font-normal text-xs text-slate-500 md:hidden">
                       Package
                     </span>
                     <span>{c.packageName}</span>
                   </td>
                   <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:px-4 text-xs font-medium text-slate-700 tabular-nums whitespace-nowrap">
-                    <span className="font-normal text-[11px] text-slate-500 md:hidden">
+                    <span className="font-normal text-xs text-slate-500 md:hidden">
                       Scheduled Date
                     </span>
                     <span>{formatDisplayDate(c.connectionDate, 'Date Not Set')}</span>
                   </td>
                   <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:px-4 text-xs text-slate-600">
-                    <span className="font-normal text-[11px] text-slate-500 md:hidden">
+                    <span className="font-normal text-xs text-slate-500 md:hidden">
                       Material Mode
                     </span>
                     <span>
@@ -455,7 +455,7 @@ export const ConnectionSchedule: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => jumpToProductDistribution(c.id)}
-                        className="flex-1 md:flex-none px-3 py-2 md:py-1.5 min-h-[40px] md:min-h-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                        className="flex-1 md:flex-none px-3 py-2.5 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl md:rounded-lg cursor-pointer"
                       >
                         Distribute Product
                       </button>
@@ -468,7 +468,7 @@ export const ConnectionSchedule: React.FC = () => {
                             c.connectionDate || TODAY_ISO,
                           )
                         }
-                        className="flex-1 md:flex-none px-3 py-2 md:py-1.5 min-h-[40px] md:min-h-0 text-xs font-semibold text-emerald-800 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 rounded-lg cursor-pointer"
+                        className="flex-1 md:flex-none px-3 py-2.5 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold text-emerald-800 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 rounded-xl md:rounded-lg cursor-pointer"
                       >
                         Complete
                       </button>

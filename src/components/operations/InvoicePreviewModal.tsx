@@ -61,11 +61,11 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
               <h2 id="invoice-modal-title" className="text-sm sm:text-base font-bold">
                 Dual Invoice Center · {distribution.workOrderId}
               </h2>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs sm:text-[10px] font-mono font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/30">
                 A5 Landscape · 210 × 148 mm
               </span>
             </div>
-            <p className="text-[11px] text-sky-200/80 mt-0.5">
+            <p className="text-xs sm:text-[11px] text-sky-200/80 mt-0.5">
               Separate Product Material Invoice &amp; Financial Profit/Loss
               Invoice
             </p>
@@ -74,7 +74,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close invoice modal"
-            className="p-2 min-w-[38px] min-h-[38px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
+            className="p-2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -82,11 +82,11 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
 
         {/* Invoice Type Tabs & Actions */}
         <div className="px-4 sm:px-5 py-3 border-b border-white/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white/45 no-print">
-          <div className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl overflow-x-auto no-scrollbar w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setTab('product')}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 tab === 'product'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -98,7 +98,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             <button
               type="button"
               onClick={() => setTab('financial')}
-              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 tab === 'financial'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -113,7 +113,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               Print A5
@@ -125,7 +125,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                   ? generateProductInvoicePdf(distribution, customer)
                   : generateFinancialProfitInvoicePdf(distribution, customer)
               }
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Download A5 PDF
@@ -143,22 +143,22 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                   <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm sm:text-[15px] font-extrabold tracking-tight leading-tight truncate">
+                  <p className="text-sm sm:text-[15px] font-extrabold tracking-tight leading-tight">
                     SPEEDNET RUPSHA
                   </p>
-                  <p className="text-[10px] text-sky-200 mt-0.5 truncate">
+                  <p className="text-xs sm:text-[10px] print:text-[10px] text-sky-200 mt-0.5">
                     100% Optical Fiber · Hotline: 09639227045
                   </p>
-                  <p className="text-[9.5px] text-slate-400 mt-0.5 truncate">
+                  <p className="text-xs sm:text-[9.5px] print:text-[9.5px] text-slate-300 mt-0.5">
                     WhatsApp: 01986068012 · Rupsha, Khulna
                   </p>
                 </div>
               </div>
 
-              <div className="rounded-xl bg-white/[0.07] border border-white/15 px-3 py-2 text-right shrink-0">
-                <div className="flex items-center justify-end gap-1.5">
+              <div className="w-full min-[481px]:w-auto rounded-xl bg-white/[0.07] border border-white/15 px-3 py-2 text-left min-[481px]:text-right shrink-0">
+                <div className="flex items-center justify-start min-[481px]:justify-end gap-1.5">
                   <span
-                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-[8.5px] font-bold uppercase tracking-wider ${
+                    className={`inline-flex items-center px-1.5 py-0.5 rounded text-[11px] sm:text-[8.5px] print:text-[8.5px] font-bold uppercase tracking-wider ${
                       tab === 'product'
                         ? 'bg-sky-500/20 text-sky-200 border border-sky-400/30'
                         : isProfit
@@ -172,18 +172,18 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                         ? 'Surplus'
                         : 'Deficit'}
                   </span>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-white whitespace-nowrap">
+                  <p className="text-xs sm:text-[10px] print:text-[10px] font-bold uppercase tracking-wider text-white whitespace-nowrap">
                     {tab === 'product'
                       ? 'Product Invoice'
                       : 'Profit & Loss'}
                   </p>
                 </div>
-                <p className="text-[9.5px] text-sky-300 mt-0.5 whitespace-nowrap">
+                <p className="text-xs sm:text-[9.5px] print:text-[9.5px] text-sky-300 mt-0.5 whitespace-nowrap">
                   {tab === 'product'
                     ? 'Field Cable & Hardware Slip'
                     : 'Cost Reconciliation Statement'}
                 </p>
-                <p className="text-[9.5px] font-mono text-slate-300 mt-0.5 tabular-nums whitespace-nowrap">
+                <p className="text-xs sm:text-[9.5px] print:text-[9.5px] font-mono text-slate-300 mt-0.5 tabular-nums whitespace-nowrap">
                   {tab === 'product' ? 'PROD-' : 'FIN-'}
                   {distribution.workOrderId} ·{' '}
                   {formatDisplayDate(distribution.distributedAt)}
@@ -197,17 +197,17 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                 <div className="rounded-xl bg-slate-50/90 border border-slate-200/90 overflow-hidden">
                   <div className="h-1 w-full bg-gradient-to-r from-blue-600 to-sky-500" />
                   <div className="p-3 space-y-1">
-                    <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <p className="inline-flex items-center gap-1 text-xs sm:text-[10px] print:text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       <User className="w-3 h-3 text-blue-600" aria-hidden="true" />
                       Subscriber
                     </p>
                     <p className="text-sm font-bold text-slate-900 leading-snug">
                       {distribution.customerName}
                     </p>
-                    <p className="font-mono text-[11px] text-slate-600">
+                    <p className="font-mono text-xs sm:text-[11px] print:text-[11px] text-slate-600">
                       {distribution.customerPhone}
                     </p>
-                    <p className="text-[11px] text-slate-500 leading-snug">
+                    <p className="text-xs sm:text-[11px] print:text-[11px] text-slate-500 leading-snug">
                       {distribution.customerAddress}
                     </p>
                   </div>
@@ -222,7 +222,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                     }`}
                   />
                   <div className="p-3 space-y-1">
-                    <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    <p className="inline-flex items-center gap-1 text-xs sm:text-[10px] print:text-[10px] font-bold uppercase tracking-wider text-slate-500">
                       <Wifi className="w-3 h-3 text-sky-600" aria-hidden="true" />
                       {tab === 'product'
                         ? 'Connection Details'
@@ -231,10 +231,10 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                     <p className="text-sm font-bold text-blue-700 leading-snug">
                       {distribution.packageName}
                     </p>
-                    <p className="font-mono text-[11px] text-slate-600">
+                    <p className="font-mono text-xs sm:text-[11px] print:text-[11px] text-slate-600">
                       Work Order: {distribution.workOrderId}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs sm:text-[11px] print:text-[11px] text-slate-500">
                       {tab === 'product'
                         ? `Source: ${
                             distribution.source === 'auto'
@@ -249,7 +249,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
 
               {tab === 'product' ? (
                 <div className="space-y-3.5">
-                  <div className="overflow-hidden rounded-xl border border-slate-200/90">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200/90">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
                         <tr className="bg-slate-900 text-white text-[10px] font-semibold uppercase tracking-wider">
@@ -344,17 +344,17 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
                     <div className="rounded-xl bg-slate-50/90 border border-slate-200/90 p-3 flex flex-col justify-between gap-2.5 text-xs">
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        <p className="text-xs sm:text-[10px] print:text-[10px] font-bold uppercase tracking-wider text-slate-500">
                           Allocation Notes
                         </p>
-                        <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                        <p className="text-xs sm:text-[11px] print:text-[11px] text-slate-600 mt-1 leading-relaxed">
                           {distribution.notes ||
                             (customer?.reference
                               ? `Reference: ${customer.reference}`
                               : 'Standard field material issuance.')}
                         </p>
                       </div>
-                      <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between text-[10.5px]">
+                      <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between text-xs sm:text-[10.5px] print:text-[10.5px]">
                         <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           Verified Stock Issue
@@ -381,7 +381,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                         </div>
                       </div>
                       <div className="rounded-lg bg-gradient-to-r from-slate-900 to-blue-800 text-white px-3 py-2 flex items-center justify-between gap-3 shadow-xs">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-sky-200 whitespace-nowrap">
+                        <span className="text-xs sm:text-[10px] print:text-[10px] font-bold uppercase tracking-wider text-sky-200 whitespace-nowrap">
                           Total Cost
                         </span>
                         <span className="font-mono text-sm font-extrabold tabular-nums whitespace-nowrap">
@@ -393,7 +393,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
-                  <div className="md:col-span-7 overflow-hidden rounded-xl border border-slate-200/90">
+                  <div className="md:col-span-7 overflow-x-auto rounded-xl border border-slate-200/90">
                     <table className="w-full text-left border-collapse text-xs h-full">
                       <thead>
                         <tr className="bg-slate-900 text-white text-[10px] font-semibold uppercase tracking-wider">
@@ -522,7 +522,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
               )}
 
               {/* Executive Signature Block */}
-              <div className="pt-2 grid grid-cols-2 gap-6 sm:gap-12 text-center text-[10.5px] text-slate-600">
+              <div className="pt-2 grid grid-cols-1 min-[400px]:grid-cols-2 print:grid-cols-2 gap-6 sm:gap-12 text-center text-xs sm:text-[10.5px] print:text-[10.5px] text-slate-600">
                 <div className="pt-4">
                   <div className="border-t border-dashed border-slate-300 pt-1.5 font-medium">
                     Technician / Storekeeper
@@ -537,7 +537,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
             </div>
 
             {/* Clean A5 Landscape Document Footer Strip */}
-            <footer className="bg-slate-50 border-t border-slate-200/80 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500">
+            <footer className="bg-slate-50 border-t border-slate-200/80 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-[10px] print:text-[10px] text-slate-500">
               <span>SpeedNet Rupsha · Rupsha, Khulna</span>
               <span className="font-mono">
                 Official A5 Landscape Invoice (210 × 148 mm)

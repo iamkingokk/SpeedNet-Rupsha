@@ -229,7 +229,7 @@ export const CompletedConnectionsPage: React.FC = () => {
               type="button"
               onClick={() => setPreviewCustomerId(null)}
               data-testid="completed-back-to-list"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               Back to Completed Users
@@ -239,7 +239,7 @@ export const CompletedConnectionsPage: React.FC = () => {
               <p className="font-bold text-slate-900">
                 Print Preview · {previewCustomer.fullName}
               </p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                 Single-page A4 form preview — review all details below, then
                 click Print Form.
               </p>
@@ -252,7 +252,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                 aria-label="Switch completed customer preview"
                 value={previewCustomer.id}
                 onChange={(e) => setPreviewCustomerId(e.target.value)}
-                className="w-full sm:w-auto px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer"
+                className="w-full sm:w-auto px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer"
               >
                 {completedCustomers.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -266,7 +266,7 @@ export const CompletedConnectionsPage: React.FC = () => {
               type="button"
               onClick={handleDownloadPdf}
               data-testid="completed-download-pdf-btn"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Download PDF
@@ -276,7 +276,7 @@ export const CompletedConnectionsPage: React.FC = () => {
               type="button"
               onClick={handlePrintForm}
               data-testid="completed-print-form-btn"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-bold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-bold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-4 h-4" aria-hidden="true" />
               Print Form
@@ -299,18 +299,18 @@ export const CompletedConnectionsPage: React.FC = () => {
               <p className="text-xs text-sky-200 mt-0.5">
                 100% Optical Fiber Broadband Internet · Rupsha, Khulna
               </p>
-              <p className="text-[11px] text-slate-300 mt-1 font-mono tabular-nums">
+              <p className="text-xs print:text-[11px] text-slate-300 mt-1 font-mono tabular-nums">
                 Hotline: 09639227045 · WhatsApp: 01986068012
               </p>
             </div>
-            <div className="text-left sm:text-right">
+            <div className="text-left sm:text-right print:text-right">
               <p className="text-xs font-bold tracking-wider text-sky-300">
                 CONNECTION COMPLETION FORM
               </p>
               <p className="font-bengali text-xs text-slate-200 mt-0.5">
                 সংযোগ সম্পন্ন ও গ্রাহক হস্তান্তর ফর্ম
               </p>
-              <p className="text-[11px] text-slate-300 mt-1.5 font-mono tabular-nums">
+              <p className="text-xs print:text-[11px] text-slate-300 mt-1.5 font-mono tabular-nums">
                 Work Order: {previewCustomer.workOrderId} · Date:{' '}
                 {formatDisplayDate(completionDate)}
               </p>
@@ -328,26 +328,26 @@ export const CompletedConnectionsPage: React.FC = () => {
                     (গ্রাহকের তথ্য)
                   </span>
                 </h2>
-                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                <span className="font-mono text-xs print:text-[11px] text-slate-500 tabular-nums">
                   Applied: {formatDisplayDate(previewCustomer.applicationDate)}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 border border-slate-200 rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 border border-slate-200 rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x print:divide-y-0 print:divide-x divide-slate-200">
                 <div className="divide-y divide-slate-200">
-                  <div className="px-3.5 py-2.5 flex justify-between gap-3">
+                  <div className="px-3.5 py-2.5 flex flex-col min-[380px]:flex-row justify-between gap-1 min-[380px]:gap-3">
                     <span className="text-slate-500 shrink-0">
                       Customer Name
                     </span>
-                    <span className="font-bold text-slate-900 text-right">
+                    <span className="font-bold text-slate-900 text-left min-[380px]:text-right break-words">
                       {previewCustomer.fullName}
                     </span>
                   </div>
-                  <div className="px-3.5 py-2.5 flex justify-between gap-3">
+                  <div className="px-3.5 py-2.5 flex flex-col min-[380px]:flex-row justify-between gap-1 min-[380px]:gap-3">
                     <span className="text-slate-500 shrink-0">
                       Mobile / WhatsApp
                     </span>
-                    <span className="font-mono font-bold text-slate-900 text-right tabular-nums">
+                    <span className="font-mono font-bold text-slate-900 text-left min-[380px]:text-right tabular-nums break-all">
                       {previewCustomer.whatsappNumber}
                       {previewCustomer.alternateNumber
                         ? ` / ${previewCustomer.alternateNumber}`
@@ -357,15 +357,15 @@ export const CompletedConnectionsPage: React.FC = () => {
                 </div>
 
                 <div className="divide-y divide-slate-200">
-                  <div className="px-3.5 py-2.5 flex justify-between gap-3">
+                  <div className="px-3.5 py-2.5 flex flex-col min-[380px]:flex-row justify-between gap-1 min-[380px]:gap-3">
                     <span className="text-slate-500 shrink-0">Address</span>
-                    <span className="font-medium text-slate-800 text-right">
+                    <span className="font-medium text-slate-800 text-left min-[380px]:text-right break-words">
                       {previewCustomer.address}
                     </span>
                   </div>
-                  <div className="px-3.5 py-2.5 flex justify-between gap-3">
+                  <div className="px-3.5 py-2.5 flex flex-col min-[380px]:flex-row justify-between gap-1 min-[380px]:gap-3">
                     <span className="text-slate-500 shrink-0">Reference</span>
-                    <span className="font-medium text-slate-800 text-right">
+                    <span className="font-medium text-slate-800 text-left min-[380px]:text-right break-words">
                       {previewCustomer.reference || 'Direct Registration'}
                     </span>
                   </div>
@@ -375,60 +375,60 @@ export const CompletedConnectionsPage: React.FC = () => {
 
             {/* Section 2: Internet Package & Billing Summary */}
             <section>
-              <div className="flex items-center justify-between border-b border-slate-300 pb-1.5 mb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-300 pb-1.5 mb-2.5">
                 <h2 className="text-xs font-bold text-slate-900">
                   2. Package &amp; Billing Details{' '}
                   <span className="font-bengali font-semibold text-slate-500">
                     (প্যাকেজ ও চার্জ বিবরণী)
                   </span>
                 </h2>
-                <span className="text-[11px] font-semibold text-emerald-700">
+                <span className="text-xs print:text-[11px] font-semibold text-emerald-700">
                   Status: Completed &amp; Active
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-slate-50/60">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-4 print:grid-cols-4 border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x print:divide-y-0 print:divide-x divide-slate-200 bg-slate-50/60">
                 <div className="px-3.5 py-2.5">
-                  <p className="text-[11px] text-slate-500">Selected Package</p>
+                  <p className="text-xs print:text-[11px] text-slate-500">Selected Package</p>
                   <p className="font-bold text-slate-900 mt-0.5">
                     {previewCustomer.packageName}
                   </p>
-                  <p className="text-[11px] text-slate-500 font-mono tabular-nums">
+                  <p className="text-xs print:text-[11px] text-slate-500 font-mono tabular-nums">
                     Speed: {previewCustomer.speedMbps} Mbps
                   </p>
                 </div>
 
                 <div className="px-3.5 py-2.5">
-                  <p className="text-[11px] text-slate-500">Monthly Bill</p>
+                  <p className="text-xs print:text-[11px] text-slate-500">Monthly Bill</p>
                   <p className="font-mono font-bold text-slate-900 mt-0.5 tabular-nums">
                     {formatBdt(previewCustomer.monthlyBill)}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs print:text-[11px] text-slate-500">
                     Cycle: {previewCustomer.billingMonths}{' '}
                     {previewCustomer.billingMonths === 1 ? 'Month' : 'Months'}
                   </p>
                 </div>
 
                 <div className="px-3.5 py-2.5">
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs print:text-[11px] text-slate-500">
                     Service Charge (One-Time)
                   </p>
                   <p className="font-mono font-bold text-slate-900 mt-0.5 tabular-nums">
                     {formatBdt(previewCustomer.serviceCharge)}
                   </p>
-                  <p className="font-bengali text-[10px] font-semibold text-rose-700">
+                  <p className="font-bengali text-xs print:text-[10px] font-semibold text-rose-700">
                     এককালীন · অফেরতযোগ্য
                   </p>
                 </div>
 
                 <div className="px-3.5 py-2.5">
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs print:text-[11px] text-slate-500">
                     Total Connection Payable
                   </p>
                   <p className="font-mono font-extrabold text-blue-800 mt-0.5 tabular-nums">
                     {formatBdt(totalInitialPayment)}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs print:text-[11px] text-slate-500">
                     Bill + One-Time Charge
                   </p>
                 </div>
@@ -444,7 +444,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                     (ব্যবহৃত প্রোডাক্ট ও মালামাল)
                   </span>
                 </h2>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-xs print:text-[11px] text-slate-500">
                   {previewProducts.sourceLabel}
                 </span>
               </div>
@@ -493,7 +493,7 @@ export const CompletedConnectionsPage: React.FC = () => {
               </div>
 
               {previewProducts.notes && (
-                <p className="mt-2 text-[11px] text-slate-600">
+                <p className="mt-2 text-xs print:text-[11px] text-slate-600">
                   <strong className="text-slate-800">Installation Note:</strong>{' '}
                   {previewProducts.notes}
                 </p>
@@ -529,7 +529,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                 </li>
               </ol>
 
-              <p className="text-[11px] text-slate-600 pt-1.5 border-t border-slate-200 leading-relaxed">
+              <p className="text-xs print:text-[11px] text-slate-600 pt-1.5 border-t border-slate-200 leading-relaxed">
                 <strong className="text-slate-800">Condition Notice:</strong>{' '}
                 Any Service Charge paid by the customer at the time of taking
                 the connection is completely non-refundable. This charge is a
@@ -538,11 +538,11 @@ export const CompletedConnectionsPage: React.FC = () => {
             </section>
 
             {/* Section 5: Confirmation & Signature Lines */}
-            <section className="pt-6 sm:pt-8 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 sm:gap-6 text-center text-[11px] text-slate-600">
+            <section className="pt-6 sm:pt-8 grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-5 sm:gap-6 text-center text-xs print:text-[11px] text-slate-600">
               <div>
                 <div className="border-t border-slate-400 pt-1.5">
                   <p className="font-bold text-slate-800">Customer Signature</p>
-                  <p className="font-bengali text-[10px] text-slate-500">
+                  <p className="font-bengali text-xs print:text-[10px] text-slate-500">
                     গ্রাহকের স্বাক্ষর ও তারিখ
                   </p>
                 </div>
@@ -552,7 +552,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                   <p className="font-bold text-slate-800">
                     Technician Signature
                   </p>
-                  <p className="font-bengali text-[10px] text-slate-500">
+                  <p className="font-bengali text-xs print:text-[10px] text-slate-500">
                     টেকনিশিয়ানের স্বাক্ষর
                   </p>
                 </div>
@@ -562,7 +562,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                   <p className="font-bold text-slate-800">
                     Authorized Authority
                   </p>
-                  <p className="font-bengali text-[10px] text-slate-500">
+                  <p className="font-bengali text-xs print:text-[10px] text-slate-500">
                     অফিস কর্তৃপক্ষের সীল ও স্বাক্ষর
                   </p>
                 </div>
@@ -570,7 +570,7 @@ export const CompletedConnectionsPage: React.FC = () => {
             </section>
 
             {/* Quiet Single-Page Footer */}
-            <footer className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+            <footer className="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs print:text-[10px] text-slate-400">
               <span>
                 SpeedNet Rupsha · Official Completed Connection Copy
               </span>
@@ -626,7 +626,7 @@ export const CompletedConnectionsPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, mobile, work order, package..."
-            className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs rounded-xl border border-slate-200 bg-white/85 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+            className="w-full pl-9 pr-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm sm:text-xs rounded-xl border border-slate-200 bg-white/85 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20"
           />
         </div>
 
@@ -646,7 +646,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                 setSearch('');
                 setFilterDate('');
               }}
-              className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-lg cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Reset
@@ -711,7 +711,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                     >
                       <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-3 font-mono text-xs font-bold text-blue-700 whitespace-nowrap">
                         <span>{c.workOrderId}</span>
-                        <span className="md:hidden font-sans font-medium text-[11px] text-slate-500 tabular-nums">
+                        <span className="md:hidden font-sans font-medium text-xs text-slate-500 tabular-nums">
                           {formatDisplayDate(c.completedAt || c.connectionDate)}
                         </span>
                       </td>
@@ -724,21 +724,21 @@ export const CompletedConnectionsPage: React.FC = () => {
                         </p>
                       </td>
                       <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-3 text-xs md:whitespace-nowrap">
-                        <span className="md:hidden text-[11px] text-slate-500">Package</span>
+                        <span className="md:hidden text-xs text-slate-500">Package</span>
                         <div className="text-right md:text-left">
                           <p className="font-semibold text-slate-800">
                             {c.packageName}
                           </p>
-                          <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+                          <p className="font-mono text-xs md:text-[11px] text-slate-500 tabular-nums">
                             {formatBdt(c.monthlyBill)}/mo
                           </p>
                         </div>
                       </td>
                       <td className="block md:table-cell md:py-3 md:pr-3 text-xs text-slate-600 md:max-w-[260px]">
-                        <p className="line-clamp-2">{productSummary}</p>
+                        <p className="md:line-clamp-2 leading-relaxed">{productSummary}</p>
                       </td>
                       <td className="flex md:table-cell items-center justify-between md:py-3 md:pr-3 md:text-right font-mono text-xs font-bold text-slate-900 tabular-nums md:whitespace-nowrap">
-                        <span className="md:hidden font-sans font-normal text-[11px] text-slate-500">Service Charge</span>
+                        <span className="md:hidden font-sans font-normal text-xs text-slate-500">Service Charge</span>
                         <span>{formatBdt(c.serviceCharge)}</span>
                       </td>
                       <td className="hidden md:table-cell py-3 pr-3 text-xs text-slate-600 font-medium tabular-nums whitespace-nowrap">
@@ -749,7 +749,7 @@ export const CompletedConnectionsPage: React.FC = () => {
                           type="button"
                           data-testid={`preview-completed-form-${c.id}`}
                           onClick={() => setPreviewCustomerId(c.id)}
-                          className="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2.5 md:py-1.5 min-h-[42px] md:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+                          className="w-full md:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2.5 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
                         >
                           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           Preview Form

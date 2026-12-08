@@ -23,6 +23,12 @@ export function formatBdt(amount: number, showDecimals = false): string {
   return `${safe < 0 ? '-' : ''}৳ ${formatted}`;
 }
 
+export function formatUnitPrice(amount: number): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  const hasDecimals = Math.abs(safe - Math.round(safe)) > 1e-6;
+  return formatBdt(safe, hasDecimals);
+}
+
 export function formatSignedBdt(amount: number, showDecimals = false): string {
   const safe = Number.isFinite(amount) ? amount : 0;
   const abs = Math.abs(safe);

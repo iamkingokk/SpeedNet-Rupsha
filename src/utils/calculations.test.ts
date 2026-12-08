@@ -12,6 +12,7 @@ import {
   calculateRegistrationBill,
   filterExpensesByPeriod,
   formatExpenseFundingLabel,
+  formatUnitPrice,
   hasPreAssignedMaterials,
 } from './calculations';
 import type {
@@ -966,6 +967,33 @@ test('Split payment expense deducts accurately across Service Charge Pool, Offic
   assert.equal(audit.employeePocketBreakdown.length, 1);
   assert.equal(audit.employeePocketBreakdown[0].total, 100);
 });
+
+test('formatUnitPrice preserves decimal product prices like 14.70 and calculateProductDistributionCosts multiplies accurately', () => {
+  assert.equal(formatUnitPrice(14.7), '৳ 14.70');
+  assert.equal(formatUnitPrice(14.75), '৳ 14.75');
+  assert.equal(formatUnitPrice(12), '৳ 12');
+
+  const decimalCatalog: MaterialCatalog = {
+    fiberOptions: [{ id: 'fiber-dec', name: '2-Core Drop Fiber', ratePerMeter: 14.7 }],
+    tjOptions: [{ id: 'none', name: 'None', unitPrice: 0 }],
+    patchCordOptions: [{ id: 'none', name: 'None', unitPrice: 0 }],
+  };
+  const calc = calculateProductDistributionCosts(
+    {
+      fiberTypeId: 'fiber-dec',
+      fiberMeters: 10,
+      tjTypeId: 'none',
+      tjQty: 0,
+      patchCordTypeId: 'none',
+      patchCordQty: 0,
+      serviceChargeCollected: 500,
+    },
+    decimalCatalog,
+  );
+  assert.equal(calc.cableCost, 147);
+  assert.equal(calc.netProfitLoss, 353);
+});
+
 
 
 

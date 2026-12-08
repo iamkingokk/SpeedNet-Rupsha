@@ -28,6 +28,7 @@ export const PortalLoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [highlightLogin, setHighlightLogin] = useState(false);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
+  const loginCardRef = useRef<HTMLDivElement | null>(null);
 
   const handleUserManagementCardClick = () => {
     if (isPortalAuthenticated) {
@@ -36,7 +37,8 @@ export const PortalLoginPage: React.FC = () => {
     }
     setHighlightLogin(true);
     setError(null);
-    emailInputRef.current?.focus();
+    loginCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    emailInputRef.current?.focus({ preventScroll: true });
     window.setTimeout(() => setHighlightLogin(false), 1600);
   };
 
@@ -70,7 +72,7 @@ export const PortalLoginPage: React.FC = () => {
             </div>
             <p className="font-bengali text-sm text-slate-600 max-w-xl leading-relaxed">
               নতুন কানেকশন রেজিস্ট্রেশন বা স্টাফ খরচ এন্ট্রি সরাসরি এখান থেকে করুন,
-              অথবা ডান পাশের লগইন ফর্ম দিয়ে User Management ড্যাশবোর্ডে প্রবেশ করুন।
+              অথবা লগইন ফর্ম দিয়ে User Management ড্যাশবোর্ডে প্রবেশ করুন।
             </p>
           </div>
 
@@ -95,7 +97,7 @@ export const PortalLoginPage: React.FC = () => {
                     <h2 className="text-lg font-bold text-slate-900 mt-0.5">
                       Registration Form
                     </h2>
-                    <p className="font-bengali text-xs text-slate-600 mt-1">
+                    <p className="font-bengali text-[13px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
                       নতুন ব্রডব্যান্ড ইন্টারনেট কানেকশন আবেদন, প্যাকেজ নির্বাচন ও ওয়ার্ক অর্ডার তৈরি
                     </p>
                   </div>
@@ -125,7 +127,7 @@ export const PortalLoginPage: React.FC = () => {
                     <h2 className="text-lg font-bold text-slate-900 mt-0.5">
                       Expense Entry Form
                     </h2>
-                    <p className="font-bengali text-xs text-slate-600 mt-1">
+                    <p className="font-bengali text-[13px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
                       দৈনিক খরচ ও প্রোডাক্ট ক্রয়ের বিল সাবমিট করুন — যা অনুমোদনের জন্য পেন্ডিং থাকবে
                     </p>
                   </div>
@@ -153,12 +155,12 @@ export const PortalLoginPage: React.FC = () => {
                       03. Protected Workspace ·{' '}
                       {isPortalAuthenticated
                         ? `Signed in as ${activeEmployee.fullName}`
-                        : 'Login Required on Right'}
+                        : 'Login Required'}
                     </p>
                     <h2 className="text-lg font-bold text-slate-900 mt-0.5">
                       User Management
                     </h2>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="text-[13px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
                       Customer Operations · Store &amp; Product Ledger · Expense Approval &amp; Loans · Employees &amp; Roles · Apps Script DB
                     </p>
                   </div>
@@ -174,7 +176,7 @@ export const PortalLoginPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 pt-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 pt-1">
             <span>Role-Based CRUD Access (View / Add / Edit / Delete)</span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5">
@@ -187,6 +189,7 @@ export const PortalLoginPage: React.FC = () => {
         {/* Right Column: User Management Login Form */}
         <section className="lg:col-span-5 flex flex-col">
           <div
+            ref={loginCardRef}
             className={`glass-panel rounded-3xl p-5 sm:p-8 flex-1 flex flex-col justify-center transition-all duration-200 ${
               highlightLogin
                 ? 'ring-2 ring-blue-500 shadow-[0_20px_50px_rgba(37,99,235,0.22)]'
@@ -266,7 +269,7 @@ export const PortalLoginPage: React.FC = () => {
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 p-2 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 p-2 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-500 hover:text-slate-800 rounded-lg cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -288,7 +291,7 @@ export const PortalLoginPage: React.FC = () => {
               </form>
             </div>
 
-            <p className="mt-6 pt-4 border-t border-slate-200/70 text-[11px] text-slate-500 leading-relaxed">
+            <p className="mt-6 pt-4 border-t border-slate-200/70 text-xs text-slate-500 leading-relaxed">
               Authorized staff can sign in with their assigned Email or Employee
               Code and Password.
             </p>

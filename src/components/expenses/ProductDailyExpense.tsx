@@ -322,7 +322,7 @@ export const ProductDailyExpense: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveModule('expense-entry')}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-blue-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             Expense Entry Form
@@ -330,7 +330,7 @@ export const ProductDailyExpense: React.FC = () => {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" />
             Export CSV
@@ -338,7 +338,7 @@ export const ProductDailyExpense: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             {showAddForm ? 'Close Form' : 'Direct Entry'}
@@ -348,13 +348,13 @@ export const ProductDailyExpense: React.FC = () => {
 
       {/* Compact Pending Approval Shortcut Banner */}
       {pendingRequests.length > 0 && (
-        <section className="glass-panel rounded-2xl border-amber-300/75 bg-amber-50/55 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 text-xs">
+        <section className="glass-panel rounded-2xl border-amber-300/75 bg-amber-50/55 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 text-xs">
             <Clock
-              className="w-4 h-4 text-amber-600 shrink-0"
+              className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0"
               aria-hidden="true"
             />
-            <p className="text-slate-800">
+            <p className="text-slate-800 leading-relaxed">
               <strong className="text-amber-900">
                 {pendingRequests.length} pending{' '}
                 {pendingRequests.length === 1 ? 'request' : 'requests'}
@@ -370,7 +370,7 @@ export const ProductDailyExpense: React.FC = () => {
           <button
             type="button"
             onClick={() => setUserSection('expense-approval')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
             <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Open Expense Approval</span>
@@ -396,7 +396,7 @@ export const ProductDailyExpense: React.FC = () => {
           <button
             type="button"
             onClick={() => setActionFeedback(null)}
-            className="text-emerald-700 hover:text-emerald-950 font-semibold cursor-pointer"
+            className="text-emerald-700 hover:text-emerald-950 font-semibold cursor-pointer min-h-[36px] px-2"
           >
             Dismiss
           </button>
@@ -432,7 +432,7 @@ export const ProductDailyExpense: React.FC = () => {
                   onChange={(e) =>
                     handleTypeChangeInForm(e.target.value as ExpenseType)
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 min-h-[44px] text-sm rounded-lg border border-slate-200 bg-white"
                 >
                   <option value="Daily">Daily Expense</option>
                   <option value="Product">Product Expense</option>
@@ -450,7 +450,7 @@ export const ProductDailyExpense: React.FC = () => {
                   id="exp-category"
                   value={effectiveNewCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 min-h-[44px] text-sm rounded-lg border border-slate-200 bg-white"
                 >
                   {activeFormCategories.map((cat) => (
                     <option key={cat} value={cat}>
@@ -474,7 +474,7 @@ export const ProductDailyExpense: React.FC = () => {
                   placeholder="e.g. 500"
                   value={newAmount}
                   onChange={(e) => setNewAmount(e.target.value)}
-                  className="w-full px-3 py-2 text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
+                  className="w-full px-3 py-2.5 min-h-[44px] text-sm font-mono rounded-lg border border-slate-200 bg-white tabular-nums"
                 />
               </div>
 
@@ -508,7 +508,7 @@ export const ProductDailyExpense: React.FC = () => {
                   placeholder="e.g. Field technician fuel or 1km fiber drum purchase"
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 min-h-[44px] text-sm rounded-lg border border-slate-200 bg-white"
                 />
               </div>
 
@@ -529,7 +529,7 @@ export const ProductDailyExpense: React.FC = () => {
                   onChange={(e) =>
                     setNewFundingSource(e.target.value as FundingSource)
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 min-h-[44px] text-sm rounded-lg border border-slate-200 bg-white"
                 >
                   {liveBalances.serviceCharge.balance > 0 && (
                     <option value="Service Charge Pool">
@@ -574,7 +574,7 @@ export const ProductDailyExpense: React.FC = () => {
                         | 'Bank Transfer',
                     )
                   }
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 min-h-[44px] text-sm rounded-lg border border-slate-200 bg-white"
                 >
                   <option value="Cash">Cash</option>
                   <option value="bKash">bKash</option>
@@ -596,7 +596,7 @@ export const ProductDailyExpense: React.FC = () => {
                   id="exp-staff"
                   value={newStaffName}
                   onChange={(e) => setNewStaffName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 min-h-[44px] text-sm rounded-lg border border-slate-200 bg-white"
                 >
                   {employees.map((emp) => (
                     <option key={emp.id} value={emp.fullName}>
@@ -618,7 +618,7 @@ export const ProductDailyExpense: React.FC = () => {
                     id="exp-payer-emp"
                     value={newPayerEmployeeId}
                     onChange={(e) => setNewPayerEmployeeId(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-semibold rounded-lg border border-violet-300 bg-violet-50/70 text-violet-950"
+                    className="w-full px-3 py-2.5 min-h-[44px] text-sm font-semibold rounded-lg border border-violet-300 bg-violet-50/70 text-violet-950"
                   >
                     {employees.map((emp) => (
                       <option key={emp.id} value={emp.id}>
@@ -642,23 +642,23 @@ export const ProductDailyExpense: React.FC = () => {
                   placeholder="e.g. VCH-104"
                   value={newReference}
                   onChange={(e) => setNewReference(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white"
+                  className="w-full px-3 py-2.5 min-h-[44px] text-sm rounded-lg border border-slate-200 bg-white"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <button
                   type="button"
                   onClick={() => setShowAddForm(false)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
+                  className="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-lg border border-slate-200 sm:border-transparent cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
+                  className="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer"
                 >
                   Save &amp; Distribute
                 </button>
@@ -673,7 +673,7 @@ export const ProductDailyExpense: React.FC = () => {
         <div
           role="tablist"
           aria-label="Expense period"
-          className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl overflow-x-auto no-scrollbar max-w-full"
+          className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl w-full lg:w-auto"
         >
           {(['Daily', 'Monthly', 'Yearly', 'All'] as const).map((p) => (
             <button
@@ -682,7 +682,7 @@ export const ProductDailyExpense: React.FC = () => {
               role="tab"
               aria-selected={period === p}
               onClick={() => setPeriod(p)}
-              className={`flex-1 sm:flex-none px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`flex-1 sm:flex-none px-3 py-2 sm:py-1.5 min-h-[42px] sm:min-h-0 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 period === p
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
@@ -709,7 +709,7 @@ export const ProductDailyExpense: React.FC = () => {
               setTypeFilter(e.target.value as 'All' | ExpenseType);
               setCategoryFilter('All');
             }}
-            className="w-full sm:w-auto px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs font-semibold rounded-lg border border-slate-200 bg-white"
+            className="w-full sm:w-auto px-3 py-2.5 sm:px-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold rounded-lg border border-slate-200 bg-white"
           >
             <option value="All">All Types</option>
             <option value="Product">Product Expense</option>
@@ -720,7 +720,7 @@ export const ProductDailyExpense: React.FC = () => {
             aria-label="Filter expense category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="w-full sm:w-auto px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs rounded-lg border border-slate-200 bg-white"
+            className="w-full sm:w-auto px-3 py-2.5 sm:px-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs rounded-lg border border-slate-200 bg-white"
           >
             <option value="All">All Categories</option>
             {allCategoriesForFilter.map((cat) => (
@@ -747,7 +747,7 @@ export const ProductDailyExpense: React.FC = () => {
           >
             {formatBdt(summary.totalAmount)}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             {summary.distributedCount} distributed · {summary.pendingCount}{' '}
             pending
           </p>
@@ -764,7 +764,7 @@ export const ProductDailyExpense: React.FC = () => {
           >
             {formatBdt(summary.dailyTotal)}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+          <p className="text-xs text-slate-500 mt-1 tabular-nums">
             {periodBreakdown.dailyCount} distributed
             {periodBreakdown.pendingDailyTotal > 0
               ? ` · ${formatBdt(periodBreakdown.pendingDailyTotal)} pending`
@@ -785,7 +785,7 @@ export const ProductDailyExpense: React.FC = () => {
           >
             {formatBdt(summary.productTotal)}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+          <p className="text-xs text-slate-500 mt-1 tabular-nums">
             {periodBreakdown.productCount} distributed
             {periodBreakdown.pendingProductTotal > 0
               ? ` · ${formatBdt(periodBreakdown.pendingProductTotal)} pending`
@@ -856,7 +856,7 @@ export const ProductDailyExpense: React.FC = () => {
               <div
                 role="tablist"
                 aria-label="Expense status filter"
-                className="flex flex-nowrap items-center gap-1 p-1 glass-segment rounded-xl overflow-x-auto no-scrollbar max-w-full"
+                className="flex flex-wrap items-center gap-1 p-1 glass-segment rounded-xl w-full sm:w-auto"
               >
                 {(['Distributed', 'Pending', 'Rejected', 'All'] as const).map(
                   (st) => (
@@ -866,7 +866,7 @@ export const ProductDailyExpense: React.FC = () => {
                       role="tab"
                       aria-selected={statusFilter === st}
                       onClick={() => setStatusFilter(st)}
-                      className={`px-2.5 py-1.5 sm:py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      className={`flex-1 sm:flex-none px-2.5 py-2 sm:py-1 min-h-[40px] sm:min-h-0 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                         statusFilter === st
                           ? 'bg-white text-slate-900 shadow-sm'
                           : 'text-slate-600 hover:text-slate-900'
@@ -889,7 +889,7 @@ export const ProductDailyExpense: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search desc, staff, ref..."
-                className="w-full pl-9 pr-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0 text-xs rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white"
+                className="w-full pl-9 pr-3 py-2.5 sm:py-1.5 min-h-[44px] sm:min-h-0 text-sm sm:text-xs rounded-lg border border-slate-200 bg-slate-50/50 focus:bg-white"
               />
             </div>
           </div>
@@ -929,7 +929,7 @@ export const ProductDailyExpense: React.FC = () => {
                       <td className="flex items-center justify-between gap-2 md:table-cell pb-2 mb-2 border-b border-slate-100 md:border-0 md:mb-0 md:py-3 md:pr-3 text-xs font-medium text-slate-600 tabular-nums whitespace-nowrap">
                         <div className="flex items-center gap-2 md:block">
                           <span>{formatDisplayDate(e.date)}</span>
-                          <span className="font-mono text-[11px] text-slate-400">
+                          <span className="font-mono text-xs md:text-[11px] text-slate-400">
                             {e.requestId || '—'}
                           </span>
                         </div>
@@ -937,7 +937,7 @@ export const ProductDailyExpense: React.FC = () => {
                           {formatBdt(e.amount)}
                         </span>
                       </td>
-                      <td className="flex items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-3 text-xs">
+                      <td className="flex flex-wrap items-center justify-between gap-2 md:table-cell py-1 md:py-3 md:pr-3 text-xs">
                         <p className="font-semibold text-slate-900">
                           {e.category}
                         </p>
@@ -964,7 +964,7 @@ export const ProductDailyExpense: React.FC = () => {
                       </td>
                       <td className="block md:table-cell py-1.5 md:py-3 md:pr-3 text-xs">
                         <p className="text-slate-800">{e.description}</p>
-                        <p className="text-slate-500 mt-0.5">
+                        <p className="text-slate-500 mt-0.5 leading-relaxed">
                           <span
                             className={
                               e.fundingSplits && e.fundingSplits.length > 1
@@ -990,7 +990,7 @@ export const ProductDailyExpense: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setUserSection('expense-approval')}
-                              className="flex-1 md:flex-none px-3 py-2 md:px-2 md:py-1 min-h-[40px] md:min-h-0 text-xs md:text-[11px] font-semibold text-blue-700 bg-blue-50 md:bg-transparent hover:bg-blue-100 rounded-lg cursor-pointer"
+                              className="flex-1 md:flex-none px-3 py-2 md:px-2 md:py-1 min-h-[44px] md:min-h-0 text-xs md:text-[11px] font-semibold text-blue-700 bg-blue-50 md:bg-transparent hover:bg-blue-100 rounded-lg cursor-pointer"
                             >
                               Approve
                             </button>
@@ -1001,7 +1001,7 @@ export const ProductDailyExpense: React.FC = () => {
                               onClick={() => reopenExpenseToPending(e.id)}
                               aria-label={`Reopen expense ${e.description} to pending`}
                               title="Move back to Pending"
-                              className="p-2.5 md:p-1.5 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 inline-flex items-center justify-center text-slate-500 hover:text-blue-700 bg-slate-100 md:bg-transparent hover:bg-blue-50 rounded-lg cursor-pointer"
+                              className="p-2.5 md:p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 inline-flex items-center justify-center text-slate-500 hover:text-blue-700 bg-slate-100 md:bg-transparent hover:bg-blue-50 rounded-lg cursor-pointer"
                             >
                               <RotateCcw
                                 className="w-4 h-4 md:w-3.5 md:h-3.5"
@@ -1013,7 +1013,7 @@ export const ProductDailyExpense: React.FC = () => {
                             type="button"
                             onClick={() => deleteExpense(e.id)}
                             aria-label={`Delete expense ${e.description}`}
-                            className="p-2.5 md:p-1.5 min-w-[40px] min-h-[40px] md:min-w-0 md:min-h-0 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 bg-slate-100 md:bg-transparent hover:bg-rose-50 rounded-lg cursor-pointer"
+                            className="p-2.5 md:p-1.5 min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 inline-flex items-center justify-center text-slate-400 hover:text-rose-600 bg-slate-100 md:bg-transparent hover:bg-rose-50 rounded-lg cursor-pointer"
                           >
                             <Trash2
                               className="w-4 h-4 md:w-3.5 md:h-3.5"

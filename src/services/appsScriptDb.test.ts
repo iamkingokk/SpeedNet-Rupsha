@@ -444,3 +444,99 @@ test('per-employee customPermissions round-trip cleanly via Employees tab and ov
     globalThis.fetch = originalFetch;
   }
 });
+
+test('deletedTombstones round-trips through System_Meta, filters stale deleted customers/employees, and deduplicates duplicate IDs', async () => {
+  const base = createSampleState();
+  const stateWithTombstones: PersistedIspState = {
+    ...base,
+    customers: [
+      {
+        id: 'cust-keep-1',
+        workOrderId: 'WO-261101',
+        fullName: 'Valid User',
+        whatsappNumber: '01711000001',
+        address: 'Rupsha',
+        packageId: 'super-50',
+        packageName: 'Super 50 Mbps',
+        speedMbps: 50,
+        monthlyBill: 525,
+        billingMonths: 1,
+        connectionDate: '2026-12-06',
+        applicationDate: '2026-12-05',
+        serviceCharge: 500,
+        preAssignedMaterials: null,
+        status: 'Pending',
+        completedAt: null,
+      },
+    ],
+    deletedTombstones: {
+      customers: ['cust-insan-deleted'],
+      employees: ['emp-deleted-2'],
+      expenses: [],
+      distributions: [],
+      loans: [],
+      fundDeposits: [],
+      transfers: [],
+    },
+  };
+
+  const baseline = buildSectionTabFingerprints(base);
+  const { changedTabs } = diffChangedSheetTabs(baseline, stateWithTombstones);
+  assert.ok(changedTabs.includes('Customers'));
+  assert.ok(changedTabs.includes('System_Meta'));
+
+  const built = buildAllSectionSheetData(stateWithTombstones);
+  const serializedMeta = built.System_Meta.map((row) =>
+    row.map((cell) => String(cell ?? '')),
+  );
+  assert.ok(
+    serializedMeta.some((r) => r[0] === 'deletedTombstonesJson' && r[1].includes('cust-insan-deleted')),
+  );
+
+  // Simulate another stale device/tab response still containing deleted rows and duplicate IDs
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        action: 'pull',
+        spreadsheetTitle: 'SpeedNet Live Sheet',
+        spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/test/edit',
+        tabs: {
+          Customers: [
+            built.Customers[0].map(String),
+            ['cust-keep-1', 'WO-261101', 'Valid User', '01711000001', '', 'Rupsha', 'super-50', 'Super 50 Mbps', '50', '525', '1', '525', '500', '1025', '2026-12-06', '2026-12-05', '', 'Pending', '', ''],
+            ['cust-keep-1', 'WO-261101', 'Valid User', '01711000001', '', 'Rupsha', 'super-50', 'Super 50 Mbps', '50', '525', '1', '525', '500', '1025', '2026-12-06', '2026-12-05', '', 'Pending', '', ''],
+            ['cust-insan-deleted', 'WO-261102', 'insan', '01900000000', '', 'Rupsha', 'super-50', 'Super 50 Mbps', '50', '525', '1', '525', '500', '1025', '2026-12-06', '2026-12-05', '', 'Pending', '', ''],
+          ],
+          Employees: [
+            built.Employees[0].map(String),
+            ...built.Employees.slice(1).map((r) => r.map(String)),
+            ['emp-deleted-2', 'EMP-002', 'insan', 'insan@test', '123456', '', 'Staff', 'role-field-tech', 'Field Technician', 'Active', '2026-12-06', 'role', ''],
+          ],
+          System_Meta: serializedMeta,
+        },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const pulled = await pullDatabaseFromAppsScript(
+      stateWithTombstones.appsScriptConfig,
+      ['Customers', 'Employees', 'System_Meta'],
+    );
+    assert.equal(pulled.snapshot.customers?.length, 1);
+    assert.equal(pulled.snapshot.customers?.[0]?.id, 'cust-keep-1');
+    assert.ok(!pulled.snapshot.employees?.some((e) => e.id === 'emp-deleted-2'));
+    assert.deepEqual(pulled.snapshot.deletedTombstones?.customers, [
+      'cust-insan-deleted',
+    ]);
+    assert.deepEqual(pulled.snapshot.deletedTombstones?.employees, [
+      'emp-deleted-2',
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+

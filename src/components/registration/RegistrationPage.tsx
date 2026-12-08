@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -61,6 +61,7 @@ export const RegistrationPage: React.FC = () => {
     state: 'idle' | 'syncing' | 'saved' | 'error' | 'unconnected';
     message: string;
   }>({ state: 'idle', message: '' });
+  const isSubmittingRef = useRef(false);
 
   const selectedPackage = useMemo(
     () =>
@@ -81,6 +82,8 @@ export const RegistrationPage: React.FC = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current) return;
+
     const nextErrors: Record<string, string> = {};
     if (!fullName.trim()) {
       nextErrors.fullName = 'গ্রাহকের পূর্ণ নাম লিখুন (Full name is required)';
@@ -103,28 +106,39 @@ export const RegistrationPage: React.FC = () => {
       return;
     }
 
-    setErrors({});
-    const created = registerCustomer({
-      fullName: fullName.trim(),
-      whatsappNumber: whatsappNumber.trim(),
-      alternateNumber: alternateNumber.trim() || undefined,
-      address: address.trim(),
-      packageId: selectedPackage.id,
-      packageName: selectedPackage.name,
-      speedMbps: selectedPackage.speedMbps,
-      monthlyBill: selectedPackage.monthlyPrice,
-      billingMonths,
-      connectionDate,
-      applicationDate,
-      serviceCharge: Math.max(0, Number(serviceCharge) || 0),
-      reference: reference.trim() || undefined,
-      preAssignedMaterials: null,
-    });
+    isSubmittingRef.current = true;
+    try {
+      setErrors({});
+      const created = registerCustomer({
+        fullName: fullName.trim(),
+        whatsappNumber: whatsappNumber.trim(),
+        alternateNumber: alternateNumber.trim() || undefined,
+        address: address.trim(),
+        packageId: selectedPackage.id,
+        packageName: selectedPackage.name,
+        speedMbps: selectedPackage.speedMbps,
+        monthlyBill: selectedPackage.monthlyPrice,
+        billingMonths,
+        connectionDate,
+        applicationDate,
+        serviceCharge: Math.max(0, Number(serviceCharge) || 0),
+        reference: reference.trim() || undefined,
+        preAssignedMaterials: null,
+      });
 
-    setSubmittedCustomer(created);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+      setSubmittedCustomer(created);
+      // Clear form fields immediately so a double-tap or returning to the form cannot re-submit duplicates
+      setFullName('');
+      setWhatsappNumber('');
+      setAlternateNumber('');
+      setAddress('');
+      setSelectedPkgId(INTERNET_PACKAGES[0].id);
+      setConnectionDate(TODAY_ISO);
+      setServiceCharge('500');
+      setReference('');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (appsScriptConfig.webAppUrl) {
+      if (appsScriptConfig.webAppUrl) {
       setSheetSyncStatus({
         state: 'syncing',
         message: 'Google Sheet-এ সেভ হচ্ছে… পেজ রিফ্রেশ করবেন না।',
@@ -155,6 +169,11 @@ export const RegistrationPage: React.FC = () => {
         message:
           'এই ডিভাইসে Google Sheet সংযোগ সাময়িকভাবে বিচ্ছিন্ন রয়েছে — আবেদনটি শুধু এই ডিভাইসে সেভ হয়েছে। Database সেটিংস থেকে পুনরায় সংযোগ চালু করুন।',
       });
+    }
+    } finally {
+      setTimeout(() => {
+        isSubmittingRef.current = false;
+      }, 600);
     }
   };
 
@@ -331,7 +350,7 @@ export const RegistrationPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleRetrySheetSync}
-                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer"
+                    className="px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
                   >
                     Retry Sync
                   </button>
@@ -342,7 +361,7 @@ export const RegistrationPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAppsScriptModalOpen(true)}
-                      className="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold cursor-pointer"
+                      className="px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer"
                     >
                       Connect Google Sheet
                     </button>
@@ -432,7 +451,7 @@ export const RegistrationPage: React.FC = () => {
                       }`}
                     />
                   </div>
-                  <p className="font-bengali text-[11px] text-slate-500 mt-1">
+                  <p className="font-bengali text-xs text-slate-500 mt-1 leading-relaxed">
                     সংযোগের তারিখ ও চালান কপি এই নম্বরে জানানো হবে
                   </p>
                   {errors.whatsappNumber && (
@@ -653,10 +672,10 @@ export const RegistrationPage: React.FC = () => {
                     type="text"
                     readOnly
                     value={formatDisplayDate(applicationDate)}
-                    className="w-full h-[42px] sm:h-[38px] pl-10 pr-4 text-sm font-medium rounded-xl border border-slate-200 bg-slate-100/80 text-slate-700 cursor-not-allowed tabular-nums"
+                    className="w-full min-h-[44px] sm:min-h-0 sm:h-[38px] py-2.5 sm:py-2 pl-10 pr-4 text-sm font-medium rounded-xl border border-slate-200 bg-slate-100/80 text-slate-700 cursor-not-allowed tabular-nums"
                   />
                 </div>
-                <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                <p className="text-xs text-slate-500 mt-1 tabular-nums">
                   {formatReadableDate(applicationDate)}
                 </p>
               </div>
@@ -670,7 +689,7 @@ export const RegistrationPage: React.FC = () => {
                   >
                     সংযোগ নেওয়ার তারিখ <span className="text-red-600">*</span>
                   </label>
-                  <span className="text-[11px] font-mono text-slate-400">
+                  <span className="text-xs font-mono text-slate-400">
                     DD-MM-YYYY
                   </span>
                 </div>
@@ -682,7 +701,7 @@ export const RegistrationPage: React.FC = () => {
                   placeholder="dd-mm-yyyy"
                   className="w-full"
                 />
-                <p className="text-[11px] text-blue-700 mt-1 tabular-nums">
+                <p className="text-xs text-blue-700 mt-1 tabular-nums">
                   {formatReadableDate(connectionDate)}
                 </p>
                 {errors.connectionDate && (
@@ -694,7 +713,7 @@ export const RegistrationPage: React.FC = () => {
 
               {/* 3rd: Service Charge (default 500) */}
               <div>
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                   <label
                     htmlFor="reg-service-charge"
                     className="font-bengali text-sm font-semibold text-slate-800"
@@ -704,7 +723,7 @@ export const RegistrationPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setServiceCharge('0')}
-                    className="text-xs font-bengali font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2 cursor-pointer"
+                    className="py-1 text-xs font-bengali font-semibold text-emerald-700 hover:text-emerald-800 underline underline-offset-2 cursor-pointer"
                   >
                     চার্জ তুলে দিন (৳ ০)
                   </button>
@@ -722,7 +741,7 @@ export const RegistrationPage: React.FC = () => {
                     className="w-full pl-9 pr-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-sm font-mono font-semibold rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 tabular-nums"
                   />
                 </div>
-                <p className="font-bengali text-[11px] text-slate-500 mt-1">
+                <p className="font-bengali text-xs text-slate-500 mt-1 leading-relaxed">
                   চার্জ তুলে দিতে চাইলে ০ লিখুন বা &apos;চার্জ তুলে দিন&apos; বাটনে চাপুন
                 </p>
               </div>
@@ -796,7 +815,7 @@ export const RegistrationPage: React.FC = () => {
                 <p className="font-bengali text-base font-bold text-slate-900">
                   সর্বমোট প্রদেয় বিল:
                 </p>
-                <p className="font-bengali text-[11px] text-slate-500">
+                <p className="font-bengali text-xs text-slate-500">
                   সংযোগ সম্পন্ন হওয়ার পর টেকনিশিয়ানকে প্রদেয়
                 </p>
               </div>

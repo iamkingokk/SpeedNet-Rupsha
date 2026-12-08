@@ -333,3 +333,14 @@ export interface AuditFlowItem {
   previousBalance?: number;
   runningBalance: number;
 }
+
+export interface DeletedTombstones {
+  customers: string[];
+  employees: string[];
+  expenses: string[];
+  distributions: string[];
+  loans: string[];
+  fundDeposits: string[];
+  transfers: string[];
+}
+

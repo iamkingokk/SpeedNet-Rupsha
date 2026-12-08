@@ -271,7 +271,7 @@ export const DiscordWebhookPage: React.FC = () => {
               type="button"
               onClick={() => setPreviewChannel('newConnection')}
               data-testid="discord-open-preview-btn"
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] rounded-xl text-xs font-semibold text-white glass-btn-primary cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl text-xs font-semibold text-white glass-btn-primary cursor-pointer whitespace-nowrap"
             >
               <Eye className="w-4 h-4" aria-hidden="true" />
               Message Preview
@@ -280,7 +280,7 @@ export const DiscordWebhookPage: React.FC = () => {
               type="button"
               onClick={() => setShowGuide((v) => !v)}
               aria-expanded={showGuide}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] rounded-xl text-xs font-semibold text-slate-700 glass-btn-secondary cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl text-xs font-semibold text-slate-700 glass-btn-secondary cursor-pointer whitespace-nowrap"
             >
               <HelpCircle className="w-4 h-4 text-indigo-600" aria-hidden="true" />
               {showGuide ? 'Hide Setup Guide' : 'How to Get Webhook URL'}
@@ -488,7 +488,7 @@ export const DiscordWebhookPage: React.FC = () => {
                       placeholder="https://discord.com/api/webhooks/..."
                       autoComplete="off"
                       spellCheck={false}
-                      className="w-full pl-3.5 pr-10 py-2.5 min-h-[42px] text-xs rounded-xl glass-input font-mono text-slate-800 placeholder:text-slate-400"
+                      className="w-full pl-3.5 pr-11 py-2.5 min-h-[44px] sm:min-h-0 text-sm sm:text-xs rounded-xl glass-input font-mono text-slate-800 placeholder:text-slate-400"
                     />
                     <button
                       type="button"
@@ -503,7 +503,7 @@ export const DiscordWebhookPage: React.FC = () => {
                           ? `Hide ${meta.title} webhook URL`
                           : `Show ${meta.title} webhook URL`
                       }
-                      className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                      className="absolute right-1.5 min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
                     >
                       {revealed[meta.key] ? (
                         <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -540,7 +540,7 @@ export const DiscordWebhookPage: React.FC = () => {
                 )}
 
                 {!feedback && channel.lastStatus === 'error' && channel.lastError && (
-                  <p className="text-[11px] text-rose-700 flex items-center gap-1.5">
+                  <p className="text-xs sm:text-[11px] text-rose-700 flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Last delivery error: {channel.lastError}</span>
                   </p>
@@ -554,7 +554,7 @@ export const DiscordWebhookPage: React.FC = () => {
                     type="submit"
                     disabled={!canEdit || !draft.trim()}
                     data-testid={`discord-save-${meta.key}`}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl disabled:opacity-45 cursor-pointer whitespace-nowrap"
                   >
                     <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
                     {isSaved && !isDirty ? 'Connected' : 'Save & Connect'}
@@ -565,7 +565,7 @@ export const DiscordWebhookPage: React.FC = () => {
                     disabled={(!draft.trim() && !isSaved) || isTesting}
                     onClick={() => handleSendTest(meta)}
                     data-testid={`discord-test-${meta.key}`}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl disabled:opacity-45 cursor-pointer whitespace-nowrap"
                   >
                     {isTesting ? (
                       <RefreshCw
@@ -582,7 +582,7 @@ export const DiscordWebhookPage: React.FC = () => {
                     type="button"
                     onClick={() => setPreviewChannel(meta.key)}
                     data-testid={`discord-preview-${meta.key}`}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-700 glass-btn-secondary rounded-xl cursor-pointer whitespace-nowrap"
                   >
                     <Eye className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                     Preview
@@ -593,7 +593,7 @@ export const DiscordWebhookPage: React.FC = () => {
                       type="button"
                       onClick={() => handleDisconnect(meta)}
                       data-testid={`discord-disconnect-${meta.key}`}
-                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-xl cursor-pointer whitespace-nowrap sm:ml-auto"
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 rounded-xl cursor-pointer whitespace-nowrap sm:ml-auto"
                     >
                       <Link2Off className="w-3.5 h-3.5" aria-hidden="true" />
                       Disconnect
@@ -633,7 +633,7 @@ export const DiscordWebhookPage: React.FC = () => {
             <button
               type="button"
               onClick={clearDiscordLogs}
-              className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-xl cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 text-xs font-semibold text-slate-600 hover:text-slate-900 glass-btn-secondary rounded-xl cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               Clear Log
@@ -662,9 +662,9 @@ export const DiscordWebhookPage: React.FC = () => {
                 {discordLogs.map((log) => (
                   <tr
                     key={log.id}
-                    className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/75 md:bg-transparent p-3 md:p-0 md:hover:bg-slate-50/60"
+                    className="block md:table-row rounded-2xl md:rounded-none border border-slate-200/80 md:border-0 bg-white/75 md:bg-transparent p-3.5 md:p-0 md:hover:bg-slate-50/60"
                   >
-                    <td className="flex items-center justify-between gap-2 md:table-cell pb-1.5 mb-1.5 border-b border-slate-100 md:border-0 md:mb-0 md:py-2.5 md:pr-4 font-mono text-[11px] text-slate-600 whitespace-nowrap tabular-nums">
+                    <td className="flex items-center justify-between gap-2 md:table-cell pb-1.5 mb-1.5 border-b border-slate-100 md:border-0 md:mb-0 md:py-2.5 md:pr-4 font-mono text-xs md:text-[11px] text-slate-600 whitespace-nowrap tabular-nums">
                       <span>{formatInstantDhakaTime(new Date(log.timestamp))}</span>
                       <span
                         className={`md:hidden font-sans text-xs font-semibold ${
@@ -677,13 +677,13 @@ export const DiscordWebhookPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-2.5 md:pr-4 font-semibold text-slate-800 whitespace-nowrap">
-                      <span className="text-[11px] font-medium text-slate-500 md:hidden">
+                      <span className="text-xs font-medium text-slate-500 md:hidden">
                         Channel
                       </span>
                       <span>{getChannelTitle(log.eventKey)}</span>
                     </td>
                     <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-2.5 md:pr-4 text-slate-700">
-                      <span className="text-[11px] font-medium text-slate-500 md:hidden shrink-0">
+                      <span className="text-xs font-medium text-slate-500 md:hidden shrink-0">
                         Event
                       </span>
                       <span className="text-right md:text-left">{log.title}</span>
@@ -700,7 +700,7 @@ export const DiscordWebhookPage: React.FC = () => {
                       </span>
                     </td>
                     <td className="flex items-center justify-between gap-2 md:table-cell py-0.5 md:py-2.5 text-slate-500">
-                      <span className="text-[11px] font-medium text-slate-500 md:hidden shrink-0">
+                      <span className="text-xs font-medium text-slate-500 md:hidden shrink-0">
                         Detail
                       </span>
                       <span className="text-right md:text-left">{log.detail || '—'}</span>
@@ -745,7 +745,7 @@ export const DiscordWebhookPage: React.FC = () => {
                 type="button"
                 onClick={() => setPreviewChannel(null)}
                 aria-label="Close Discord message preview"
-                className="p-2 text-slate-400 hover:text-slate-800 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0"
+                className="p-2 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center text-slate-400 hover:text-slate-800 rounded-xl hover:bg-slate-100 cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -774,7 +774,7 @@ export const DiscordWebhookPage: React.FC = () => {
                     aria-selected={active}
                     data-testid={`discord-preview-tab-${item.key}`}
                     onClick={() => setPreviewChannel(item.key)}
-                    className={`px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-semibold text-center cursor-pointer whitespace-nowrap truncate ${
+                    className={`px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 rounded-xl text-xs font-semibold text-center cursor-pointer whitespace-nowrap truncate ${
                       active
                         ? 'glass-btn-primary text-white'
                         : 'bg-white hover:bg-slate-50 text-slate-800 border border-slate-200/90'
@@ -1025,7 +1025,7 @@ export const DiscordWebhookPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPreviewChannel(null)}
-                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[42px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer shrink-0 whitespace-nowrap"
+                className="w-full sm:w-auto px-4 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 text-xs font-semibold text-white glass-btn-primary rounded-xl cursor-pointer shrink-0 whitespace-nowrap"
               >
                 Close Preview
               </button>
