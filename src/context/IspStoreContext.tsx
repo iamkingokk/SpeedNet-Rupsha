@@ -1030,12 +1030,14 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
   const isPullingRef = useRef(false);
   const isPushingRef = useRef(false);
+  const activePushSeqRef = useRef(0);
   const inFlightPushPromiseRef = useRef<
     Promise<{ ok: boolean; message: string; counts?: Record<string, number> }> | null
   >(null);
   const hasPendingLocalPushRef = useRef(initialBootRef.current.bootPendingPush);
   const hasCompletedInitialPullRef = useRef(false);
   const localMutationVersionRef = useRef(0);
+  const lastLocalMutationAtRef = useRef(0);
   const triggerLivePullRef = useRef<(() => void) | null>(null);
   const lastPullCompletedAtRef = useRef(0);
   const latestStateRef = useRef(state);
@@ -1048,6 +1050,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const next = updater(prev);
     if (next === prev) return prev;
     localMutationVersionRef.current += 1;
+    lastLocalMutationAtRef.current = Date.now();
     latestStateRef.current = next;
     hasPendingLocalPushRef.current = true;
     writeSyncCheckpoint(true, lastSyncedFingerprintRef.current);
@@ -2552,17 +2555,22 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
     }
 
-    if (inFlightPushPromiseRef.current) {
+    while (inFlightPushPromiseRef.current) {
       await inFlightPushPromiseRef.current.catch(() => undefined);
-      // If state changed again while the previous push was running, push the latest snapshot too
+      // If state already matches the last full synced snapshot and no pending push remains, we're up to date
       const latestFpAfterWait = buildDataFingerprint(latestStateRef.current);
-      if (latestFpAfterWait === lastSyncedFingerprintRef.current) {
+      if (
+        latestFpAfterWait === lastSyncedFingerprintRef.current &&
+        !hasPendingLocalPushRef.current
+      ) {
         return {
           ok: true,
           message: 'Saved to Google Sheet database.',
         };
       }
     }
+
+    const pushSeq = ++activePushSeqRef.current;
 
     const runPush = async (): Promise<{
       ok: boolean;
@@ -2822,12 +2830,15 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           recordServerSyncCounts(res.counts);
         }
 
+        let allChangedCoveredByScope = true;
         if (scopedTabs) {
+          const scopedSet = new Set(scopedTabs);
           for (const tab of scopedTabs) {
             lastSyncedTabFingerprintsRef.current[tab] = nextFingerprints[tab];
           }
-          // Only mark full fingerprint synced if we already had a full pull baseline
-          if (hasCompletedInitialPullRef.current) {
+          allChangedCoveredByScope = changedTabs.every((t) => scopedSet.has(t));
+          // Only mark full fingerprint synced if we have a full baseline and all changed tabs were pushed
+          if (hasCompletedInitialPullRef.current && allChangedCoveredByScope) {
             lastSyncedFingerprintRef.current = pushedFp;
           }
         } else {
@@ -2836,7 +2847,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         const stillSame = buildDataFingerprint(latestStateRef.current) === pushedFp;
-        if (stillSame) {
+        if (stillSame && allChangedCoveredByScope) {
           hasPendingLocalPushRef.current = false;
           writeSyncCheckpoint(false, lastSyncedFingerprintRef.current);
         } else {
@@ -2875,13 +2886,17 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           message: msg,
         };
       } finally {
-        isPushingRef.current = false;
-        inFlightPushPromiseRef.current = null;
+        if (activePushSeqRef.current === pushSeq) {
+          isPushingRef.current = false;
+          inFlightPushPromiseRef.current = null;
+        }
       }
     };
 
     const promise = runPush();
-    inFlightPushPromiseRef.current = promise;
+    if (isPushingRef.current && activePushSeqRef.current === pushSeq) {
+      inFlightPushPromiseRef.current = promise;
+    }
     return promise;
   };
 
@@ -3047,7 +3062,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (
         isPullingRef.current ||
         isPushingRef.current ||
-        hasPendingLocalPushRef.current
+        hasPendingLocalPushRef.current ||
+        (!isInitial && Date.now() - lastLocalMutationAtRef.current < 1500)
       ) {
         return;
       }
@@ -3254,6 +3270,7 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         if (nextFp !== currentFp) {
+          latestStateRef.current = nextMerged;
           setState(nextMerged);
         } else if (
           (loaded.spreadsheetTitle &&
@@ -3351,6 +3368,8 @@ export const IspStoreProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     if (activeModule !== 'users' || !isPortalAuthenticated) return;
     if (!state.appsScriptConfig.webAppUrl || !state.appsScriptConfig.autoSync) return;
+    if (isPushingRef.current || hasPendingLocalPushRef.current) return;
+    if (Date.now() - lastLocalMutationAtRef.current < 1500) return;
     if (Date.now() - lastPullCompletedAtRef.current < 2000) return;
     triggerLivePullRef.current?.();
   }, [

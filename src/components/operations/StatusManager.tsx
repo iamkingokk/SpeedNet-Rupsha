@@ -300,6 +300,11 @@ export const StatusManager: React.FC = () => {
                               c.status,
                               nextDate,
                             );
+                            if (appsScriptConfig.webAppUrl) {
+                              void pushChangesNow({
+                                onlyTabs: ['Customers', 'Connection_Schedule', 'Completed_Connections'],
+                              });
+                            }
                           }}
                           className="w-full md:w-auto"
                         />
@@ -333,6 +338,11 @@ export const StatusManager: React.FC = () => {
                               e.target.value as ConnectionStatus,
                               c.connectionDate,
                             );
+                            if (appsScriptConfig.webAppUrl) {
+                              void pushChangesNow({
+                                onlyTabs: ['Customers', 'Connection_Schedule', 'Completed_Connections'],
+                              });
+                            }
                           }}
                           className={`w-full md:w-auto px-3 py-2.5 md:px-2.5 md:py-1 min-h-[44px] md:min-h-0 text-xs font-semibold rounded-xl md:rounded-lg border cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${statusTextClass(
                             c.status,

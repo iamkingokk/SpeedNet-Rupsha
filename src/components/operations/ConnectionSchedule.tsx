@@ -21,6 +21,8 @@ export const ConnectionSchedule: React.FC = () => {
     distributions,
     updateCustomerStatusAndDate,
     jumpToProductDistribution,
+    appsScriptConfig,
+    pushChangesNow,
   } = useIspStore();
 
   const [search, setSearch] = useState('');
@@ -84,6 +86,11 @@ export const ConnectionSchedule: React.FC = () => {
 
   const handleSaveReschedule = (customerId: string) => {
     updateCustomerStatusAndDate(customerId, 'Processing', rescheduleDate);
+    if (appsScriptConfig.webAppUrl) {
+      void pushChangesNow({
+        onlyTabs: ['Customers', 'Connection_Schedule', 'Completed_Connections'],
+      });
+    }
     setRescheduleId(null);
     setRescheduleDate('');
   };
@@ -373,13 +380,18 @@ export const ConnectionSchedule: React.FC = () => {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
                         updateCustomerStatusAndDate(
                           c.id,
                           'Completed',
                           c.connectionDate || TODAY_ISO,
-                        )
-                      }
+                        );
+                        if (appsScriptConfig.webAppUrl) {
+                          void pushChangesNow({
+                            onlyTabs: ['Customers', 'Connection_Schedule', 'Completed_Connections'],
+                          });
+                        }
+                      }}
                       className="py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 px-2.5 rounded-xl border border-emerald-300/70 bg-emerald-50/75 hover:bg-emerald-100/80 text-emerald-800 text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer text-center leading-tight"
                     >
                       <CheckCircle2
@@ -461,13 +473,18 @@ export const ConnectionSchedule: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           updateCustomerStatusAndDate(
                             c.id,
                             'Completed',
                             c.connectionDate || TODAY_ISO,
-                          )
-                        }
+                          );
+                          if (appsScriptConfig.webAppUrl) {
+                            void pushChangesNow({
+                              onlyTabs: ['Customers', 'Connection_Schedule', 'Completed_Connections'],
+                            });
+                          }
+                        }}
                         className="flex-1 md:flex-none px-3 py-2.5 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold text-emerald-800 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 rounded-xl md:rounded-lg cursor-pointer"
                       >
                         Complete

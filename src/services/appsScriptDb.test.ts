@@ -540,3 +540,72 @@ test('deletedTombstones round-trips through System_Meta, filters stale deleted c
   }
 });
 
+test('Customers status transition from Pending to Processing diffs cleanly and round-trips even with trimmed trailing columns', async () => {
+  const pendingCustomer = {
+    id: 'cust-proc-1',
+    workOrderId: 'WO-261199',
+    fullName: 'Tushar',
+    whatsappNumber: '01401028686',
+    address: 'Nondonpur',
+    packageId: 'super-50',
+    packageName: 'Super 50 Mbps',
+    speedMbps: 50,
+    monthlyBill: 525,
+    billingMonths: 1 as const,
+    connectionDate: '2026-12-19',
+    applicationDate: '2026-12-06',
+    serviceCharge: 0,
+    reference: 'sabbir',
+    status: 'Pending' as const,
+    completedAt: null,
+    preAssignedMaterials: null,
+  };
+
+  const base = createSampleState();
+  base.customers = [pendingCustomer];
+
+  const updated: PersistedIspState = {
+    ...base,
+    customers: [{ ...pendingCustomer, status: 'Processing' }],
+  };
+
+  const baseline = buildSectionTabFingerprints(base);
+  const { changedTabs } = diffChangedSheetTabs(baseline, updated);
+  assert.ok(changedTabs.includes('Customers'));
+  assert.ok(changedTabs.includes('Connection_Schedule'));
+
+  const built = buildAllSectionSheetData(updated);
+  // Simulate trimmed trailing empty cells (< 20 cols) while keeping the 28-col header row intact
+  const trimmedRow = built.Customers[1].slice(0, 19).map((c) => String(c ?? ''));
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        action: 'pull',
+        spreadsheetTitle: 'SpeedNet Live Sheet',
+        spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/test/edit',
+        tabs: {
+          Customers: [built.Customers[0].map(String), trimmedRow],
+        },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const pulled = await pullDatabaseFromAppsScript(updated.appsScriptConfig, [
+      'Customers',
+    ]);
+    assert.equal(pulled.snapshot.customers?.length, 1);
+    assert.equal(pulled.snapshot.customers?.[0]?.status, 'Processing');
+    assert.equal(
+      pulled.snapshot.customers?.[0]?.connectionDate,
+      '2026-12-19',
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+

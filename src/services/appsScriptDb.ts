@@ -1274,27 +1274,59 @@ export async function pullDatabaseFromAppsScript(
   const hasTab = (tabName: string): boolean =>
     Object.prototype.hasOwnProperty.call(byTab, tabName);
 
-  // Customers (supports both new 28-col layout and legacy 18-col layout)
-  const customers: Customer[] = (byTab.Customers || [])
+  // Customers (header-aware with fallback to 28-col extended & 18-col legacy layouts)
+  const rawCustomerRows = byTab.Customers || [];
+  const customerHeader = (rawCustomerRows[0] || []).map((h) =>
+    String(h ?? '').trim().toLowerCase(),
+  );
+  const findCustomerCol = (candidates: string[]): number => {
+    for (const candidate of candidates) {
+      const idx = customerHeader.indexOf(candidate);
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  };
+  const statusHeaderIdx = findCustomerCol(['status']);
+  const connDateHeaderIdx = findCustomerCol(['connection date']);
+  const appDateHeaderIdx = findCustomerCol(['application date']);
+  const serviceChargeHeaderIdx = findCustomerCol(['service charge (bdt)', 'service charge']);
+  const referenceHeaderIdx = findCustomerCol(['reference']);
+  const completedAtHeaderIdx = findCustomerCol(['completed at']);
+  const preJsonHeaderIdx = findCustomerCol(['preassigned materials json', 'pre-assigned materials json']);
+  const preFiberHeaderIdx = findCustomerCol(['pre-fiber type id']);
+  const customerHeaderIsExtended =
+    statusHeaderIdx >= 17 || preFiberHeaderIdx >= 19 || customerHeader.length >= 20;
+
+  const customers: Customer[] = rawCustomerRows
     .slice(1)
     .filter((r) => r[0] && r[2])
     .map((r) => {
-      const isExtended = r.length >= 20;
-      const preJson = isExtended ? r[27] : r[17];
+      const isExtended = customerHeaderIsExtended || r.length >= 20;
+      const preJsonIdx = preJsonHeaderIdx !== -1 ? preJsonHeaderIdx : isExtended ? 27 : 17;
+      const fiberTypeIdx = preFiberHeaderIdx !== -1 ? preFiberHeaderIdx : 19;
+      const connDateIdx = connDateHeaderIdx !== -1 ? connDateHeaderIdx : isExtended ? 14 : 11;
+      const appDateIdx = appDateHeaderIdx !== -1 ? appDateHeaderIdx : isExtended ? 15 : 12;
+      const serviceChargeIdx =
+        serviceChargeHeaderIdx !== -1 ? serviceChargeHeaderIdx : isExtended ? 12 : 13;
+      const referenceIdx = referenceHeaderIdx !== -1 ? referenceHeaderIdx : isExtended ? 16 : 14;
+      const statusIdx = statusHeaderIdx !== -1 ? statusHeaderIdx : isExtended ? 17 : 15;
+      const completedAtIdx = completedAtHeaderIdx !== -1 ? completedAtHeaderIdx : isExtended ? 18 : 16;
+
+      const preJson = r[preJsonIdx];
       let preAssigned = safeJsonParse<Customer['preAssignedMaterials']>(
         preJson,
         null,
       );
-      if (!preAssigned && isExtended && r[19]) {
+      if (!preAssigned && isExtended && r[fiberTypeIdx]) {
         preAssigned = {
-          fiberTypeId: r[19],
-          fiberMeters: Number(r[20]) || 0,
-          startReading: r[21] ? Number(r[21]) : null,
-          endReading: r[22] ? Number(r[22]) : null,
-          tjTypeId: r[23] || 'none',
-          tjQty: Number(r[24]) || 0,
-          patchCordTypeId: r[25] || 'none',
-          patchCordQty: Number(r[26]) || 0,
+          fiberTypeId: r[fiberTypeIdx],
+          fiberMeters: Number(r[fiberTypeIdx + 1]) || 0,
+          startReading: r[fiberTypeIdx + 2] ? Number(r[fiberTypeIdx + 2]) : null,
+          endReading: r[fiberTypeIdx + 3] ? Number(r[fiberTypeIdx + 3]) : null,
+          tjTypeId: r[fiberTypeIdx + 4] || 'none',
+          tjQty: Number(r[fiberTypeIdx + 5]) || 0,
+          patchCordTypeId: r[fiberTypeIdx + 6] || 'none',
+          patchCordQty: Number(r[fiberTypeIdx + 7]) || 0,
         };
       }
       return {
@@ -1311,12 +1343,12 @@ export async function pullDatabaseFromAppsScript(
         billingMonths: ([1, 2, 3].includes(Number(r[10]))
           ? Number(r[10])
           : 1) as 1 | 2 | 3,
-        connectionDate: (isExtended ? r[14] : r[11]) || '',
-        applicationDate: (isExtended ? r[15] : r[12]) || TODAY_ISO,
-        serviceCharge: Number(isExtended ? r[12] : r[13]) || 0,
-        reference: (isExtended ? r[16] : r[14]) || undefined,
-        status: normalizeCustomerStatus(isExtended ? r[17] : r[15]),
-        completedAt: (isExtended ? r[18] : r[16]) || null,
+        connectionDate: r[connDateIdx] || '',
+        applicationDate: r[appDateIdx] || TODAY_ISO,
+        serviceCharge: Number(r[serviceChargeIdx]) || 0,
+        reference: r[referenceIdx] || undefined,
+        status: normalizeCustomerStatus(r[statusIdx]),
+        completedAt: r[completedAtIdx] || null,
         preAssignedMaterials: preAssigned,
       };
     });

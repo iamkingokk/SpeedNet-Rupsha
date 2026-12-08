@@ -124,9 +124,12 @@ export const CustomerOverview: React.FC = () => {
     };
 
     updateCustomerStatusAndDate(customerId, draft.status, draft.date);
-    if (appsScriptConfig.webAppUrl) {
-      void pushChangesNow();
-    }
+    setDrafts((prev) => {
+      if (!(customerId in prev)) return prev;
+      const next = { ...prev };
+      delete next[customerId];
+      return next;
+    });
 
     if (draft.status === 'Processing') {
       setNotice({
@@ -135,6 +138,18 @@ export const CustomerOverview: React.FC = () => {
       });
     } else {
       setNotice({ text: `${customerName} updated to ${draft.status}.` });
+    }
+
+    if (appsScriptConfig.webAppUrl) {
+      void pushChangesNow({
+        onlyTabs: ['Customers', 'Connection_Schedule', 'Completed_Connections'],
+      }).then((res) => {
+        if (!res.ok) {
+          setNotice({
+            text: `${customerName} updated locally, but Google Sheet sync failed (${res.message}). Click Retry Sync above before refreshing.`,
+          });
+        }
+      });
     }
   };
 
@@ -400,15 +415,22 @@ export const CustomerOverview: React.FC = () => {
                           <select
                             aria-label={`Status for ${c.fullName}`}
                             value={draft.status}
-                            onChange={(e) =>
-                              setDrafts((prev) => ({
-                                ...prev,
-                                [c.id]: {
-                                  ...draft,
-                                  status: e.target.value as ConnectionStatus,
-                                },
-                              }))
-                            }
+                            onChange={(e) => {
+                              const nextStatus = e.target.value as ConnectionStatus;
+                              setDrafts((prev) => {
+                                const base = prev[c.id] ?? {
+                                  status: c.status,
+                                  date: c.connectionDate,
+                                };
+                                return {
+                                  ...prev,
+                                  [c.id]: {
+                                    ...base,
+                                    status: nextStatus,
+                                  },
+                                };
+                              });
+                            }}
                             className="w-full md:w-auto px-3 py-2.5 md:px-2.5 md:py-1.5 min-h-[44px] md:min-h-0 text-xs font-semibold rounded-xl md:rounded-lg border border-amber-300 bg-amber-50 text-amber-900 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
                           >
                             <option value="Pending">Pending</option>
@@ -426,10 +448,16 @@ export const CustomerOverview: React.FC = () => {
                             ariaLabel={`Connection date for ${c.fullName}`}
                             value={draft.date}
                             onChange={(nextDate) =>
-                              setDrafts((prev) => ({
-                                ...prev,
-                                [c.id]: { ...draft, date: nextDate },
-                              }))
+                              setDrafts((prev) => {
+                                const base = prev[c.id] ?? {
+                                  status: c.status,
+                                  date: c.connectionDate,
+                                };
+                                return {
+                                  ...prev,
+                                  [c.id]: { ...base, date: nextDate },
+                                };
+                              })
                             }
                             className="w-full md:w-auto"
                           />
